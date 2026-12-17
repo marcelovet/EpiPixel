@@ -4,3 +4,5 @@
 /build/
 # Ferramentas locais
 .superpowers/
+# documentos de referencia
+/ref_files

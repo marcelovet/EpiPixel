@@ -1,4 +1,11 @@
 ; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
 [application]
@@ -19,8 +26,8 @@ window/stretch/aspect="expand"
 [internationalization]
 
 locale/translations=PackedStringArray("res://i18n/pt_BR.pt_BR.translation")
-locale/fallback="pt_BR"
 locale/test="pt_BR"
+locale/fallback="pt_BR"
 
 [rendering]
 
