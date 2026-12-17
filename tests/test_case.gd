@@ -23,7 +23,7 @@ func assert_eq(actual: Variant, expected: Variant, msg: String = "") -> void:
 func assert_near(actual: float, expected: float, tol: float, msg: String = "") -> void:
 	assertions += 1
 	if is_nan(actual) or absf(actual - expected) > tol:
-		failures.append("%s: obtido %.10g, esperado %.10g (tol %.3g)" % [msg, actual, expected, tol])
+		failures.append("%s: obtido %s, esperado %s (tol %s)" % [msg, actual, expected, tol])
 
 
 ## Compara com tolerância relativa `rel_tol` (|a − e| ≤ rel_tol·|e|).

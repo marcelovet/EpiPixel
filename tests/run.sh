@@ -12,7 +12,7 @@ set +e
 "$GODOT" --headless --path . -s res://tests/run_tests.gd -- "$@" 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
 set -e
-if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script" "$log"; then
+if grep -qE "SCRIPT ERROR|^ERROR:|Parse Error|Failed to load script" "$log"; then
 	echo "Erros de script detectados na saída." >&2
 	exit 1
 fi

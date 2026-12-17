@@ -96,6 +96,8 @@ static func _validate(m: ModelDefinition) -> String:
 			return "forma inválida em %s: %s" % [c.id, c.shape]
 		if typeof(c.infectivity) == TYPE_STRING and not m.has_parameter(c.infectivity):
 			return "infectividade de %s refere parâmetro inexistente: %s" % [c.id, c.infectivity]
+		if c.is_infectious() and not c.infected:
+			return "compartimento infeccioso %s deve ter \"infected\": true (entra na NGM)" % c.id
 	var names := m.parameter_ids()
 	names.append_array(EXTRA_VARS)
 	var erlang_origins := {}

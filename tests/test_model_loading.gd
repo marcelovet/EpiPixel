@@ -84,6 +84,10 @@ func test_invalid_models_rejected() -> void:
 	two_erlang["transitions"][1]["erlang_k"] = 3
 	assert_true(ModelLoader.parse(two_erlang).error != "", "duas saídas Erlang")
 
+	var infectious_not_infected := _minimal()
+	infectious_not_infected["compartments"][1]["infected"] = false
+	assert_true(ModelLoader.parse(infectious_not_infected).error != "", "infeccioso sem 'infected'")
+
 	var bad_type := _minimal()
 	bad_type["transitions"][1]["type"] = "teleport"
 	assert_true(ModelLoader.parse(bad_type).error != "", "tipo inválido")
