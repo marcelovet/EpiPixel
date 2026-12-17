@@ -189,3 +189,24 @@ func test_rng_reproducible() -> void:
 	assert_true(same, "mesma seed → mesma sequência")
 	assert_true(differs, "seeds diferentes → sequências diferentes")
 	assert_eq(a.seed, 42, "seed exposta")
+
+
+## Rₜ pequeno (fim da epidemia) não pode tornar a iteração lenta nem imprecisa.
+func test_rt_fast_and_accurate_when_small() -> void:
+	var m := _compile("seir", {"k_I": 5})
+	var rec := OdeRK4.integrate(m, 400.0, 0.1)
+	var t0 := Time.get_ticks_msec()
+	Summary.fill_rt(m, rec)
+	var elapsed := Time.get_ticks_msec() - t0
+	assert_true(elapsed < 150, "fill_rt em %d ms" % elapsed)
+	var last := rec.t.size() - 1
+	assert_near(rec.rt[last], 3.0 * rec.totals[0][last] / 1000.0, 1e-12, "Rₜ = R₀·S/N no fim")
+
+
+## Matriz periódica (dois hospedeiros que só se infectam mutuamente): ρ = √(ab).
+func test_spectral_radius_periodic() -> void:
+	var k: Array[PackedFloat64Array] = [PackedFloat64Array([0.0, 4.0]), PackedFloat64Array([1.0, 0.0])]
+	assert_near(Linalg.spectral_radius_nonneg(k), 2.0, 1e-12, "ρ de matriz periódica 2×2")
+	var k3: Array[PackedFloat64Array] = [
+		PackedFloat64Array([0.0, 2.0, 0.0]), PackedFloat64Array([0.0, 0.0, 2.0]), PackedFloat64Array([2.0, 0.0, 0.0])]
+	assert_near(Linalg.spectral_radius_nonneg(k3), 2.0, 1e-9, "ρ de matriz cíclica 3×3")

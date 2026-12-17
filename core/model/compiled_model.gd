@@ -35,6 +35,8 @@ var edge_dst := PackedInt32Array()
 var edge_rate := PackedFloat64Array()
 ## Transição de origem de cada aresta; -1 para progressão interna da cadeia Erlang.
 var edge_transition := PackedInt32Array()
+## Cache da matriz de próxima geração (estados infectados, V⁻¹); ver R0Ngm.
+var ngm_cache: Dictionary = {}
 
 
 func _init(def: ModelDefinition, parameter_values: Dictionary, density_dependent: bool = false) -> void:
