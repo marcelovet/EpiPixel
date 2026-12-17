@@ -1,0 +1,41 @@
+{
+  "id": "seir",
+  "name": "MODEL_SEIR_NAME",
+  "description": "MODEL_SEIR_DESC",
+  "compartments": [
+    {"id": "S", "name": "COMP_S", "color": "#6abe30", "shape": "circle"},
+    {"id": "E", "name": "COMP_E", "color": "#df7126", "shape": "diamond", "infected": true, "infectivity": 0.0},
+    {"id": "I", "name": "COMP_I", "color": "#d95763", "shape": "triangle", "infected": true, "infectivity": 1.0},
+    {"id": "R", "name": "COMP_R", "color": "#639bff", "shape": "square"}
+  ],
+  "parameters": [
+    {"id": "beta", "name": "PARAM_BETA", "symbol": "β", "unit": "UNIT_PER_DAY", "min": 0.0, "max": 2.0,
+     "default": 0.3, "step": 0.005, "transmission": true, "description": "PARAM_BETA_DESC"},
+    {"id": "sigma", "name": "PARAM_SIGMA", "symbol": "σ", "unit": "UNIT_PER_DAY", "min": 0.01, "max": 2.0,
+     "default": 0.2, "step": 0.005, "description": "PARAM_SIGMA_DESC"},
+    {"id": "gamma", "name": "PARAM_GAMMA", "symbol": "γ", "unit": "UNIT_PER_DAY", "min": 0.005, "max": 1.0,
+     "default": 0.1, "step": 0.005, "description": "PARAM_GAMMA_DESC"},
+    {"id": "k_E", "name": "PARAM_K_E", "symbol": "k_E", "unit": "UNIT_NONE", "min": 1, "max": 10,
+     "default": 1, "step": 1, "integer": true, "group": "advanced", "description": "PARAM_K_DESC"},
+    {"id": "k_I", "name": "PARAM_K_I", "symbol": "k_I", "unit": "UNIT_NONE", "min": 1, "max": 10,
+     "default": 1, "step": 1, "integer": true, "group": "advanced", "description": "PARAM_K_DESC"}
+  ],
+  "transitions": [
+    {"from": "S", "to": "E", "type": "contact", "rate": "beta"},
+    {"from": "E", "to": "I", "type": "spontaneous", "rate": "sigma", "erlang_k": "k_E"},
+    {"from": "I", "to": "R", "type": "spontaneous", "rate": "gamma", "erlang_k": "k_I"},
+    {"to": "S", "type": "birth", "rate": "mu"},
+    {"from": "*", "type": "death", "rate": "mu"}
+  ],
+  "initial": {"seed": "I", "remainder": "S"},
+  "analytic": {
+    "r0": "beta*C*sigma/((sigma+mu)*(gamma+mu))",
+    "final_size": true,
+    "endemic": {
+      "S": "N/R0",
+      "E": "mu*(N-N/R0)/(sigma+mu)",
+      "I": "sigma*mu*(N-N/R0)/((sigma+mu)*(gamma+mu))",
+      "R": "gamma*sigma*(N-N/R0)/((sigma+mu)*(gamma+mu))"
+    }
+  }
+}

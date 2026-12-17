@@ -1,0 +1,175 @@
+{
+  "id": "sirv_leaky",
+  "name": "MODEL_SIRV_LEAKY_NAME",
+  "description": "MODEL_SIRV_LEAKY_DESC",
+  "compartments": [
+    {
+      "id": "S",
+      "name": "COMP_S",
+      "color": "#6abe30",
+      "shape": "circle"
+    },
+    {
+      "id": "I",
+      "name": "COMP_I",
+      "color": "#d95763",
+      "shape": "triangle",
+      "infected": true,
+      "infectivity": 1.0
+    },
+    {
+      "id": "R",
+      "name": "COMP_R",
+      "color": "#639bff",
+      "shape": "square"
+    },
+    {
+      "id": "V",
+      "name": "COMP_V",
+      "color": "#d77bba",
+      "shape": "cross"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "beta",
+      "name": "PARAM_BETA",
+      "symbol": "β",
+      "unit": "UNIT_PER_DAY",
+      "min": 0.0,
+      "max": 2.0,
+      "default": 0.3,
+      "step": 0.005,
+      "transmission": true,
+      "description": "PARAM_BETA_DESC"
+    },
+    {
+      "id": "gamma",
+      "name": "PARAM_GAMMA",
+      "symbol": "γ",
+      "unit": "UNIT_PER_DAY",
+      "min": 0.005,
+      "max": 1.0,
+      "default": 0.1,
+      "step": 0.005,
+      "description": "PARAM_GAMMA_DESC"
+    },
+    {
+      "id": "nu",
+      "name": "PARAM_NU",
+      "symbol": "ν",
+      "unit": "UNIT_PER_DAY",
+      "min": 0.0,
+      "max": 0.2,
+      "default": 0.01,
+      "step": 0.001,
+      "group": "intervention",
+      "description": "PARAM_NU_DESC"
+    },
+    {
+      "id": "epsilon",
+      "name": "PARAM_EPSILON",
+      "symbol": "ε",
+      "unit": "UNIT_PROPORTION",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.9,
+      "step": 0.01,
+      "group": "intervention",
+      "description": "PARAM_EPSILON_LEAKY_DESC"
+    },
+    {
+      "id": "p0",
+      "name": "PARAM_P0",
+      "symbol": "p₀",
+      "unit": "UNIT_PROPORTION",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.0,
+      "step": 0.01,
+      "group": "intervention",
+      "description": "PARAM_P0_DESC"
+    },
+    {
+      "id": "omega_v",
+      "name": "PARAM_OMEGA_V",
+      "symbol": "ω_v",
+      "unit": "UNIT_PER_DAY",
+      "min": 0.0,
+      "max": 0.1,
+      "default": 0.0,
+      "step": 0.0005,
+      "group": "intervention",
+      "description": "PARAM_OMEGA_V_DESC"
+    },
+    {
+      "id": "k_I",
+      "name": "PARAM_K_I",
+      "symbol": "k_I",
+      "unit": "UNIT_NONE",
+      "min": 1,
+      "max": 10,
+      "default": 1,
+      "step": 1,
+      "integer": true,
+      "group": "advanced",
+      "description": "PARAM_K_DESC"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "S",
+      "to": "I",
+      "type": "contact",
+      "rate": "beta"
+    },
+    {
+      "from": "V",
+      "to": "I",
+      "type": "contact",
+      "rate": "beta*(1.0-epsilon)",
+      "label": "(1−ε)·β"
+    },
+    {
+      "from": "S",
+      "to": "V",
+      "type": "intervention",
+      "rate": "nu"
+    },
+    {
+      "from": "I",
+      "to": "R",
+      "type": "spontaneous",
+      "rate": "gamma",
+      "erlang_k": "k_I"
+    },
+    {
+      "from": "V",
+      "to": "S",
+      "type": "spontaneous",
+      "rate": "omega_v"
+    },
+    {
+      "to": "S",
+      "type": "birth",
+      "rate": "mu"
+    },
+    {
+      "from": "*",
+      "type": "death",
+      "rate": "mu"
+    }
+  ],
+  "initial": {
+    "seed": "I",
+    "remainder": "S",
+    "values": {
+      "V": "p0*(N-I0)"
+    }
+  },
+  "analytic": {
+    "r0": "beta*C/(gamma+mu)",
+    "final_size": false,
+    "endemic": null
+  }
+}

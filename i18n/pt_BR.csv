@@ -1,2 +1,57 @@
 keys,pt_BR
 APP_TITLE,EpiPixel
+MODEL_SIR_NAME,SIR
+MODEL_SIR_DESC,"Suscetível → Infeccioso → Recuperado. A infecção confere imunidade permanente. Sem dinâmica vital, a epidemia sempre termina: o tamanho final depende só de R₀."
+MODEL_SIS_NAME,SIS
+MODEL_SIS_DESC,Suscetível → Infeccioso → Suscetível. A recuperação não confere imunidade (ex.: muitas infecções bacterianas). Com R₀ > 1 a infecção se torna endêmica com prevalência I* = N(1 − 1/R₀).
+MODEL_SIRS_NAME,SIRS
+MODEL_SIRS_DESC,"SIR com perda de imunidade a taxa ω (R → S). A reposição de suscetíveis permite equilíbrio endêmico, alcançado por oscilações amortecidas."
+MODEL_SEIR_NAME,SEIR
+MODEL_SEIR_DESC,"SIR com período latente: infectados passam por E (infectado, ainda não infeccioso) antes de I. Sem dinâmica vital, a latência atrasa a epidemia mas não altera R₀ nem o tamanho final."
+MODEL_SIRV_AON_NAME,SIRV — vacina tudo-ou-nada
+MODEL_SIRV_AON_DESC,SIR com vacinação de suscetíveis. Vacina tudo-ou-nada: uma fração ε dos vacinados fica totalmente protegida (V) e o restante continua plenamente suscetível.
+MODEL_SIRV_LEAKY_NAME,SIRV — vacina leaky
+MODEL_SIRV_LEAKY_DESC,"SIR com vacinação de suscetíveis. Vacina leaky (parcial): todo vacinado vai para V, mas continua suscetível com risco reduzido a (1 − ε) do risco de um não vacinado."
+COMP_S,Suscetíveis
+COMP_E,Expostos (latentes)
+COMP_I,Infecciosos
+COMP_R,Recuperados (imunes)
+COMP_V,Vacinados
+UNIT_PER_DAY,dia⁻¹
+UNIT_DAYS,dias
+UNIT_INDIVIDUALS,indivíduos
+UNIT_PROPORTION,proporção (0–1)
+UNIT_NONE,—
+UNIT_PER_IND_DAY,(indivíduo·dia)⁻¹
+PARAM_N,Tamanho da população
+PARAM_N_DESC,"N: número total de indivíduos vivos. Na transmissão dependente de frequência, R₀ não depende de N; na dependente de densidade, R₀ cresce com N."
+PARAM_I0,Infecciosos iniciais
+PARAM_I0_DESC,"I₀: número de infecciosos em t = 0. Quanto menor I₀, maior a chance de extinção precoce por acaso (≈ (1/R₀)^I₀) — efeito que a EDO não mostra."
+PARAM_MU,Taxa de natalidade/mortalidade
+PARAM_MU_DESC,μ: taxa per capita de nascimentos (que entram em S) e de mortes naturais (em todos os compartimentos). Mantém N constante. Expectativa de vida = 1/μ.
+PARAM_TMAX,Duração da simulação
+PARAM_TMAX_DESC,"Horizonte de tempo simulado, em dias."
+PARAM_DT,Passo de integração
+PARAM_DT_DESC,Δt do método de Runge-Kutta de 4ª ordem. Passos menores são mais precisos e mais lentos; com taxas altas e Δt grande a solução numérica pode ficar instável.
+PARAM_BETA,Taxa de transmissão
+PARAM_BETA_DESC,β: taxa de contatos efetivos (que transmitiriam a infecção) por infeccioso por dia. Força de infecção λ = β·I/N (frequência) ou β·I (densidade).
+PARAM_GAMMA,Taxa de recuperação
+PARAM_GAMMA_DESC,γ: inverso do período infeccioso médio D = 1/γ. Dobrar γ encurta o período infeccioso pela metade e reduz R₀ pela metade.
+PARAM_GAMMA_SIS,Taxa de recuperação (sem imunidade)
+PARAM_GAMMA_SIS_DESC,"γ: inverso do período infeccioso médio D = 1/γ. No SIS, o recuperado volta a ser suscetível."
+PARAM_SIGMA,Taxa de progressão da latência
+PARAM_SIGMA_DESC,σ: inverso do período latente médio (1/σ dias em E antes de se tornar infeccioso).
+PARAM_OMEGA,Taxa de perda de imunidade
+PARAM_OMEGA_DESC,ω: inverso da duração média da imunidade (1/ω dias em R antes de voltar a S).
+PARAM_NU,Taxa de vacinação
+PARAM_NU_DESC,ν: fração dos suscetíveis vacinada por dia.
+PARAM_EPSILON,Eficácia da vacina
+PARAM_EPSILON_AON_DESC,ε (tudo-ou-nada): proporção dos vacinados que fica totalmente protegida; os demais não têm proteção alguma.
+PARAM_EPSILON_LEAKY_DESC,ε (leaky): redução do risco de infecção por contato em cada vacinado; todo vacinado mantém risco (1 − ε).
+PARAM_P0,Cobertura vacinal inicial
+PARAM_P0_DESC,p₀: proporção da população suscetível vacinada antes do início do surto. A cobertura crítica é p_c = (1 − 1/R₀)/ε.
+PARAM_OMEGA_V,Taxa de perda da imunidade vacinal
+PARAM_OMEGA_V_DESC,ω_v: inverso da duração média da proteção vacinal (V → S). Zero = proteção permanente.
+PARAM_K_I,Forma k do período infeccioso
+PARAM_K_E,Forma k do período latente
+PARAM_K_DESC,k = 1: tempo de permanência exponencial (padrão do modelo clássico). k > 1: distribuição Erlang com a mesma média e menor variância (truque da cadeia linear: k subestágios em série). Períodos menos variáveis tornam a epidemia mais sincronizada.

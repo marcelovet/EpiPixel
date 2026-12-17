@@ -17,6 +17,10 @@ func _init() -> void:
 	var failed := 0
 	for file in _test_files():
 		var script: GDScript = load(TESTS_DIR.path_join(file))
+		if script == null or not script.can_instantiate():
+			failed += 1
+			print("FALHOU %s (script não carregou)" % file)
+			continue
 		for method in script.get_script_method_list():
 			var name: String = method["name"]
 			if not name.begins_with("test_"):

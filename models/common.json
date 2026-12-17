@@ -1,0 +1,14 @@
+{
+  "parameters": [
+    {"id": "N", "name": "PARAM_N", "symbol": "N", "unit": "UNIT_INDIVIDUALS", "min": 10, "max": 100000,
+     "default": 1000, "step": 1, "integer": true, "group": "population", "description": "PARAM_N_DESC"},
+    {"id": "I0", "name": "PARAM_I0", "symbol": "I₀", "unit": "UNIT_INDIVIDUALS", "min": 0, "max": 1000,
+     "default": 5, "step": 1, "integer": true, "group": "population", "description": "PARAM_I0_DESC"},
+    {"id": "mu", "name": "PARAM_MU", "symbol": "μ", "unit": "UNIT_PER_DAY", "min": 0.0, "max": 0.05,
+     "default": 0.0, "step": 0.0001, "group": "vital", "description": "PARAM_MU_DESC"},
+    {"id": "t_max", "name": "PARAM_TMAX", "symbol": "t_max", "unit": "UNIT_DAYS", "min": 10, "max": 5000,
+     "default": 200, "step": 10, "integer": true, "group": "sim", "description": "PARAM_TMAX_DESC"},
+    {"id": "dt", "name": "PARAM_DT", "symbol": "Δt", "unit": "UNIT_DAYS", "min": 0.01, "max": 1.0,
+     "default": 0.1, "step": 0.01, "group": "sim", "description": "PARAM_DT_DESC"}
+  ]
+}
