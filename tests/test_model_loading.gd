@@ -115,3 +115,25 @@ func _csv_keys() -> Dictionary:
 		if row.size() > 0 and row[0] != "":
 			keys[row[0]] = true
 	return keys
+
+
+## Toda chave usada pela interface (literal em tr("...") ou composta) existe no CSV.
+func test_ui_translation_keys_exist() -> void:
+	var keys := _csv_keys()
+	var needed: Array[String] = []
+	var re := RegEx.create_from_string("tr\\(\"([A-Z0-9_]+)\"\\)")
+	for dir in ["res://ui", "res://ui/charts", "res://ui/compartment_diagram", "res://ui/parameter_panel",
+			"res://ui/indicators", "res://ui/equations", "res://ui/time_controls", "res://scenes"]:
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				for m in re.search_all(FileAccess.get_file_as_string(dir.path_join(f))):
+					needed.append(m.get_string(1))
+	for k in IndicatorsPanel.ROWS:
+		needed.append_array([k, k + "_TIP"])
+	for k in ["CHART_COMPARTMENTS", "CHART_INCIDENCE", "CHART_RT"]:
+		needed.append_array([k, k + "_TIP"])
+	for k in ParameterPanel.GROUP_KEYS.values():
+		needed.append(k)
+	assert_true(needed.size() > 40, "chaves encontradas: %d" % needed.size())
+	for k in needed:
+		assert_true(keys.has(k), "chave de tradução ausente: " + k)

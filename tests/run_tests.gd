@@ -7,8 +7,19 @@ extends SceneTree
 
 const TESTS_DIR := "res://tests"
 
+var _done := false
 
-func _init() -> void:
+
+## Roda no primeiro quadro, quando a árvore de cenas já está ativa
+## (testes de interface adicionam nós à raiz).
+func _process(_delta: float) -> bool:
+	if not _done:
+		_done = true
+		_run()
+	return false
+
+
+func _run() -> void:
 	var filter := ""
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:

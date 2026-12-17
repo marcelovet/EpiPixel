@@ -55,3 +55,91 @@ PARAM_OMEGA_V_DESC,ω_v: inverso da duração média da proteção vacinal (V �
 PARAM_K_I,Forma k do período infeccioso
 PARAM_K_E,Forma k do período latente
 PARAM_K_DESC,k = 1: tempo de permanência exponencial (padrão do modelo clássico). k > 1: distribuição Erlang com a mesma média e menor variância (truque da cadeia linear: k subestágios em série). Períodos menos variáveis tornam a epidemia mais sincronizada.
+UI_MODEL,Modelo:
+UI_MODEL_TIP,"Escolha o modelo compartimental. Cada modelo é um arquivo JSON em models/: compartimentos, transições e parâmetros são dados, não código."
+UI_TRANSMISSION,Transmissão:
+UI_FREQUENCY,frequência (β·S·I/N)
+UI_DENSITY,densidade (β·S·I)
+UI_TRANSMISSION_TIP,"Frequência: o número de contatos por indivíduo não depende do tamanho da população (λ = β·I/N); típico de humanos e animais a pasto. Densidade: os contatos crescem com N (λ = β·I), relevante para animais confinados; R₀ = β·N/γ passa a depender de N. Ao trocar, β é convertido (β ↔ β/N) para manter o mesmo R₀."
+UI_VITAL,Dinâmica vital (μ)
+UI_VITAL_TIP,"Liga nascimentos (μ·N, entram em S) e mortes naturais (μ em todos os compartimentos). A reposição de suscetíveis permite equilíbrio endêmico mesmo no SIR."
+UI_REPARAM,Parametrizar por R₀ e períodos
+UI_REPARAM_TIP,"Troca β, γ e σ por R₀, período infeccioso D = 1/γ e período latente 1/σ. β é recalculado para manter o R₀ escolhido: β = R₀ / R₀(β = 1)."
+UI_UNIT,Unidade
+GROUP_EPI,Doença
+GROUP_INTERVENTION,Intervenção
+GROUP_POPULATION,População
+GROUP_VITAL,Dinâmica vital
+GROUP_ADVANCED,Distribuições (avançado)
+GROUP_SIM,Simulação numérica
+PARAM_R0,Número reprodutivo básico
+PARAM_R0_DESC,R₀: número médio de casos secundários gerados por um infeccioso típico numa população totalmente suscetível. β é ajustado para atingir este valor.
+PARAM_D,Período infeccioso médio
+PARAM_D_DESC,"D = 1/γ: tempo médio, em dias, que um indivíduo permanece infeccioso."
+PARAM_LATENT,Período latente médio
+PARAM_LATENT_DESC,"1/σ: tempo médio, em dias, entre a infecção e o início da infecciosidade."
+PANEL_PARAMETERS,Parâmetros
+PANEL_DIAGRAM,Diagrama compartimental
+PANEL_EQUATIONS,Equações
+PANEL_INDICATORS,Indicadores
+DIAGRAM_TIP,Gerado a partir da definição do modelo. Cada seta é uma transição rotulada pelo seu fluxo; a espessura é proporcional ao fluxo no instante do cursor. ∅ indica nascimentos (entrada) e mortes (saída). O número acima de cada caixa é o tamanho do compartimento no instante do cursor.
+EQUATIONS_TIP,Sistema de equações diferenciais ordinárias montado automaticamente a partir das transições do modelo e resolvido por Runge-Kutta de 4ª ordem. Termos com taxa nula são omitidos.
+EQ_FOI,Força de infecção: λ = %s
+EQ_POPULATION,População viva: N = %s
+EQ_ERLANG,"%s: período Erlang com k = %d — %d subestágios %s₁…%s_k em série, cada um com taxa %d·%s (mesma média, menor variância)."
+CHART_COMPARTMENTS,Compartimentos
+CHART_COMPARTMENTS_TIP,Número de indivíduos em cada compartimento ao longo do tempo (solução determinística). Linhas tracejadas: equilíbrio endêmico. Clique ou arraste para mover o cursor de tempo.
+CHART_INCIDENCE,Incidência
+CHART_INCIDENCE_TIP,Incidência: novas infecções por dia = soma dos fluxos de contato (ex.: β·S·I/N). Difere da prevalência (quantos estão infecciosos agora).
+CHART_RT,Rₜ
+CHART_RT_TIP,"Número reprodutivo efetivo Rₜ: casos secundários por infeccioso no instante t, dados os suscetíveis atuais. No SIR, Rₜ = R₀·S(t)/N. A prevalência de infecciosos atinge o pico quando Rₜ cruza 1."
+CHART_INCIDENCE_SERIES,Novas infecções/dia
+CHART_X,tempo (dias)
+CHART_Y_INDIVIDUALS,indivíduos
+CHART_Y_INCIDENCE,novas infecções por dia
+CHART_Y_RT,Rₜ
+CHART_RT_THRESHOLD,Rₜ = 1 (limiar)
+CHART_ENDEMIC_REF,%s* (equilíbrio endêmico)
+TIME_RESTART,Voltar ao início (t = 0)
+TIME_PLAY,Reproduzir
+TIME_PAUSE,Pausar
+TIME_STEP,Avançar 1 dia
+TIME_SPEED_TIP,Velocidade da reprodução (1× = 5 dias por segundo).
+TIME_TIMELINE_TIP,Linha do tempo: arraste para mover o cursor.
+TIME_T,t = %s dias
+IND_R0_NGM,R₀ (próxima geração)
+IND_R0_NGM_TIP,R₀ calculado numericamente como o raio espectral da matriz de próxima geração K = F·V⁻¹ no equilíbrio livre de doença (S = N). Vale para qualquer modelo definido por dados.
+IND_R0_ANALYTIC,R₀ (fórmula)
+IND_R0_ANALYTIC_TIP,R₀ pela fórmula analítica do modelo (ex.: SIR: β/(γ + μ); SEIR: β·σ/[(σ + μ)(γ + μ)]). Deve coincidir com o R₀ da matriz de próxima geração.
+IND_NA_ERLANG,— (fórmula supõe k = 1)
+IND_RV,R efetivo inicial
+IND_RV_TIP,"R em t = 0, considerando a cobertura vacinal inicial e os infecciosos iniciais. Com vacina leaky: R_v = R₀·[S₀ + (1 − ε)V₀]/N; tudo-ou-nada: R_v = R₀·S₀/N."
+IND_RT,Rₜ no cursor
+IND_RT_TIP,Número reprodutivo efetivo no instante do cursor.
+IND_PEAK,Pico de infecciosos
+IND_PEAK_TIP,Maior prevalência de infecciosos e quando ocorre. No SIR sem demografia: I_max = S₀ + I₀ − (N/R₀)·[1 + ln(R₀·S₀/N)].
+IND_PEAK_VALUE,%s (%s) em t = %s d
+IND_FINAL_OBS,Incidência acumulada / N
+IND_FINAL_OBS_TIP,"(I₀ + incidência acumulada)/N ao fim da simulação. No SIR e no SEIR sem dinâmica vital é a fração que foi infectada (compare com o tamanho final teórico; se a epidemia não terminou, aumente t_max). Com reinfecções (SIS, SIRS) ou nascimentos conta infecções, não pessoas, e pode passar de 100%."
+IND_FINAL_THEORY,Tamanho final (teórico)
+IND_FINAL_THEORY_TIP,Solução de z = 1 − (S₀/N)·e^(−R₀z) (Kermack & McKendrick). Vale para SIR e SEIR sem dinâmica vital; com S₀ = N reduz-se a z = 1 − e^(−R₀z).
+IND_NA,não se aplica
+IND_HIT,Limiar de imunidade de rebanho
+IND_HIT_TIP,1 − 1/R₀: fração imune necessária para que Rₜ < 1 numa população homogênea.
+IND_PC,Cobertura vacinal crítica
+IND_PC_TIP,p_c = (1 − 1/R₀)/ε: cobertura que leva R_v abaixo de 1 com uma vacina de eficácia ε (ε = 1 se o modelo não tem vacina).
+IND_PC_UNREACHABLE,%s — inatingível
+IND_ENDEMIC,Equilíbrio endêmico
+IND_ENDEMIC_TIP,"Estado estacionário com infecção persistente (R₀ > 1 e reposição de suscetíveis). SIS: I* = N(1 − 1/R₀); SIRS: S* = N/R₀, I* = (ω + μ)(N − S*)/(ω + μ + γ). Com k > 1 é calculado numericamente."
+IND_ANALYTIC,analítico
+IND_NUMERIC,numérico
+IND_EXTINCTION,Prob. de extinção precoce
+IND_EXTINCTION_TIP,"≈ (1/R₀)^I₀: chance de a cadeia de transmissão se extinguir por acaso no início (processo de ramificação, período infeccioso exponencial). A EDO não mostra este efeito: ele aparece nas simulações estocásticas (Fase 2)."
+WARN_R0_BELOW_1,R₀ < 1: a epidemia não deve se estabelecer.
+WARN_RV_BELOW_1,"R₀ > 1, mas R efetivo inicial < 1: a imunidade/vacinação inicial impede o estabelecimento."
+WARN_I0_GT_N,I₀ > N: I₀ foi limitado a N.
+WARN_CLIPPED,Δt grande demais para estas taxas: valores negativos foram recortados para zero. Reduza Δt.
+WARN_STEPS,Δt aumentado para %s dias para limitar o custo (no máximo %s passos).
+WARN_DENSITY,Transmissão por densidade: β tem unidade (indivíduo·dia)⁻¹ e R₀ = β·N/γ cresce com N.
+WARN_PC_UNREACHABLE,"Cobertura crítica > 100%: com esta eficácia, a vacinação sozinha não interrompe a transmissão."
+WARN_MODEL_ERROR,Erro no modelo: %s
