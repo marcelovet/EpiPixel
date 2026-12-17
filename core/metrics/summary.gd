@@ -62,7 +62,7 @@ static func compute(m: CompiledModel, rec: Recorder) -> Dictionary:
 	var source := ""
 	var formulas: Variant = m.definition.analytic.get("endemic")
 	if typeof(formulas) == TYPE_DICTIONARY and r0 > 1.0 and not is_inf(r0):
-		if exponential:
+		if exponential and not (formulas as Dictionary).is_empty():
 			var evars := vars.duplicate()
 			evars["R0"] = r0_analytic
 			for cid in formulas:

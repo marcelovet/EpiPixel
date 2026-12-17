@@ -210,3 +210,15 @@ func test_spectral_radius_periodic() -> void:
 	var k3: Array[PackedFloat64Array] = [
 		PackedFloat64Array([0.0, 2.0, 0.0]), PackedFloat64Array([0.0, 0.0, 2.0]), PackedFloat64Array([2.0, 0.0, 0.0])]
 	assert_near(Linalg.spectral_radius_nonneg(k3), 2.0, 1e-9, "ρ de matriz cíclica 3×3")
+
+
+## "endemic": {} no JSON pede o equilíbrio numérico mesmo com k = 1 (modelo sem fórmula).
+func test_numeric_endemic_without_formula() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://models/sirs.json"))
+	data["analytic"]["endemic"] = {}
+	var def := ModelLoader.parse(data)
+	var m := CompiledModel.new(def, def.param_defaults(), false)
+	var s := Summary.compute(m, OdeRK4.integrate(m, 300.0, 0.1))
+	assert_eq(s["endemic_source"], "numeric", "fonte numérica")
+	var omega := 1.0 / 180.0
+	assert_near(s["endemic"].get("I", -1.0), omega * (1000.0 - 1000.0 / 3.0) / (0.1 + omega), 1e-6, "I* numérico")
