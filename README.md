@@ -16,6 +16,12 @@ Especificação completa: [`instructions.md`](instructions.md).
   limiar de imunidade de rebanho, cobertura crítica, equilíbrio endêmico e
   probabilidade de extinção precoce; interface com parâmetros, gráfico, diagrama,
   equações e indicadores.
+- **Fase 2 — ABM básico**: simulação baseada em agentes do mesmo modelo, num mapa
+  de 32×18 tiles: passeio aleatório ou mistura homogênea, hash espacial, relógios
+  exponenciais/Erlang, árvore de transmissão, calibração pela EDO (c̄) ou modo
+  livre, sobreposição EDO × ABM com média e faixa de 95% de réplicas em paralelo,
+  R₀ emergente, Rₜ de coorte, extinções precoces e o quadro "Por que diferem?".
+  2000 agentes a 60 fps.
 
 ## Como executar
 
@@ -34,11 +40,14 @@ tests/run.sh
 O script importa o projeto, roda `res://tests/run_tests.gd` e sai com código ≠ 0
 se algum teste falhar ou se houver erro de script. Para outro binário do Godot,
 defina `GODOT=/caminho/do/godot`. Para rodar só alguns testes: `tests/run.sh ode`.
+A suíte completa leva cerca de 2 minutos, quase todo o tempo na validação estatística do
+ABM (`tests/run.sh abm_validation`).
 
 ## Estrutura
 
 ```
 core/      núcleo de simulação, sem dependência de cenas (testável headless)
+  abm/     simulação baseada em agentes
 models/    definições de modelos em JSON (um arquivo por modelo)
 ui/        componentes de interface
 scenes/    cenas

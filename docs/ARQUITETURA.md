@@ -10,7 +10,12 @@ models/*.json ──► ModelLoader ──► ModelDefinition ──► Compiled
                                        └──► EquationText                Summary (R₀, Rₜ, pico, ...)
                                                                                     │
 scenes/main.gd (orquestra) ◄────────────────────────────────────────────────────────┘
-   └─► ui/ (ParameterPanel, LineChart, CompartmentDiagram, EquationView, IndicatorsPanel, TimeControls)
+   ├─► ui/ (ParameterPanel, LineChart, CompartmentDiagram, EquationView, IndicatorsPanel, TimeControls,
+   │        WorldView, AbmPanel, AbmReport)
+   └─► scenes/abm_controller.gd ──► AbmRules(CompiledModel) ──► AbmCalibration (c̄)
+                                        │                        │
+                                        ├──► AbmSim (rodada visível, ao vivo) ──► AbmMetrics
+                                        └──► Ensemble (n réplicas em WorkerThreadPool)
 ```
 
 - **`core/`** só contém `RefCounted` (nenhum `Node`, cena ou `SceneTree`): roda
@@ -22,13 +27,28 @@ scenes/main.gd (orquestra) ◄────────────────�
   - `solvers/ode_rk4.gd`: Runge-Kutta 4 de passo fixo.
   - `metrics/`: NGM (`R0Ngm`), álgebra linear (`Linalg`), tamanho final
     (`FinalSize`), equilíbrio numérico (`Equilibrium`) e resumo (`Summary`).
-  - `rng.gd`: gerador com seed central (usado a partir da Fase 2).
-  - `recorder.gd`: séries temporais.
+  - `abm/`: simulação baseada em agentes. `AbmRules` traduz o `CompiledModel` em
+    saídas por contato e relógios por compartimento; `AbmSim` guarda os agentes em
+    estrutura de arrays (`PackedFloat32Array` para posição e direção,
+    `PackedInt32Array` para compartimento e id) e usa `SpatialHash` para os
+    vizinhos; `AbmCalibration` mede c̄; `AbmMetrics` calcula R₀ emergente, Rₜ de
+    coorte e extinção precoce; `Ensemble` roda as réplicas em paralelo, com
+    resultado idêntico ao sequencial; `AbmConfig` reúne as opções e `AbmCancel` é o
+    sinal de cancelamento entre threads.
+  - `rng.gd`: gerador com seed central; toda aleatoriedade passa por ele.
+  - `recorder.gd`: séries temporais (a mesma grade de tempo na EDO e no ABM).
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o
   diagrama são desenhados com `_draw()`.
 - **`scenes/main.gd`**: único ponto que liga núcleo e interface. Constrói a
-  interface em código, recalcula a trajetória inteira quando um parâmetro muda (no
-  máximo uma vez por quadro) e move um cursor de tempo nos controles de reprodução.
+  interface em código, recalcula a trajetória inteira da EDO quando um parâmetro
+  muda (no máximo uma vez por quadro) e reinicia o ABM com a mesma seed. Sem ABM,
+  os controles de tempo movem um cursor sobre a EDO; com ABM, o tempo é o da
+  simulação de agentes, que só avança.
+- **`scenes/abm_controller.gd`**: roda a rodada visível ao vivo (passo fixo, no
+  máximo 8 ms de simulação por quadro; acima disso a simulação atrasa e a interface
+  mostra a velocidade efetiva), guarda c̄ em cache (só recalibra quando N, r, v,
+  movimento, núcleo, Δt ou seed mudam) e inicia as réplicas 0,4 s depois da última
+  mudança, cancelando as anteriores. Ao fechar, espera as threads terminarem.
 
 Equações e referências: [`EQUACOES.md`](EQUACOES.md).
 
@@ -108,8 +128,8 @@ aparece no seletor, com equações, diagrama, R₀ por NGM e indicadores. O test
 ## Testes
 
 `tests/run.sh` importa o projeto e roda `tests/run_tests.gd` (um `SceneTree`
-que descobre `tests/test_*.gd`, chama os métodos `test_*` no primeiro quadro e sai
-com código ≠ 0 em falha). Testes sem asserções, erros de script e linhas `ERROR:`
+que descobre `tests/test_*.gd`, chama os métodos `test_*` a partir do primeiro
+quadro, aguardando os que usam `await`, e sai com código ≠ 0 em falha). Testes sem asserções, erros de script e linhas `ERROR:`
 do Godot também falham a suíte. Testes da especificação:
 
 | # | Teste | Arquivo |
@@ -119,9 +139,23 @@ do Godot também falham a suíte. Testes da especificação:
 | 3 | Tamanho final do SIR | `test_metrics.gd::test_sir_final_size_matches_ode` |
 | 4 | Equilíbrios SIS e SIRS | `test_metrics.gd::test_endemic_sis_sirs` |
 | 5 | R₀ por NGM = analítico | `test_metrics.gd::test_r0_ngm_matches_analytic` |
-| 6–8 | ABM | Fase 2 |
+| 6 | ABM → EDO (pico da curva média de 100 réplicas < 10%) | `test_abm_validation.gd::test_6_abm_converges_to_ode` |
+| 7 | Extinção precoce ≈ (1/R₀)^I₀ | `test_abm_validation.gd::test_7_early_extinction_probability` |
+| 8 | Mesma seed → séries idênticas; paralelo = sequencial | `test_abm_sim.gd::test_same_seed_same_series`, `test_abm_ensemble.gd::test_parallel_equals_sequential` |
+
+A validação estatística (`test_abm_validation.gd`) leva cerca de 1,5 minuto numa
+máquina de 24 núcleos; para pular: `tests/run.sh` com um filtro (ex.: `tests/run.sh ode`).
 
 ## Desempenho
+
+**ABM** (`test_abm_performance.gd`): com 2000 agentes em passeio aleatório e ~1/3
+infecciosos, um passo leva ~5,4 ms. Na velocidade 1× (5 dias/s, Δt = 0,1 → 50
+passos/s) isso dá 60 fps numa janela real (medido: 59,9 fps, pior quadro 18 ms).
+A partir de ~4× a simulação não acompanha e roda o máximo que cabe em 8 ms por
+quadro. Cada réplica com N = 1000 e 200 dias leva alguns segundos; o conjunto roda
+em paralelo em segundo plano.
+
+**EDO:**
 
 Uma trajetória padrão (200 dias, Δt = 0,1) e as métricas levam poucas dezenas de
 milissegundos. A NGM guarda V⁻¹ em cache por modelo compilado, e Rₜ em cada ponto

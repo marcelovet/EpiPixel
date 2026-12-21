@@ -261,14 +261,158 @@ máximo 4000 pontos; a integração continua no Δt pedido.
 
 ---
 
+## 6. Simulação baseada em agentes (ABM)
+
+Implementação: `core/abm/`. Cada agente é um indivíduo com posição (em tiles),
+compartimento e um relógio de saída. O mapa é um retângulo W×H = 32×18 tiles com
+bordas refletoras. Passo fixo Δt (o mesmo da EDO), desacoplado do quadro.
+
+### 6.1 Transmissão local
+
+Implementação: `core/abm/abm_sim.gd` (`_compute_pressure`, `step`). Para cada
+agente i num compartimento com saídas por contato (taxas b_t):
+
+  pᵢ = Σⱼ κⱼ · w(dᵢⱼ)   (soma sobre os vizinhos j a distância dᵢⱼ ≤ r)
+  λᵢ = (Σ_t b_t) · pᵢ
+  P(infecção no passo) = 1 − exp(−λᵢ·Δt)
+
+κⱼ é a infectividade do compartimento de j (a mesma da EDO). A conversão risco →
+probabilidade supõe risco constante durante o passo (processo de Poisson). A
+atualização é síncrona: pᵢ usa o estado do início do passo. A infecção é datada
+no meio do passo, e o destino entre várias saídas por contato é sorteado com
+probabilidade b_t/Σb.
+
+**Núcleo de distância** (`AbmConfig.weight`): degrau, w(d) = 1 se d ≤ r; ou
+triangular, w(d) = 1 − d/r para d ≤ r. É uma escolha de modelagem, não uma
+fórmula da literatura.
+
+**Atribuição do infectante.** Riscos de fontes independentes se somam
+(superposição de processos de Poisson), então o infectante é sorteado entre os
+vizinhos com probabilidade κⱼ·w(dᵢⱼ)/pᵢ. Isso alimenta a árvore de transmissão
+(eventos: tempo, infectado, infectante, posição).
+
+**Hash espacial** (`spatial_hash.gd`): grade com célula de lado r, reconstruída a
+cada passo por ordenação por contagem; os vizinhos a distância ≤ r estão nas
+3×3 células ao redor.
+
+### 6.2 Calibração ABM ↔ EDO
+
+Implementação: `core/abm/abm_calibration.gd`. Derivação própria a partir da força
+de infecção da EDO (seção 1).
+
+Uma rodada de aquecimento sem transmissão (30 passos, 250 agentes focais por passo)
+mede c̄ = E[Σⱼ w(dᵢⱼ)], o número médio de contatos ponderados por agente. Sob
+mistura homogênea, os vizinhos de i são uma amostra ao acaso da população, então
+
+  E[pᵢ] = c̄ · Σ κY / (N − 1) ≈ c̄ · Σ κY / N.
+
+Escolhendo, no **modo calibrado**, b = r·C/c̄ (r = taxa da transição na EDO;
+C = 1 por frequência, C = N por densidade):
+
+  E[λᵢ] = r · C · Σ κY / N,
+
+que é a força de infecção da EDO nos dois modos (r·ΣκY/N por frequência, r·ΣκY por
+densidade). Como c̄ cresce com N num mapa de área fixa, por densidade b = r·N/c̄
+fica aproximadamente independente de N, como deve ser.
+
+**Verificação independente de c̄.** Para dois pontos uniformes num retângulo W×H e
+r ≤ min(W, H), a probabilidade de estarem a distância ≤ r é
+
+  P(d ≤ r) = [π r² W H − (4/3) r³ (W + H) + r⁴/2] / (W H)².
+
+Lembrei esta fórmula e a conferi por Monte Carlo (2 milhões de pares, W = 32,
+H = 18, r = 2: 0,02023 pela fórmula, 0,02030 simulado); não localizei a referência
+original. Com núcleo degrau e mistura homogênea, c̄ = (N − 1)·P(d ≤ r) ≈ 20,2 para
+N = 1000. O teste `test_abm_metrics.gd::test_calibration_matches_rectangle_formula`
+usa essa fórmula.
+
+**Modo livre.** O usuário dá p, a probabilidade de transmissão em um dia de
+contato com um infeccioso; a taxa por contato é β_c = −ln(1 − p) (risco constante),
+e as demais transições por contato são escaladas pela mesma taxa avaliada com
+β = 1 (ex.: vacina *leaky*, (1 − ε)·β_c). O β equivalente da EDO é β_c·c̄/C.
+
+### 6.3 Relógios (saídas espontâneas, intervenções e morte)
+
+Implementação: `AbmSim._sample_clock`; `Rng.exponential`, `Rng.erlang`. Ao entrar
+num compartimento, o agente sorteia um tempo para cada saída não-contato e fica
+com o menor (riscos competitivos):
+
+  τ ~ Exponencial(r)            (k = 1)
+  τ ~ Erlang(k, k·r) = Σᵢ₌₁ᵏ Exponencial(k·r)   (k > 1; média 1/r, variância 1/(k r²))
+
+Com uma saída Erlang e outra exponencial (ex.: E → I com k_E e morte μ), o mínimo
+dos dois relógios tem a mesma distribuição que a cadeia linear de k subestágios da
+EDO com a morte agindo em cada subestágio, porque o risco de morte é constante
+(Wearing, Rohani & Keeling, 2005; Keeling & Rohani, 2008).
+
+**Dinâmica vital.** Um agente que morre renasce imediatamente como um novo
+indivíduo (novo id) no compartimento de nascimento, em posição aleatória: N fica
+exato, como na EDO em que nascimentos μN = mortes μN. Isso vale para todos os
+modelos atuais; um modelo com mortes e sem nascimentos é recusado pelo ABM.
+
+**Condições iniciais.** As contagens inteiras vêm do estado inicial da EDO pelo
+método dos maiores restos (soma exatamente N); as posições são uniformes.
+
+### 6.4 Grandezas do ABM
+
+Implementação: `core/abm/abm_metrics.gd`, `core/abm/ensemble.gd`.
+
+- **Incidência registrada**: novas infecções no último dia (janela móvel de 1 dia).
+- **R₀ emergente**: média de casos secundários causados pelos casos iniciais
+  (primeira geração).
+- **Rₜ de coorte** (*case reproduction number*): média de casos secundários dos
+  infectados em cada dia (Fraser, 2007). Difere do Rₜ instantâneo da EDO
+  (ρ(K(x(t))), seção 3.2): olha para a frente a partir da data de infecção e é
+  censurado à direita, porque os infectados perto do fim ainda não transmitiram tudo.
+- **Extinção precoce**: a infecção sumiu antes de o total de casos (iniciais +
+  novos) atingir 5% de N. O limiar separa surtos menores de epidemias (que, para
+  R₀ ≳ 1,3, atingem uma fração bem maior; ver o tamanho final na seção 4.1) e é
+  comparado com (1/R₀)^I₀ (seção 4.5).
+- **Réplicas**: n rodadas com seeds derivadas da seed base; média pontual e faixa
+  de 95% pelos percentis 2,5 e 97,5 com interpolação linear (tipo 7 de Hyndman &
+  Fan, 1996). Os indicadores mostram a média e o IC 95% da média (±1,96·dp/√n).
+
+### 6.5 ABM × EDO: comportamentos sem correspondência direta na EDO
+
+Exigência da especificação (§15.4). Efeito esperado de cada um:
+
+1. **Agrupamento espacial** (passeio aleatório com velocidade baixa): um infeccioso
+   encontra sempre os mesmos vizinhos e esgota os suscetíveis próximos. O ABM fica
+   **mais lento e menor** que a EDO; o R₀ emergente cai. Com v = 1 tile/dia, o pico
+   médio cai cerca de 40% e o R₀ emergente fica perto de 1,9 (EDO: 3).
+2. **Estocasticidade e N finito**: cada rodada difere. O momento da epidemia varia
+   entre réplicas (desvio-padrão de 8 a 16 dias no SEIR padrão), e a **curva média
+   é mais baixa e larga** que cada epidemia: no SEIR, a média dos picos fica a +4%
+   da EDO, mas o pico da curva média fica 13% abaixo. Por isso a interface mostra
+   os dois.
+3. **Extinção precoce**: rodadas que terminam no início puxam a média para baixo;
+   a EDO nunca se extingue.
+4. **Bordas do mapa**: agentes perto das bordas têm menos vizinhos (heterogeneidade
+   de contatos); a calibração usa a média c̄, então o efeito médio é corrigido, mas
+   não a heterogeneidade.
+5. **Discretização no tempo**: infecções acontecem em passos de Δt e são datadas no
+   meio do passo (erro O(Δt) no tempo); os relógios são contínuos.
+6. **Contagens inteiras**: proporções como V(0) = ε·p₀·(N − I₀) são arredondadas.
+7. **Núcleo triangular**: muda quem transmite para quem, mas a calibração
+   compensa a média.
+
+Validação (testes 6 e 7, `tests/test_abm_validation.gd`): com mistura homogênea
+e modo calibrado, o pico da curva média de 100 réplicas do SIR padrão fica a
+−4,9% (altura) e +5% (tempo) da EDO; a extinção precoce observada com R₀ = 2 é
+0,500 (I₀ = 1) e 0,240 (I₀ = 2), contra 0,5 e 0,25 teóricos.
+
+---
+
 ## Referências
 
 - Anderson, R. M., & May, R. M. (1991). *Infectious Diseases of Humans: Dynamics and Control*. Oxford University Press.
 - Butcher, J. C. (2016). *Numerical Methods for Ordinary Differential Equations* (3ª ed.). Wiley.
 - Diekmann, O., Heesterbeek, H., & Britton, T. (2013). *Mathematical Tools for Understanding Infectious Disease Dynamics*. Princeton University Press.
 - Diekmann, O., Heesterbeek, J. A. P., & Roberts, M. G. (2010). The construction of next-generation matrices for compartmental epidemic models. *Journal of the Royal Society Interface*, 7(47), 873–885.
+- Fraser, C. (2007). Estimating individual and household reproduction numbers in an emerging epidemic. *PLoS ONE*, 2(8), e758.
 - Halloran, M. E., Longini, I. M., & Struchiner, C. J. (2010). *Design and Analysis of Vaccine Studies*. Springer.
 - Hethcote, H. W. (2000). The mathematics of infectious diseases. *SIAM Review*, 42(4), 599–653.
+- Hyndman, R. J., & Fan, Y. (1996). Sample quantiles in statistical packages. *The American Statistician*, 50(4), 361–365.
 - Keeling, M. J., & Rohani, P. (2008). *Modeling Infectious Diseases in Humans and Animals*. Princeton University Press.
 - Kermack, W. O., & McKendrick, A. G. (1927). A contribution to the mathematical theory of epidemics. *Proceedings of the Royal Society of London A*, 115(772), 700–721.
 - Ma, J., & Earn, D. J. D. (2006). Generality of the final size formula for an epidemic of a newly invading infectious disease. *Bulletin of Mathematical Biology*, 68(3), 679–702.
