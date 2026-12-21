@@ -1,0 +1,15 @@
+{
+  "id": "bovinos_humanos",
+  "name": "POP_CATTLE_HUMANS",
+  "description": "POP_CATTLE_HUMANS_DESC",
+  "species": [
+    {"id": "cattle", "name": "SPECIES_CATTLE",
+     "params": {"N": 500, "I0": 3},
+     "abm": {"movement": "random_walk", "speed": 2, "turn_sd": 1.0}},
+    {"id": "human", "name": "SPECIES_HUMAN",
+     "params": {"N": 500, "I0": 0},
+     "abm": {"movement": "random_walk", "speed": 5}}
+  ],
+  "waifw": [[0.25, 0.0],
+            [0.03, 0.05]]
+}

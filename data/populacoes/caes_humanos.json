@@ -1,0 +1,15 @@
+{
+  "id": "caes_humanos",
+  "name": "POP_DOGS_HUMANS",
+  "description": "POP_DOGS_HUMANS_DESC",
+  "species": [
+    {"id": "dog", "name": "SPECIES_DOG",
+     "params": {"N": 400, "I0": 2, "gamma": 0.2},
+     "abm": {"movement": "levy", "speed": 8, "levy_alpha": 2.0}},
+    {"id": "human", "name": "SPECIES_HUMAN",
+     "params": {"N": 600, "I0": 0},
+     "abm": {"movement": "random_walk", "speed": 4}}
+  ],
+  "waifw": [[0.45, 0.0],
+            [0.03, 0.0]]
+}
