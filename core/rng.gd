@@ -17,7 +17,6 @@ func randf() -> float:
 	return _gen.randf()
 
 
-
 ## Normal padrão (média 0, desvio 1).
 func randfn() -> float:
 	return _gen.randfn(0.0, 1.0)
@@ -44,3 +43,24 @@ func erlang(rate: float, k: int) -> float:
 	for i in maxi(1, k):
 		total += exponential(rate * k)
 	return total
+
+
+## Gama(shape, escala 1): média e variância iguais a `shape` (Marsaglia & Tsang, 2000;
+## para shape < 1, Gama(shape + 1)·U^(1/shape)).
+func gamma(shape: float) -> float:
+	if shape <= 0.0:
+		return 0.0
+	if shape < 1.0:
+		return gamma(shape + 1.0) * pow(1.0 - _gen.randf(), 1.0 / shape)
+	var d := shape - 1.0 / 3.0
+	var c := 1.0 / sqrt(9.0 * d)
+	while true:
+		var x := _gen.randfn(0.0, 1.0)
+		var v := 1.0 + c * x
+		if v <= 0.0:
+			continue
+		v = v * v * v
+		var u := 1.0 - _gen.randf()
+		if u < 1.0 - 0.0331 * x * x * x * x or log(u) < 0.5 * x * x + d * (1.0 - v + log(v)):
+			return d * v
+	return d
