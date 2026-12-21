@@ -88,7 +88,7 @@ EQ_FOI,Força de infecção: λ = %s
 EQ_POPULATION,População viva: N = %s
 EQ_ERLANG,"%s: período Erlang com k = %d — %d subestágios %s₁…%s_k em série, cada um com taxa %d·%s (mesma média, menor variância)."
 CHART_COMPARTMENTS,Compartimentos
-CHART_COMPARTMENTS_TIP,Número de indivíduos em cada compartimento ao longo do tempo (solução determinística). Linhas tracejadas: equilíbrio endêmico. Clique ou arraste para mover o cursor de tempo.
+CHART_COMPARTMENTS_TIP,"Número de indivíduos em cada compartimento ao longo do tempo. Linhas grossas: EDO; finas: rodada visível do ABM; tracejadas com faixa: média e intervalo de 95% das réplicas. Linhas tracejadas horizontais: equilíbrio endêmico. Sem ABM, clique ou arraste para mover o cursor."
 CHART_INCIDENCE,Incidência
 CHART_INCIDENCE_TIP,Incidência: novas infecções por dia = soma dos fluxos de contato (ex.: β·S·I/N). Difere da prevalência (quantos estão infecciosos agora).
 CHART_RT,Rₜ
@@ -105,7 +105,7 @@ TIME_PLAY,Reproduzir
 TIME_PAUSE,Pausar
 TIME_STEP,Avançar 1 dia
 TIME_SPEED_TIP,Velocidade da reprodução (1× = 5 dias por segundo).
-TIME_TIMELINE_TIP,Linha do tempo: arraste para mover o cursor.
+TIME_TIMELINE_TIP,"Linha do tempo. Sem ABM, arraste para mover o cursor sobre a solução da EDO. Com ABM, só é possível avançar (a simulação de agentes é rodada até o tempo escolhido); para voltar, reinicie: a mesma seed repete a mesma rodada."
 TIME_T,t = %s dias
 IND_R0_NGM,R₀ (próxima geração)
 IND_R0_NGM_TIP,R₀ calculado numericamente como o raio espectral da matriz de próxima geração K = F·V⁻¹ no equilíbrio livre de doença (S = N). Vale para qualquer modelo definido por dados.
@@ -134,7 +134,7 @@ IND_ENDEMIC_TIP,"Estado estacionário com infecção persistente (R₀ > 1 e rep
 IND_ANALYTIC,analítico
 IND_NUMERIC,numérico
 IND_EXTINCTION,Prob. de extinção precoce
-IND_EXTINCTION_TIP,"≈ (1/R₀)^I₀: chance de a cadeia de transmissão se extinguir por acaso no início (processo de ramificação, período infeccioso exponencial). A EDO não mostra este efeito: ele aparece nas simulações estocásticas (Fase 2)."
+IND_EXTINCTION_TIP,"≈ (1/R₀)^I₀: chance de a cadeia de transmissão se extinguir por acaso no início (processo de ramificação, período infeccioso exponencial). A EDO não mostra este efeito; compare com a extinção observada nas réplicas do ABM."
 WARN_R0_BELOW_1,R₀ < 1: a epidemia não deve se estabelecer.
 WARN_RV_BELOW_1,"R₀ > 1, mas R efetivo inicial < 1: a imunidade/vacinação inicial impede o estabelecimento."
 WARN_I0_GT_N,I₀ > N: I₀ foi limitado a N.
@@ -143,3 +143,73 @@ WARN_STEPS,Δt aumentado para %s dias para limitar o custo (no máximo %s passos
 WARN_DENSITY,Transmissão por densidade: β tem unidade (indivíduo·dia)⁻¹ e R₀ = β·N/γ cresce com N.
 WARN_PC_UNREACHABLE,"Cobertura crítica > 100%: com esta eficácia, a vacinação sozinha não interrompe a transmissão."
 WARN_MODEL_ERROR,Erro no modelo: %s
+PANEL_ABM,Agentes (ABM)
+ABM_ENABLE,Simular agentes
+ABM_ENABLE_TIP,"Liga a simulação baseada em agentes (ABM) do mesmo modelo, ao lado da EDO. Cada agente é um indivíduo que se move no mapa e se infecta por contato com vizinhos infecciosos. Limite: 5000 agentes."
+ABM_MOVEMENT,Movimento
+ABM_MOVEMENT_TIP,Passeio aleatório: cada agente anda com velocidade v e muda de direção ao acaso; contatos dependem de quem está perto (agrupamento espacial). Mistura homogênea: a cada passo os agentes são sorteados em posições novas; é o limite em que o ABM deve reproduzir a EDO.
+ABM_RANDOM_WALK,Passeio aleatório
+ABM_WELL_MIXED,Mistura homogênea
+ABM_KERNEL,Núcleo de distância
+ABM_KERNEL_TIP,Peso w(d) de um contato a distância d. Degrau: w = 1 até o raio r. Triangular: w = 1 − d/r (contatos mais próximos pesam mais).
+ABM_KERNEL_STEP,Degrau
+ABM_KERNEL_TRIANGULAR,Triangular (1 − d/r)
+ABM_MODE,Transmissão
+ABM_MODE_TIP,"Calibrado: mede o número médio de contatos c̄ e usa β_c = β·C/c̄ por contato, para que, com mistura homogênea, a média do ABM se aproxime da EDO. Livre: você escolhe p, a probabilidade de transmissão por dia de contato, e compara o R₀ que emerge com o da EDO."
+ABM_CALIBRATED,Calibrado pela EDO
+ABM_FREE,Livre (p por contato)
+ABM_SPEED,Velocidade
+ABM_SPEED_DESC,"Distância média percorrida por dia no passeio aleatório. Velocidade baixa: os agentes encontram sempre os mesmos vizinhos, a infecção se espalha em ondas locais e esgota os suscetíveis próximos."
+ABM_RADIUS,Raio de contato
+ABM_RADIUS_DESC,Distância máxima de um contato. Raio maior = mais vizinhos por agente (c̄ maior).
+ABM_P,Probabilidade por contato
+ABM_P_DESC,Modo livre: probabilidade de transmissão em um dia de contato com um infeccioso (β_c = −ln(1 − p)).
+ABM_REPLICAS,Réplicas
+ABM_REPLICAS_DESC,Número de rodadas independentes (seeds diferentes) para a média e o intervalo de 95%. Rodam em segundo plano.
+ABM_SEED,Seed
+ABM_SEED_TIP,Semente do gerador aleatório. A mesma seed com os mesmos parâmetros repete exatamente a mesma simulação.
+ABM_NEW_SEED,Nova seed
+ABM_NEW_SEED_TIP,"Sorteia outra seed: uma nova rodada, com outro acaso."
+ABM_STATUS,c̄ = %s contatos por agente · velocidade efetiva %s×
+ABM_STATUS_REPLICAS,Réplicas: %d%% concluídas
+UNIT_TILES_PER_DAY,tiles/dia
+UNIT_TILES,tiles
+UNIT_PROB_PER_CONTACT_DAY,por dia de contato
+UNIT_RUNS,rodadas
+GROUP_ABM,Simulação de agentes
+IND_ABM_HEADER,Agentes (ABM)
+IND_ABM_CBAR,Contatos médios c̄
+IND_ABM_CBAR_TIP,"Média de Σⱼ w(dᵢⱼ): quantos vizinhos (ponderados pelo núcleo) cada agente tem a cada instante, medida numa rodada de aquecimento sem transmissão."
+IND_ABM_BETA,β por contato
+IND_ABM_BETA_TIP,"β_c: taxa de transmissão por dia de contato com um infeccioso. Modo calibrado: β_c = β·C/c̄ (C = 1 por frequência, N por densidade). β equivalente = β_c·c̄/C é o β da EDO que o ABM representa."
+IND_ABM_BETA_VALUE,β_c = %s; β equivalente = %s
+IND_ABM_R0,R₀ emergente
+IND_ABM_R0_TIP,Média de casos secundários causados pelos casos iniciais em cada réplica (primeira geração). Compare com o R₀ da EDO: agrupamento espacial e esgotamento local o reduzem.
+IND_ABM_R0_VALUE,%s (IC 95%%: %s–%s; %d réplicas)
+IND_ABM_R0_RUN,%s (rodada visível)
+IND_ABM_PEAKS,Pico (média das réplicas)
+IND_ABM_PEAKS_TIP,"Média, entre as réplicas, do maior número de infecciosos e do momento em que ocorre, e a diferença para o pico da EDO."
+IND_ABM_MEAN_CURVE,Pico da curva média
+IND_ABM_MEAN_CURVE_TIP,Pico da média das curvas das réplicas. Fica abaixo da média dos picos quando as réplicas atingem o pico em momentos diferentes: a média de curvas defasadas é mais achatada.
+IND_ABM_PEAK_VALUE,%s em t = %s d (%s da EDO)
+IND_ABM_EXTINCT,Extinções precoces
+IND_ABM_EXTINCT_TIP,"Réplicas em que a infecção sumiu antes de atingir 5% de N, comparadas com (1/R₀)^I₀ (processo de ramificação)."
+IND_ABM_EXTINCT_VALUE,%s observada (%d de %d); %s teórica
+IND_ABM_PENDING,calculando réplicas… %d%%
+IND_ABM_NO_REPLICAS,— (réplicas = 0)
+PANEL_ABM_REPORT,Por que ABM e EDO diferem?
+REPORT_PEAK,O pico da curva média do ABM está %s em relação à EDO (%d réplicas).
+REPORT_WELL_MIXED,"Mistura homogênea: cada agente encontra vizinhos sorteados a cada passo, como supõe a EDO. Diferenças restantes vêm do acaso e do tamanho finito da população."
+REPORT_LOW_MOBILITY,"Mobilidade baixa: durante o período infeccioso um agente percorre ~%s tiles, menos que a largura do mapa (%s). A transmissão fica agrupada no espaço e esgota os suscetíveis próximos: a epidemia tende a ser mais lenta e menor que na EDO."
+REPORT_HIGH_MOBILITY,Mobilidade alta: ~%s tiles percorridos durante o período infeccioso; a mistura se aproxima da homogênea.
+REPORT_STOCHASTIC,"Acaso: com N = %s, o momento do pico varia entre réplicas (desvio-padrão de %s dias). Curvas defasadas, ao serem somadas, dão uma média mais baixa e larga que cada epidemia."
+REPORT_STOCHASTIC_SHORT,"Acaso: com N = %s, cada rodada é diferente; aumente as réplicas para ver a média e a variação."
+REPORT_EXTINCTION,Extinção precoce: cerca de %s das rodadas devem acabar no início com I₀ = %s; elas puxam a média para baixo e não existem na EDO.
+REPORT_FREE_MODE,"Modo livre: o ABM equivale a uma EDO com β = %s, diferente do β do painel (%s)."
+REPORT_EDGES,Bordas: agentes perto das bordas do mapa têm menos vizinhos; a calibração usa a média c̄.
+CHART_ABM_RUN,%s · ABM
+CHART_ABM_MEAN,%s · média ABM
+CHART_RT_COHORT,Rₜ de coorte · ABM
+CHART_STYLE_LEGEND,Grossa: EDO · fina: rodada visível do ABM · tracejada com faixa: média e 95%% de %d réplicas
+WORLD_TIP,Mapa do ABM: cada marcador é um agente; cor e forma indicam o compartimento (as mesmas do gráfico e do diagrama). O círculo no canto mostra o raio de contato r.
+WARN_ABM_OFF,ABM desligado: %s

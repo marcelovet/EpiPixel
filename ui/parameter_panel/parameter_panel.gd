@@ -7,10 +7,10 @@ extends VBoxContainer
 
 signal values_changed
 
-const GROUP_ORDER := ["epi", "intervention", "population", "vital", "advanced", "sim"]
+const GROUP_ORDER := ["epi", "intervention", "population", "vital", "advanced", "sim", "abm"]
 const GROUP_KEYS := {
 	"epi": "GROUP_EPI", "intervention": "GROUP_INTERVENTION", "population": "GROUP_POPULATION",
-	"vital": "GROUP_VITAL", "advanced": "GROUP_ADVANCED", "sim": "GROUP_SIM",
+	"vital": "GROUP_VITAL", "advanced": "GROUP_ADVANCED", "sim": "GROUP_SIM", "abm": "GROUP_ABM",
 }
 const R0_RANGE := Vector2(0.0, 20.0)
 

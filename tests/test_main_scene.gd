@@ -49,3 +49,62 @@ func test_step_cap() -> void:
 		assert_true(scene.recorder.t[scene.recorder.t.size() - 1] >= 4999.0, "horizonte completo")
 		assert_true(scene.effective_dt >= 5000.0 / scene.MAX_STEPS - 1e-12, "Δt limitado")
 	)
+
+
+func test_abm_runs_with_scene() -> void:
+	_with_scene(func(scene: Node) -> void:
+		assert_true(scene.abm_enabled, "ABM ligado por padrão")
+		assert_true(scene.abm.sim != null, "rodada visível criada")
+		assert_true(scene.abm.contacts_mean > 0.0, "c̄ calibrado")
+		scene.set_cursor(20.0)
+		assert_true(scene.abm.sim.t >= 20.0 - 1e-9, "cursor avança o ABM")
+		scene.set_cursor(5.0)
+		assert_near(scene.cursor_t, scene.abm.sim.t, 1e-9, "não volta no tempo com ABM")
+		scene.abm.advance(1.0, 1.0 / 60.0)
+		for mode in 3:
+			scene.set_chart_mode(mode)
+		scene.restart_abm()
+		assert_near(scene.abm.sim.t, 0.0, 1e-12, "reiniciar volta a t = 0")
+	)
+
+
+func test_abm_ensemble_in_scene() -> void:
+	_with_scene(func(scene: Node) -> void:
+		scene._abm_panel.config.replicas = 3
+		scene.values["t_max"] = 60.0
+		scene.recompute()
+		scene.abm.finish_ensemble_now()
+		assert_true(not scene.abm.ensemble_result.is_empty(), "réplicas concluídas")
+		assert_eq(scene.abm.ensemble_result["n"], 3, "3 réplicas")
+		scene._update_abm_info()
+		scene._abm_panel.set_calibrated(false, 0.02)
+		scene.recompute()
+		assert_near(scene.abm.config.p_contact, 0.02, 1e-12, "modo livre com p dado")
+	)
+
+
+func test_abm_limits_and_toggle() -> void:
+	_with_scene(func(scene: Node) -> void:
+		scene.values["N"] = 6000.0
+		scene.recompute()
+		assert_true(scene.abm.sim == null, "ABM desligado acima de 5000 agentes")
+		assert_true(scene._warnings.text.contains("5000"), "aviso exibido")
+		scene.values["N"] = 1000.0
+		scene.values["I0"] = 0.0
+		scene.recompute()
+		assert_true(scene.abm.sim != null, "I₀ = 0 não quebra")
+		scene.set_abm_enabled(false)
+		assert_true(scene.abm.sim == null, "ABM desligado")
+		scene.set_cursor(50.0)
+		assert_near(scene.cursor_t, 50.0, 1e-9, "cursor livre sobre a EDO")
+	)
+
+
+func test_closing_with_replicas_running() -> void:
+	_with_scene(func(scene: Node) -> void:
+		scene._abm_panel.config.replicas = 40
+		scene.recompute()
+		scene.abm._pending_delay = 0.0
+		scene.abm._process(0.01)
+		assert_true(scene.abm.ensemble != null, "réplicas em andamento ao fechar")
+	)

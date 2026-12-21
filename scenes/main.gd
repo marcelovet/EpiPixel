@@ -1,8 +1,10 @@
 extends Control
-## Cena principal do MVP determinístico (Fase 1). Único ponto que liga o
-## núcleo (`core/`) aos componentes de interface (`ui/`).
-## Cada mudança de parâmetro recalcula a trajetória inteira; os controles de
-## tempo movem um cursor que anima o diagrama e os indicadores instantâneos.
+## Cena principal. Único ponto que liga o núcleo (`core/`) aos componentes de
+## interface (`ui/`).
+## Cada mudança de parâmetro recalcula a trajetória inteira da EDO e reinicia o
+## ABM (mesma seed). Sem ABM, os controles de tempo movem um cursor sobre a EDO;
+## com ABM, o tempo é o da simulação de agentes, que roda ao vivo e só avança
+## (para voltar, reinicie).
 
 ## Limite de passos de integração (custo por recálculo); Δt é aumentado se preciso.
 const MAX_STEPS := 50000
@@ -11,6 +13,8 @@ const DEFAULT_MODEL := "sir"
 const DEFAULT_MU := 0.001
 const CHART_KEYS := ["CHART_COMPARTMENTS", "CHART_INCIDENCE", "CHART_RT"]
 const PANEL_BG := Color(0.12, 0.13, 0.17)
+## Atualização do gráfico e dos indicadores durante a simulação (~10 Hz).
+const UI_INTERVAL := 0.1
 
 var definition: ModelDefinition
 var values: Dictionary = {}
@@ -25,6 +29,8 @@ var effective_dt: float = 0.1
 var cursor_t: float = 0.0
 var playing: bool = false
 var speed: float = 1.0
+var abm_enabled: bool = true
+var abm: AbmController
 
 var _paths := PackedStringArray()
 var _flux_scale: float = 1.0
@@ -42,9 +48,19 @@ var _time: TimeControls
 var _diagram: CompartmentDiagram
 var _equations: EquationView
 var _indicators: IndicatorsPanel
+var _abm_panel: AbmPanel
+var _world: WorldView
+var _style_legend: Label
+var _abm_report: AbmReport
+var _ui_timer: float = 0.0
 
 
 func _ready() -> void:
+	abm = AbmController.new()
+	add_child(abm)
+	abm.ensemble_finished.connect(func() -> void:
+		_update_chart()
+		_update_abm_info())
 	_build_ui()
 	_paths = ModelLoader.list_models()
 	var default_index := 0
@@ -103,15 +119,34 @@ func set_reparam(on: bool) -> void:
 	recompute()
 
 
+func set_abm_enabled(on: bool) -> void:
+	abm_enabled = on
+	if _abm_panel.enabled != on:
+		_abm_panel.set_enabled(on)
+	recompute()
+
+
 func set_chart_mode(mode: int) -> void:
 	chart_mode = mode
 	_chart_tabs.current_tab = mode
 	_update_chart()
 
 
+## Sem ABM, move o cursor sobre a EDO. Com ABM, só avança: roda a simulação de
+## agentes até `time` (voltar exige reiniciar com a mesma seed).
 func set_cursor(time: float) -> void:
+	if _abm_active():
+		while abm.sim.t < time - 1e-9 and not abm.sim.done():
+			abm.sim.step()
+		cursor_t = abm.sim.t
+		_refresh_abm_views()
+		return
 	cursor_t = clampf(time, 0.0, _t_end())
 	_update_cursor()
+
+
+func _abm_active() -> bool:
+	return abm_enabled and abm.sim != null
 
 
 func _scale_transmission(factor: float) -> void:
@@ -155,12 +190,39 @@ func recompute() -> void:
 		warnings.append(tr("WARN_DENSITY"))
 	if definition.has_parameter("epsilon") and summary["critical_coverage"] > 1.0:
 		warnings.append(tr("WARN_PC_UNREACHABLE"))
+	_restart_abm(warnings)
 	_warnings.text = "\n".join(warnings)
 	_diagram.setup(definition, p, density)
 	_equations.show_model(definition, p, density, model)
 	_update_chart()
-	cursor_t = minf(cursor_t, _t_end())
-	_update_cursor()
+	if _abm_active():
+		_refresh_abm_views()
+	else:
+		cursor_t = minf(cursor_t, _t_end())
+		_update_cursor()
+
+
+func _restart_abm(warnings: PackedStringArray) -> void:
+	_world.setup(definition, _abm_panel.config)
+	_indicators.set_abm_visible(abm_enabled)
+	_abm_report.get_parent().visible = abm_enabled
+	_world.get_parent().visible = abm_enabled
+	if not abm_enabled:
+		abm.stop()
+		return
+	abm.restart(model, _abm_panel.config, effective_dt, float(values["t_max"]))
+	cursor_t = 0.0
+	if abm.error != "":
+		warnings.append(tr("WARN_ABM_OFF") % abm.error)
+
+
+## Reinicia só o ABM (mesma seed), mantendo a EDO.
+func restart_abm() -> void:
+	if not abm_enabled or model == null:
+		return
+	abm.restart(model, _abm_panel.config, effective_dt, float(values["t_max"]))
+	cursor_t = 0.0
+	_refresh_abm_views()
 
 
 func _t_end() -> float:
@@ -175,11 +237,17 @@ func _update_chart() -> void:
 	var series: Array[Dictionary] = []
 	var refs: Array[Dictionary] = []
 	var y_label := ""
+	var run: Recorder = abm.sim.recorder if _abm_active() else null
+	var ens: Dictionary = abm.ensemble_result if _abm_active() else {}
 	match chart_mode:
 		0:
 			for ci in definition.compartments.size():
 				var c := definition.compartments[ci]
 				series.append({"name": tr(c.name_key), "color": c.color, "shape": c.shape, "values": recorder.totals[ci]})
+				if run != null:
+					series.append(_abm_series(c, "CHART_ABM_RUN", run.totals[ci], run.t))
+				if ens.has("mean"):
+					series.append(_mean_series(c, ens["mean"][ci], ens["lo"][ci], ens["hi"][ci], ens["t"]))
 				var endemic: Dictionary = summary.get("endemic", {})
 				if endemic.has(c.id) and c.is_infectious():
 					refs.append({"value": endemic[c.id], "color": c.color.lightened(0.3),
@@ -189,13 +257,34 @@ func _update_chart() -> void:
 			var c := _first_infectious()
 			series.append({"name": tr("CHART_INCIDENCE_SERIES"), "color": c.color, "shape": c.shape,
 				"values": recorder.incidence})
+			if run != null:
+				series.append(_abm_series(c, "CHART_ABM_RUN", run.incidence, run.t))
+			if ens.has("inc_mean"):
+				series.append(_mean_series(c, ens["inc_mean"], ens["inc_lo"], ens["inc_hi"], ens["t"]))
 			y_label = tr("CHART_Y_INCIDENCE")
 		2:
 			series.append({"name": "Rₜ", "color": Color(0.98, 0.84, 0.45), "shape": "diamond", "values": recorder.rt})
+			if run != null:
+				series.append({"name": tr("CHART_RT_COHORT"), "color": Color(0.98, 0.84, 0.45).lightened(0.3),
+					"shape": "diamond", "values": AbmMetrics.cohort_rt(abm.sim), "t": run.t, "width": 1.0,
+					"markers": false})
 			refs.append({"value": 1.0, "color": Color(0.9, 0.4, 0.4), "label": tr("CHART_RT_THRESHOLD")})
 			y_label = tr("CHART_Y_RT")
 	_chart.set_data(recorder.t, series, refs, tr("CHART_X"), y_label)
 	_chart.tooltip_text = tr(CHART_KEYS[chart_mode] + "_TIP")
+	_style_legend.visible = run != null
+	_style_legend.text = tr("CHART_STYLE_LEGEND") % _abm_panel.config.replicas
+
+
+func _abm_series(c: CompartmentDef, key: String, values_abm: PackedFloat64Array, t: PackedFloat64Array) -> Dictionary:
+	return {"name": tr(key) % c.id, "color": c.color.lightened(0.25), "shape": c.shape, "values": values_abm,
+		"t": t, "width": 1.0, "legend": false, "markers": false}
+
+
+func _mean_series(c: CompartmentDef, mean: PackedFloat64Array, lo: PackedFloat64Array, hi: PackedFloat64Array,
+		t: PackedFloat64Array) -> Dictionary:
+	return {"name": tr("CHART_ABM_MEAN") % c.id, "color": c.color, "shape": c.shape, "values": mean, "t": t,
+		"band_lo": lo, "band_hi": hi, "dashed": true, "width": 1.5, "legend": false, "markers": false}
 
 
 func _first_infectious() -> CompartmentDef:
@@ -220,6 +309,19 @@ func _process(delta: float) -> void:
 	if _dirty:
 		_dirty = false
 		recompute()
+	if _abm_active():
+		if playing:
+			abm.advance(delta * speed * TimeControls.DAYS_PER_SECOND, delta)
+			if abm.sim.done():
+				playing = false
+				_time.set_playing(false)
+		cursor_t = abm.sim.t
+		_world.show_sim(abm.sim, abm.alpha)
+		_ui_timer -= delta
+		if _ui_timer <= 0.0:
+			_ui_timer = UI_INTERVAL
+			_refresh_abm_views()
+		return
 	if playing:
 		cursor_t += delta * speed * TimeControls.DAYS_PER_SECOND
 		if cursor_t >= _t_end():
@@ -227,6 +329,62 @@ func _process(delta: float) -> void:
 			playing = false
 			_time.set_playing(false)
 		_update_cursor()
+
+
+## Gráfico, cursor, indicadores e quadro do ABM no tempo atual da simulação.
+func _refresh_abm_views() -> void:
+	if not _abm_active():
+		return
+	_world.show_sim(abm.sim, abm.alpha)
+	_update_chart()
+	_update_cursor()
+	_update_abm_info()
+
+
+func _update_abm_info() -> void:
+	if not _abm_active():
+		return
+	var sim := abm.sim
+	var rules := abm.rules
+	var rest := definition.compartment_index(definition.initial["remainder"])
+	var beta_c := sim.per_contact_rate(rest, 0) if rules.contact_dest[rest].size() > 0 else 0.0
+	var ode_peak := Vector2(summary["peak_t"], summary["peak_value"])
+	var info := {
+		"cbar": abm.contacts_mean, "beta_c": beta_c, "beta_implied": sim.implied_beta(),
+		"r0_run": AbmMetrics.emergent_r0(sim), "result": abm.ensemble_result, "progress": abm.ensemble_progress(),
+		"replicas": abm.config.replicas, "ode_peak": ode_peak, "extinction_theory": summary["extinction_prob"],
+	}
+	_indicators.show_abm(info)
+	var period := 0.0
+	for ci in rules.compartments:
+		var exit_rate := 0.0
+		for r in rules.clock_rate[ci]:
+			exit_rate += r
+		if rules.infectivity[ci] > 0.0 and exit_rate > 0.0:
+			period += 1.0 / exit_rate
+	var beta := 0.0
+	for p in definition.parameters:
+		if p.transmission:
+			beta = float(model.expression_vars()[p.id])
+			break
+	_abm_report.show_report({"config": abm.config, "infectious_period": period, "n": sim.n,
+		"i0": sim.index_ids.size(), "result": abm.ensemble_result, "ode_peak": ode_peak,
+		"extinction_theory": summary["extinction_prob"], "beta": beta, "beta_implied": sim.implied_beta()})
+	var status := tr("ABM_STATUS") % [Fmt.num(abm.contacts_mean, 1), Fmt.num(abm.effective_rate
+		/ TimeControls.DAYS_PER_SECOND, 2) if playing else "—"]
+	if abm.ensemble != null:
+		status += "\n" + tr("ABM_STATUS_REPLICAS") % int(round(100.0 * abm.ensemble_progress()))
+	_abm_panel.set_status(status)
+
+
+## p inicial do modo livre que preserva a epidemia calibrada: p = 1 − exp(−β_c).
+func _free_mode_p() -> float:
+	if not _abm_active():
+		return NAN
+	var rest := definition.compartment_index(definition.initial["remainder"])
+	if abm.rules.contact_dest[rest].is_empty():
+		return NAN
+	return 1.0 - exp(-abm.sim.per_contact_rate(rest, 0))
 
 
 # --- Construção da interface -------------------------------------------------
@@ -297,10 +455,21 @@ func _build_ui() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left_box.add_child(scroll)
+	var left_inner := VBoxContainer.new()
+	left_inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(left_inner)
 	_params = ParameterPanel.new()
 	_params.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_params.values_changed.connect(func() -> void: _dirty = true)
-	scroll.add_child(_params)
+	left_inner.add_child(_params)
+	_abm_panel = AbmPanel.new()
+	_abm_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_abm_panel.p_provider = _free_mode_p
+	_abm_panel.changed.connect(func() -> void: _dirty = true)
+	_abm_panel.enabled_changed.connect(func(on: bool) -> void:
+		if on != abm_enabled:
+			set_abm_enabled(on))
+	left_inner.add_child(_abm_panel)
 	_warnings = Label.new()
 	_warnings.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_warnings.custom_minimum_size.x = 290
@@ -311,6 +480,12 @@ func _build_ui() -> void:
 	var center := VBoxContainer.new()
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(center)
+	var world_row := HBoxContainer.new()
+	world_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(world_row)
+	_world = WorldView.new()
+	_world.tooltip_text = tr("WORLD_TIP")
+	world_row.add_child(_world)
 	_chart_tabs = TabBar.new()
 	for key in CHART_KEYS:
 		_chart_tabs.add_tab(tr(key))
@@ -320,14 +495,29 @@ func _build_ui() -> void:
 	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_chart.cursor_requested.connect(set_cursor)
 	center.add_child(_chart)
+	_style_legend = Label.new()
+	_style_legend.add_theme_font_size_override("font_size", 11)
+	_style_legend.add_theme_color_override("font_color", Color(0.7, 0.73, 0.8))
+	center.add_child(_style_legend)
 	_time = TimeControls.new()
 	center.add_child(_time)
-	_time.restart_pressed.connect(func() -> void: set_cursor(0.0))
+	_time.restart_pressed.connect(func() -> void:
+		if _abm_active():
+			restart_abm()
+		else:
+			set_cursor(0.0))
 	_time.play_toggled.connect(func(on: bool) -> void:
-		if on and cursor_t >= _t_end():
+		if on and _abm_active() and abm.sim.done():
+			restart_abm()
+		elif on and not _abm_active() and cursor_t >= _t_end():
 			cursor_t = 0.0
 		playing = on)
-	_time.step_pressed.connect(func() -> void: set_cursor(cursor_t + 1.0))
+	_time.step_pressed.connect(func() -> void:
+		if _abm_active():
+			abm.step_once()
+			_refresh_abm_views()
+		else:
+			set_cursor(cursor_t + 1.0))
 	_time.speed_changed.connect(func(s: float) -> void: speed = s)
 	_time.scrubbed.connect(set_cursor)
 
@@ -351,6 +541,12 @@ func _build_ui() -> void:
 	right_box.add_child(_header("PANEL_INDICATORS"))
 	_indicators = IndicatorsPanel.new()
 	right_box.add_child(_indicators)
+	var report_box := VBoxContainer.new()
+	right_box.add_child(report_box)
+	report_box.add_child(_header("PANEL_ABM_REPORT"))
+	_abm_report = AbmReport.new()
+	_abm_report.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	report_box.add_child(_abm_report)
 
 
 func _panel(width: float) -> PanelContainer:

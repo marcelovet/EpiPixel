@@ -6,28 +6,48 @@ extends GridContainer
 const ROWS := ["IND_R0_NGM", "IND_R0_ANALYTIC", "IND_RV", "IND_RT", "IND_PEAK", "IND_FINAL_OBS",
 	"IND_FINAL_THEORY", "IND_HIT", "IND_PC", "IND_ENDEMIC", "IND_EXTINCTION"]
 
+## Linhas do ABM (visíveis só com o ABM ligado).
+const ABM_ROWS := ["IND_ABM_CBAR", "IND_ABM_BETA", "IND_ABM_R0", "IND_ABM_PEAKS", "IND_ABM_MEAN_CURVE",
+	"IND_ABM_EXTINCT"]
+
 var _values: Dictionary = {}
+var _abm_controls: Array[Control] = []
 
 
 func _ready() -> void:
 	columns = 2
 	add_theme_constant_override("h_separation", 12)
 	for key in ROWS:
-		var title := Label.new()
-		title.text = tr(key)
-		title.tooltip_text = tr(key + "_TIP")
-		title.mouse_filter = Control.MOUSE_FILTER_PASS
-		title.add_theme_font_size_override("font_size", 13)
-		var value := Label.new()
-		value.tooltip_text = title.tooltip_text
-		value.mouse_filter = Control.MOUSE_FILTER_PASS
-		value.add_theme_font_size_override("font_size", 13)
-		value.add_theme_color_override("font_color", Color(0.98, 0.84, 0.45))
-		value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		value.custom_minimum_size.x = 190
-		add_child(title)
-		add_child(value)
-		_values[key] = value
+		_add_row(key)
+	var header := Label.new()
+	header.text = tr("IND_ABM_HEADER")
+	header.add_theme_color_override("font_color", Color(0.39, 0.61, 1.0))
+	add_child(header)
+	add_child(Control.new())
+	_abm_controls.append(header)
+	_abm_controls.append(get_child(get_child_count() - 1))
+	for key in ABM_ROWS:
+		var pair := _add_row(key)
+		_abm_controls.append_array(pair)
+
+
+func _add_row(key: String) -> Array[Control]:
+	var title := Label.new()
+	title.text = tr(key)
+	title.tooltip_text = tr(key + "_TIP")
+	title.mouse_filter = Control.MOUSE_FILTER_PASS
+	title.add_theme_font_size_override("font_size", 13)
+	var value := Label.new()
+	value.tooltip_text = title.tooltip_text
+	value.mouse_filter = Control.MOUSE_FILTER_PASS
+	value.add_theme_font_size_override("font_size", 13)
+	value.add_theme_color_override("font_color", Color(0.98, 0.84, 0.45))
+	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	value.custom_minimum_size.x = 190
+	add_child(title)
+	add_child(value)
+	_values[key] = value
+	return [title, value]
 
 
 func show_summary(s: Dictionary, rt_now: float, n: float, def: ModelDefinition) -> void:
@@ -57,3 +77,68 @@ func show_summary(s: Dictionary, rt_now: float, n: float, def: ModelDefinition) 
 
 func _set_value(key: String, text: String) -> void:
 	(_values[key] as Label).text = text
+
+
+func set_abm_visible(on: bool) -> void:
+	for c in _abm_controls:
+		c.visible = on
+
+
+## Indicadores do ABM. `info`: cbar, beta_c, beta_implied, r0_run, result (do Ensemble,
+## pode estar vazio), progress, replicas, ode_peak (Vector2 tempo/valor), extinction_theory, n.
+func show_abm(info: Dictionary) -> void:
+	_set_value("IND_ABM_CBAR", Fmt.num(info["cbar"], 2))
+	_set_value("IND_ABM_BETA", tr("IND_ABM_BETA_VALUE") % [Fmt.smart(info["beta_c"]), Fmt.smart(info["beta_implied"])])
+	var result: Dictionary = info["result"]
+	var ode_peak: Vector2 = info["ode_peak"]
+	if result.is_empty():
+		var pending := tr("IND_ABM_PENDING") % int(round(100.0 * info["progress"])) if info["replicas"] > 0 \
+			else tr("IND_ABM_NO_REPLICAS")
+		_set_value("IND_ABM_R0", tr("IND_ABM_R0_RUN") % _num_or_dash(info["r0_run"]))
+		for key in ["IND_ABM_PEAKS", "IND_ABM_MEAN_CURVE", "IND_ABM_EXTINCT"]:
+			_set_value(key, pending)
+		return
+	var n: int = result["n"]
+	var r0 := _mean_ci(result["r0_emergent"])
+	_set_value("IND_ABM_R0", tr("IND_ABM_R0_VALUE") % [_num_or_dash(r0.x), _num_or_dash(r0.y), _num_or_dash(r0.z), n])
+	var peaks := _mean_ci(result["peaks"])
+	var times := _mean_ci(result["peak_times"])
+	_set_value("IND_ABM_PEAKS", tr("IND_ABM_PEAK_VALUE") % [Fmt.smart(peaks.x), Fmt.num(times.x, 1),
+		_rel(peaks.x, ode_peak.y)])
+	var curve := AbmMetrics.peak(result["inf_mean"], result["t"])
+	_set_value("IND_ABM_MEAN_CURVE", tr("IND_ABM_PEAK_VALUE") % [Fmt.smart(curve.y), Fmt.num(curve.x, 1),
+		_rel(curve.y, ode_peak.y)])
+	_set_value("IND_ABM_EXTINCT", tr("IND_ABM_EXTINCT_VALUE") % [Fmt.pct(float(result["early_extinct"]) / n),
+		result["early_extinct"], n, Fmt.pct(info["extinction_theory"])])
+
+
+## Média e IC 95% da média (±1,96·dp/√n), ignorando NAN: Vector3(média, inf, sup).
+static func _mean_ci(values: PackedFloat64Array) -> Vector3:
+	var clean := PackedFloat64Array()
+	for v in values:
+		if not is_nan(v):
+			clean.append(v)
+	if clean.is_empty():
+		return Vector3(NAN, NAN, NAN)
+	var mean := 0.0
+	for v in clean:
+		mean += v
+	mean /= clean.size()
+	if clean.size() < 2:
+		return Vector3(mean, NAN, NAN)
+	var ss := 0.0
+	for v in clean:
+		ss += (v - mean) * (v - mean)
+	var half := 1.96 * sqrt(ss / (clean.size() - 1) / clean.size())
+	return Vector3(mean, mean - half, mean + half)
+
+
+static func _num_or_dash(v: float) -> String:
+	return "—" if is_nan(v) else Fmt.num(v, 2)
+
+
+static func _rel(value: float, reference: float) -> String:
+	if reference <= 0.0:
+		return "—"
+	var r := (value - reference) / reference
+	return ("+" if r >= 0.0 else "") + Fmt.pct(r)
