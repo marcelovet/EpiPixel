@@ -1,0 +1,22 @@
+extends TestCase
+## Meta de desempenho (§10): 2000 agentes a 60 fps. Na velocidade 1× o ABM dá
+## 50 passos/s (< 1 passo por quadro), então um passo precisa caber com folga
+## no orçamento de um quadro (16,7 ms) junto com o desenho.
+
+const SimTests := preload("res://tests/test_abm_sim.gd")
+const BUDGET_MS := 10.0
+
+
+func test_step_time_2000_agents() -> void:
+	var rules := SimTests.rules_for("sir", {"N": 2000, "I0": 667, "beta": 0.1})
+	var c := AbmConfig.new()
+	var sim := AbmSim.new(rules, c, 0.1, 100.0, 1, SimTests.expected_contacts(2000, c))
+	for i in 10:
+		sim.step()
+	var steps := 100
+	var start := Time.get_ticks_usec()
+	for i in steps:
+		sim.step()
+	var ms := (Time.get_ticks_usec() - start) / 1000.0 / steps
+	print("    2000 agentes, ~1/3 infecciosos: %.2f ms por passo" % ms)
+	assert_true(ms < BUDGET_MS, "passo em %.2f ms (orçamento %.0f ms)" % [ms, BUDGET_MS])
