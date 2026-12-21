@@ -4,6 +4,7 @@ extends SceneTree
 ## Descobre res://tests/test_*.gd, roda cada método `test_*` e sai com
 ## código 1 se algum falhar. Um teste sem nenhuma asserção conta como falha
 ## (em GDScript, um erro de execução aborta o método silenciosamente).
+## Um teste pode usar `await` (por exemplo, esperar um quadro para o _draw rodar).
 
 const TESTS_DIR := "res://tests"
 
@@ -39,7 +40,7 @@ func _run() -> void:
 			if filter != "" and not (file + ":" + name).contains(filter):
 				continue
 			var case: TestCase = script.new()
-			case.call(name)
+			await case.call(name)
 			if case.assertions == 0:
 				case.failures.append("nenhuma asserção executada (erro de execução?)")
 			if case.failures.is_empty():

@@ -2,6 +2,10 @@ class_name LineChart
 extends Control
 ## Gráfico de linhas leve, desenhado com _draw() (sem dependências externas).
 ## Cada série: {"name": String, "color": Color, "shape": String, "values": PackedFloat64Array}.
+## Chaves opcionais: "t" (grade própria; padrão = grade do gráfico), "width" (2,0),
+## "dashed" (false), "legend" (true), "markers" (true), "band_lo"/"band_hi" (faixa
+## sombreada). Séries mais curtas que a grade são desenhadas até onde há dados;
+## valores NAN interrompem a linha.
 ## Linhas de referência: {"value": float, "color": Color, "label": String} (tracejadas).
 
 signal cursor_requested(time: float)
@@ -80,9 +84,10 @@ func _draw() -> void:
 	var t_max := _t[_t.size() - 1]
 	var y_max := 0.0
 	for s in _series:
-		for v in s["values"]:
-			if not is_nan(v) and not is_inf(v):
-				y_max = maxf(y_max, v)
+		for key in ["values", "band_hi"]:
+			for v in s.get(key, PackedFloat64Array()):
+				if not is_nan(v) and not is_inf(v):
+					y_max = maxf(y_max, v)
 	for r in _refs:
 		if not is_inf(r["value"]):
 			y_max = maxf(y_max, r["value"])
@@ -122,24 +127,55 @@ func _draw() -> void:
 		draw_dashed_line(Vector2(plot.position.x, py), Vector2(plot.end.x, py), r["color"], 1.5, 6.0)
 		draw_string(font, Vector2(plot.end.x - 220, py - 4), r["label"], HORIZONTAL_ALIGNMENT_RIGHT, 216, fs - 1, r["color"])
 
-	# Séries (decimadas para ~2 pontos por pixel) e marcadores de forma
+	# Faixas sombreadas, depois séries (decimadas para ~2 pontos por pixel)
 	var stride := maxi(1, int(_t.size() / (plot.size.x * 2.0)))
 	for s in _series:
+		if s.has("band_lo"):
+			var times: PackedFloat64Array = s.get("t", _t)
+			var lo: PackedFloat64Array = s["band_lo"]
+			var hi: PackedFloat64Array = s["band_hi"]
+			var lines := PackedVector2Array()
+			for i in range(0, mini(times.size(), lo.size()), stride):
+				lines.append(to_px.call(times[i], lo[i]))
+				lines.append(to_px.call(times[i], hi[i]))
+			if not lines.is_empty():
+				var band_color: Color = s["color"]
+				band_color.a = 0.16
+				draw_multiline(lines, band_color, 1.0)
+	for s in _series:
+		var times: PackedFloat64Array = s.get("t", _t)
 		var values: PackedFloat64Array = s["values"]
+		var count := mini(times.size(), values.size())
+		var width: float = s.get("width", 2.0)
 		var pts := PackedVector2Array()
-		for i in range(0, _t.size(), stride):
-			pts.append(to_px.call(_t[i], values[i]))
-		pts.append(to_px.call(_t[_t.size() - 1], values[_t.size() - 1]))
-		draw_polyline(pts, s["color"], 2.0, true)
-		var next_marker := plot.position.x + MARKER_SPACING * 0.5 * (1 + _series.find(s) % 2)
-		for p in pts:
-			if p.x >= next_marker:
-				ShapeIcons.draw(self, s["shape"], p, 4.0, s["color"])
-				next_marker += MARKER_SPACING
+		var segments: Array[PackedVector2Array] = []
+		for i in range(0, count, stride) + ([count - 1] if count > 0 and (count - 1) % stride != 0 else []):
+			if is_nan(values[i]) or is_inf(values[i]):
+				if pts.size() > 0:
+					segments.append(pts)
+				pts = PackedVector2Array()
+				continue
+			pts.append(to_px.call(times[i], values[i]))
+		segments.append(pts)
+		for seg in segments:
+			if seg.size() < 2:
+				continue
+			if s.get("dashed", false):
+				_draw_dashed_polyline(seg, s["color"], width)
+			else:
+				draw_polyline(seg, s["color"], width, true)
+			if s.get("markers", true):
+				var next_marker := plot.position.x + MARKER_SPACING * 0.5 * (1 + _series.find(s) % 2)
+				for p in seg:
+					if p.x >= next_marker:
+						ShapeIcons.draw(self, s["shape"], p, 4.0, s["color"])
+						next_marker += MARKER_SPACING
 
 	# Legenda
 	var lx := plot.position.x + 6.0
 	for s in _series:
+		if not s.get("legend", true):
+			continue
 		ShapeIcons.draw(self, s["shape"], Vector2(lx + 5, PAD_TOP - 12), 4.5, s["color"])
 		draw_string(font, Vector2(lx + 14, PAD_TOP - 7), s["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, s["color"])
 		lx += 24.0 + font.get_string_size(s["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -148,12 +184,28 @@ func _draw() -> void:
 	if cursor_t >= 0.0:
 		var cx: float = to_px.call(cursor_t, 0.0).x
 		draw_line(Vector2(cx, plot.position.y), Vector2(cx, plot.end.y), Color(1, 1, 1, 0.6), 1.0)
-		var idx := clampi(_t.bsearch(cursor_t + 1e-9) - 1, 0, _t.size() - 1)
 		var ty := plot.position.y + 14.0
 		var label_x := cx + 6.0 if cx < plot.end.x - 200.0 else cx - 196.0
 		for s in _series:
-			var v: float = s["values"][idx]
-			var p: Vector2 = to_px.call(_t[idx], v)
+			var values: PackedFloat64Array = s["values"]
+			var times: PackedFloat64Array = s.get("t", _t)
+			var si := clampi(times.bsearch(cursor_t + 1e-9) - 1, 0, times.size() - 1)
+			if times.is_empty() or si >= values.size() or is_nan(values[si]):
+				continue
+			var v: float = values[si]
+			var p: Vector2 = to_px.call(times[si], v)
 			draw_circle(p, 3.5, s["color"])
 			draw_string(font, Vector2(label_x, ty), "%s: %s" % [s["name"], Fmt.smart(v)], HORIZONTAL_ALIGNMENT_LEFT, 190, fs - 1, s["color"])
 			ty += 14.0
+
+
+## Polilinha tracejada com traços de `dash` px medidos ao longo do caminho.
+func _draw_dashed_polyline(pts: PackedVector2Array, color: Color, width: float, dash: float = 6.0) -> void:
+	var travelled := 0.0
+	for i in range(1, pts.size()):
+		var a := pts[i - 1]
+		var b := pts[i]
+		var length := a.distance_to(b)
+		if int(travelled / dash) % 2 == 0:
+			draw_line(a, b, color, width, true)
+		travelled += length
