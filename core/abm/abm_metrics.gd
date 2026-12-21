@@ -1,0 +1,73 @@
+class_name AbmMetrics
+extends RefCounted
+## Grandezas derivadas de uma rodada do ABM (docs/EQUACOES.md, seção "ABM").
+
+## Largura da coorte do Rₜ de coorte (dias).
+const COHORT_DAYS := 1.0
+
+
+## R₀ emergente: média de casos secundários causados pelos casos iniciais.
+static func emergent_r0(sim: AbmSim) -> float:
+	if sim.index_ids.is_empty():
+		return NAN
+	var index := {}
+	for id in sim.index_ids:
+		index[id] = true
+	var secondary := 0
+	for source in sim.ev_infector:
+		if index.has(source):
+			secondary += 1
+	return float(secondary) / sim.index_ids.size()
+
+
+## Rₜ de coorte (Fraser, 2007): média de casos secundários dos infectados em cada
+## dia (os casos iniciais contam no dia 0), na grade do recorder; NAN sem coorte.
+## Censurado à direita: os infectados perto do fim ainda não transmitiram tudo.
+static func cohort_rt(sim: AbmSim) -> PackedFloat64Array:
+	var secondary := {}
+	for source in sim.ev_infector:
+		secondary[source] = int(secondary.get(source, 0)) + 1
+	var sums := {}
+	var sizes := {}
+	for id in sim.index_ids:
+		sums[0] = int(sums.get(0, 0)) + int(secondary.get(id, 0))
+		sizes[0] = int(sizes.get(0, 0)) + 1
+	for e in sim.ev_t.size():
+		var day := int(floor(sim.ev_t[e] / COHORT_DAYS))
+		sums[day] = int(sums.get(day, 0)) + int(secondary.get(sim.ev_infectee[e], 0))
+		sizes[day] = int(sizes.get(day, 0)) + 1
+	var out := PackedFloat64Array()
+	for t in sim.recorder.t:
+		var day := int(floor(t / COHORT_DAYS))
+		out.append(float(sums[day]) / sizes[day] if sizes.has(day) else NAN)
+	return out
+
+
+## Extinção precoce: a infecção sumiu antes de o total de casos (iniciais +
+## novos) atingir `fraction`·N.
+static func early_extinct(sim: AbmSim, fraction: float = 0.05) -> bool:
+	if sim.rules.has_infection(sim.counts):
+		return false
+	return sim.index_ids.size() + sim.ev_t.size() < fraction * sim.n
+
+
+## Prevalência de infecciosos (compartimentos com κ > 0), como em Summary.infectious_series.
+static func infectious_series(rules: AbmRules, rec: Recorder) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	out.resize(rec.t.size())
+	for ci in rules.compartments:
+		if rules.infectivity[ci] > 0.0:
+			for i in out.size():
+				out[i] += rec.totals[ci][i]
+	return out
+
+
+## Pico de uma série: Vector2(tempo, valor) do primeiro máximo.
+static func peak(series: PackedFloat64Array, t: PackedFloat64Array) -> Vector2:
+	var best := 0
+	for i in series.size():
+		if series[i] > series[best]:
+			best = i
+	if series.is_empty():
+		return Vector2(0.0, 0.0)
+	return Vector2(t[best], series[best])

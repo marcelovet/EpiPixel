@@ -155,7 +155,7 @@ func step() -> void:
 	prev_x = px
 	prev_y = py
 	if not idle_skip or rules.has_infection(counts):
-		_move()
+		move_agents()
 	var infectious := false
 	for ci in rules.compartments:
 		infectious = infectious or (rules.infectivity[ci] > 0.0 and counts[ci] > 0)
@@ -181,7 +181,7 @@ func step() -> void:
 		_record()
 
 
-func _move() -> void:
+func move_agents() -> void:
 	var w := config.world_w
 	var h := config.world_h
 	if config.movement == AbmConfig.Movement.WELL_MIXED:
@@ -210,6 +210,19 @@ func _move() -> void:
 		px[i] = clampf(x, 0.0, w)
 		py[i] = clampf(y, 0.0, h)
 		heading[i] = fposmod(a, TAU)
+
+
+func rebuild_hash() -> void:
+	_hash.build(px, py)
+
+
+## Σⱼ w(dᵢⱼ) sobre os outros agentes (contatos ponderados de i; usa o hash atual).
+func contact_sum(i: int) -> float:
+	var total := 0.0
+	for j in _hash.query(px[i], py[i], config.radius, px, py):
+		if j != i:
+			total += config.weight(Vector2(px[j] - px[i], py[j] - py[i]).length())
+	return total
 
 
 func _compute_pressure() -> void:
