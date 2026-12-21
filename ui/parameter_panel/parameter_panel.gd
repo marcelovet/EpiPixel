@@ -4,6 +4,8 @@ extends VBoxContainer
 ## slider + campo numérico + unidade, agrupados, com tooltip didático.
 ## Na parametrização alternativa, β, γ e σ são substituídos por R₀, D = 1/γ
 ## e período latente 1/σ; β é recalculado para manter o R₀ escolhido.
+## Com uma `Population`, β vem da grade WAIFW e os parâmetros que variam por espécie
+## ficam em abas (uma por espécie); só os de simulação continuam globais.
 
 signal values_changed
 
@@ -21,15 +23,22 @@ var density: bool = false
 var vital: bool = false
 var reparam: bool = false
 var r0_target: float = 3.0
+## Espécies (null = uma espécie). Editada diretamente pelas abas e pela WAIFW.
+var population: Population = null
+var waifw: WaifwGrid
 var _controls: Dictionary = {}
+## Contêiner que recebe as próximas linhas (o painel ou a aba de uma espécie).
+var _target: Container
 
 
-func setup(def: ModelDefinition, initial_values: Dictionary, use_density: bool, use_vital: bool, use_reparam: bool) -> void:
+func setup(def: ModelDefinition, initial_values: Dictionary, use_density: bool, use_vital: bool, use_reparam: bool,
+		pop: Population = null) -> void:
 	definition = def
 	values = initial_values
 	density = use_density
 	vital = use_vital
-	reparam = use_reparam
+	population = pop
+	reparam = use_reparam and pop == null
 	if reparam:
 		r0_target = R0Ngm.r0(CompiledModel.new(definition, values, density))
 	_rebuild()
@@ -40,6 +49,11 @@ func _rebuild() -> void:
 		remove_child(child)
 		child.queue_free()
 	_controls.clear()
+	_target = self
+	waifw = null
+	if population != null:
+		_rebuild_species()
+		return
 	for group in GROUP_ORDER:
 		if group == "vital" and not vital:
 			continue
@@ -81,6 +95,66 @@ func _add_param_row(p: ParameterDef) -> void:
 		float(values.get(p.id, p.default_value)))
 
 
+func _group_header(group: String) -> void:
+	var header := Label.new()
+	header.text = tr(GROUP_KEYS[group])
+	header.add_theme_color_override("font_color", Color(0.98, 0.84, 0.45))
+	_target.add_child(header)
+
+
+## Várias espécies: WAIFW, abas por espécie e parâmetros globais de simulação.
+func _rebuild_species() -> void:
+	var header := Label.new()
+	header.text = tr("GROUP_WAIFW")
+	header.tooltip_text = tr("WAIFW_TIP")
+	header.mouse_filter = Control.MOUSE_FILTER_PASS
+	header.add_theme_color_override("font_color", Color(0.98, 0.84, 0.45))
+	add_child(header)
+	waifw = WaifwGrid.new()
+	waifw.setup(population, density)
+	waifw.changed.connect(func() -> void: values_changed.emit())
+	add_child(waifw)
+	add_child(HSeparator.new())
+	var tabs := TabContainer.new()
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(tabs)
+	var per_species := Population.species_parameters(definition)
+	for g in population.count():
+		var box := VBoxContainer.new()
+		box.name = tr(population.species_names[g])
+		tabs.add_child(box)
+		_target = box
+		var own := population.values_for(definition, g, values)
+		for group in GROUP_ORDER:
+			if group == "vital" and not vital:
+				continue
+			var params: Array[ParameterDef] = []
+			for p in per_species:
+				if p.group == group:
+					params.append(p)
+			if params.is_empty():
+				continue
+			_group_header(group)
+			for p in params:
+				_add_row("sp%d:%s" % [g, p.id], p.name_key, p.symbol, p.unit_key, p.description_key,
+					p.min_value, p.max_value, p.step, p.integer, float(own.get(p.id, p.default_value)))
+	_target = self
+	add_child(HSeparator.new())
+	for p in definition.parameters:
+		if p.group == Population.GLOBAL_GROUP:
+			if not _controls.has("__sim_header"):
+				_group_header(p.group)
+				_controls["__sim_header"] = []
+			_add_param_row(p)
+	_controls.erase("__sim_header")
+
+
+## Valor de um parâmetro de uma espécie pela interface (como se o usuário o mudasse).
+func set_species_value(g: int, pid: String, value: float) -> void:
+	var pair: Array = _controls["sp%d:%s" % [g, pid]]
+	(pair[0] as Range).value = value
+
+
 ## Linha que exibe 1/valor (D = 1/γ, período latente = 1/σ), em dias.
 func _add_inverse_row(p: ParameterDef, name_key: String, symbol: String, desc_key: String) -> void:
 	var lo := 1.0 / p.max_value
@@ -96,7 +170,7 @@ func _add_row(key: String, name_key: String, symbol: String, unit_key: String, d
 	title.text = "%s  %s" % [symbol, tr(name_key)]
 	title.tooltip_text = tooltip
 	title.mouse_filter = Control.MOUSE_FILTER_PASS
-	add_child(title)
+	_target.add_child(title)
 	var row := HBoxContainer.new()
 	var slider := HSlider.new()
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -120,7 +194,7 @@ func _add_row(key: String, name_key: String, symbol: String, unit_key: String, d
 	row.add_child(slider)
 	row.add_child(spin)
 	row.add_child(unit)
-	add_child(row)
+	_target.add_child(row)
 	_controls[key] = [slider, spin]
 	slider.value_changed.connect(_on_changed.bind(key, spin))
 	spin.value_changed.connect(_on_changed.bind(key, slider))
@@ -130,6 +204,13 @@ func _on_changed(value: float, key: String, mirror: Range) -> void:
 	mirror.set_value_no_signal(value)
 	if mirror is SpinBox:
 		(mirror as SpinBox).get_line_edit().text = str(mirror.value)
+	if key.begins_with("sp"):
+		var parts := key.substr(2).split(":")
+		population.species_params[int(parts[0])][parts[1]] = value
+		if density and parts[1] == "N":
+			_rebuild.call_deferred()
+		values_changed.emit()
+		return
 	if key == "R0":
 		r0_target = value
 	elif key.begins_with("inv:"):

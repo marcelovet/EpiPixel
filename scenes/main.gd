@@ -2,7 +2,8 @@ extends Control
 ## Cena principal. Único ponto que liga o núcleo (`core/`) aos componentes de
 ## interface (`ui/`).
 ## Cada mudança de parâmetro recalcula a trajetória inteira da EDO e reinicia o
-## ABM (mesma seed). Sem ABM, os controles de tempo movem um cursor sobre a EDO;
+## ABM (mesma seed). Com uma população (várias espécies), a EDO e o ABM têm um bloco
+## de compartimentos por espécie e β vem da WAIFW. Sem ABM, os controles de tempo movem um cursor sobre a EDO;
 ## com ABM, o tempo é o da simulação de agentes, que roda ao vivo e só avança
 ## (para voltar, reinicie).
 
@@ -35,8 +36,12 @@ var playing: bool = false
 var speed: float = 1.0
 var abm_enabled: bool = true
 var abm: AbmController
+## Espécies (null = uma espécie).
+var population: Population = null
 
 var _paths := PackedStringArray()
+var _pop_paths := PackedStringArray()
+var _pop_select: OptionButton
 var _flux_scale: float = 1.0
 var _dirty: bool = false
 var _model_select: OptionButton
@@ -75,8 +80,82 @@ func _ready() -> void:
 		_model_select.add_item(tr(def.name_key) if def.error == "" else _paths[i].get_file())
 		if def.id == DEFAULT_MODEL:
 			default_index = i
+	_pop_select.add_item(tr("UI_ONE_SPECIES"))
+	_pop_paths = Population.list_files()
+	for path in _pop_paths:
+		var pop := Population.load_file(path)
+		_pop_select.add_item(tr(pop.name_key) if pop.error == "" else path.get_file())
 	_model_select.select(default_index)
 	select_model(default_index)
+
+
+func population_count() -> int:
+	return _pop_paths.size() + 1
+
+
+## Id da população no índice i do seletor ("" = uma espécie).
+func population_id(index: int) -> String:
+	return "" if index == 0 else Population.load_file(_pop_paths[index - 1]).id
+
+
+## Escolhe a população (0 = uma espécie). Os perfis do ABM vêm do arquivo.
+func select_population(index: int) -> void:
+	_pop_select.select(index)
+	population = null
+	if index > 0:
+		population = Population.load_file(_pop_paths[index - 1])
+		if density:
+			_scale_waifw(false)
+	var profiles: Array[AbmProfile] = []
+	var names := PackedStringArray()
+	if population == null:
+		profiles.append(AbmProfile.new())
+	else:
+		for g in population.count():
+			profiles.append(AbmProfile.from_dict(population.species_abm[g], AbmProfile.new()))
+			names.append(population.species_names[g])
+	_abm_panel.set_species(names, profiles)
+	_reparam_check.disabled = population != null
+	if population != null and reparam:
+		reparam = false
+		_reparam_check.set_pressed_no_signal(false)
+	_update_description()
+	_setup_params()
+	recompute()
+
+
+## β_gh da WAIFW pela grade (como se o usuário a editasse).
+func set_waifw(g: int, h: int, value: float) -> void:
+	_params.waifw.set_entry(g, h, value)
+
+
+## Parâmetro de uma espécie pela aba (como se o usuário o editasse).
+func set_species_param(g: int, pid: String, value: float) -> void:
+	_params.set_species_value(g, pid, value)
+
+
+func indicator_text(key: String) -> String:
+	return _indicators.value_text(key)
+
+
+func _setup_params() -> void:
+	_params.setup(definition, values, density, vital, reparam, population)
+
+
+func _update_description() -> void:
+	if definition == null:
+		return
+	_description.text = tr(definition.description_key)
+	if population != null:
+		_description.text += "\n" + tr(population.description_key)
+
+
+## Converte a WAIFW entre frequência e densidade (β_gh ÷ N_h ao ir para densidade).
+func _scale_waifw(to_frequency: bool) -> void:
+	for h in population.count():
+		var n_h := maxf(1.0, float(population.values_for(definition, h, values)["N"]))
+		for g in population.count():
+			population.set_beta(g, h, population.beta(g, h) * (n_h if to_frequency else 1.0 / n_h))
 
 
 func model_count() -> int:
@@ -94,8 +173,8 @@ func select_model(index: int) -> void:
 	playing = false
 	_time.set_playing(false)
 	cursor_t = 0.0
-	_description.text = tr(definition.description_key)
-	_params.setup(definition, values, density, vital, reparam)
+	_update_description()
+	_setup_params()
 	recompute()
 
 
@@ -106,7 +185,9 @@ func set_density(on: bool) -> void:
 	_transmission.select(1 if on else 0)
 	var n := float(values["N"])
 	_scale_transmission(1.0 / n if on else n)
-	_params.setup(definition, values, density, vital, reparam)
+	if population != null:
+		_scale_waifw(not on)
+	_setup_params()
 	recompute()
 
 
@@ -114,14 +195,17 @@ func set_vital(on: bool) -> void:
 	vital = on
 	_vital_check.set_pressed_no_signal(on)
 	values["mu"] = DEFAULT_MU if on else 0.0
-	_params.setup(definition, values, density, vital, reparam)
+	if population != null:
+		for d in population.species_params:
+			d.erase("mu")
+	_setup_params()
 	recompute()
 
 
 func set_reparam(on: bool) -> void:
-	reparam = on
-	_reparam_check.set_pressed_no_signal(on)
-	_params.setup(definition, values, density, vital, reparam)
+	reparam = on and population == null
+	_reparam_check.set_pressed_no_signal(reparam)
+	_setup_params()
 	recompute()
 
 
@@ -181,7 +265,7 @@ func recompute() -> void:
 	if t_max / effective_dt > MAX_STEPS:
 		effective_dt = t_max / MAX_STEPS
 		warnings.append(tr("WARN_STEPS") % [Fmt.num(effective_dt, 3), str(MAX_STEPS)])
-	model = CompiledModel.new(definition, p, density)
+	model = CompiledModel.new(definition, p, density, population)
 	if model.error != "":
 		warnings.append(tr("WARN_MODEL_ERROR") % model.error)
 		_warnings.text = "\n".join(warnings)
@@ -198,7 +282,7 @@ func recompute() -> void:
 		warnings.append(tr("WARN_R0_BELOW_1"))
 	elif summary["rv"] < 1.0:
 		warnings.append(tr("WARN_RV_BELOW_1"))
-	if float(p["I0"]) > float(p["N"]):
+	if population == null and float(p["I0"]) > float(p["N"]):
 		warnings.append(tr("WARN_I0_GT_N"))
 	if recorder.clipped:
 		warnings.append(tr("WARN_CLIPPED"))
@@ -219,7 +303,7 @@ func recompute() -> void:
 
 
 func _restart_abm(warnings: PackedStringArray) -> void:
-	_world.setup(definition, _abm_panel.config)
+	_world.setup(definition, _abm_panel.config, model.species)
 	_indicators.set_abm_visible(abm_enabled)
 	_abm_report.get_parent().visible = abm_enabled
 	_world.get_parent().visible = abm_enabled
@@ -259,15 +343,26 @@ func _update_chart() -> void:
 	var ens: Dictionary = abm.ensemble_result if _abm_active() else {}
 	match chart_mode:
 		0:
-			for ci in definition.compartments.size():
-				var c := definition.compartments[ci]
-				series.append({"name": tr(c.name_key), "color": c.color, "shape": c.shape, "values": recorder.totals[ci]})
+			var n_comp := definition.compartments.size()
+			for s in model.slot_count():
+				var c := definition.compartments[s % n_comp]
+				var color := WorldView.species_color(c.color, s / n_comp)
+				var label := c.id
+				var name := tr(c.name_key)
+				if population != null:
+					label = "%s (%s)" % [c.id, tr(population.species_names[s / n_comp])]
+					name = label
+				series.append({"name": name, "color": color, "shape": c.shape, "values": recorder.totals[s]})
+				# Com várias espécies, a leitura do cursor mostra só a EDO (senão são 3 linhas por slot).
+				var readout := population == null
 				if run != null:
-					series.append(_abm_series(c, c.id, run.totals[ci], run.t))
+					series.append(_abm_series(color, c.shape, label, run.totals[s], run.t))
+					series[-1]["readout"] = readout
 				if ens.has("mean"):
-					series.append(_mean_series(c, c.id, ens["mean"][ci], ens["lo"][ci], ens["hi"][ci], ens["t"]))
+					series.append(_mean_series(color, c.shape, label, ens["mean"][s], ens["lo"][s], ens["hi"][s], ens["t"]))
+					series[-1]["readout"] = readout
 				var endemic: Dictionary = summary.get("endemic", {})
-				if endemic.has(c.id) and c.is_infectious():
+				if population == null and endemic.has(c.id) and c.is_infectious():
 					refs.append({"value": endemic[c.id], "color": c.color.lightened(0.3),
 						"label": tr("CHART_ENDEMIC_REF") % c.id})
 			y_label = tr("CHART_Y_INDIVIDUALS")
@@ -276,10 +371,10 @@ func _update_chart() -> void:
 			series.append({"name": tr("CHART_INCIDENCE_SERIES"), "color": c.color, "shape": c.shape,
 				"values": recorder.incidence})
 			if run != null:
-				series.append(_abm_series(c, tr("CHART_INCIDENCE_SHORT"), run.incidence, run.t))
+				series.append(_abm_series(c.color, c.shape, tr("CHART_INCIDENCE_SHORT"), run.incidence, run.t))
 			if ens.has("inc_mean"):
-				series.append(_mean_series(c, tr("CHART_INCIDENCE_SHORT"), ens["inc_mean"], ens["inc_lo"], ens["inc_hi"],
-					ens["t"]))
+				series.append(_mean_series(c.color, c.shape, tr("CHART_INCIDENCE_SHORT"), ens["inc_mean"], ens["inc_lo"],
+					ens["inc_hi"], ens["t"]))
 			y_label = tr("CHART_Y_INCIDENCE")
 		2:
 			series.append({"name": "Rₜ", "color": Color(0.98, 0.84, 0.45), "shape": "diamond", "values": recorder.rt})
@@ -296,14 +391,15 @@ func _update_chart() -> void:
 	_style_legend.text = tr("CHART_STYLE_LEGEND") % replicas if replicas > 0 else tr("CHART_STYLE_LEGEND_RUN")
 
 
-func _abm_series(c: CompartmentDef, label: String, values_abm: PackedFloat64Array, t: PackedFloat64Array) -> Dictionary:
-	return {"name": tr("CHART_ABM_RUN") % label, "color": c.color.lightened(0.25), "shape": c.shape, "values": values_abm,
+func _abm_series(color: Color, shape: String, label: String, values_abm: PackedFloat64Array,
+		t: PackedFloat64Array) -> Dictionary:
+	return {"name": tr("CHART_ABM_RUN") % label, "color": color.lightened(0.25), "shape": shape, "values": values_abm,
 		"t": t, "width": 1.0, "legend": false, "markers": false}
 
 
-func _mean_series(c: CompartmentDef, label: String, mean: PackedFloat64Array, lo: PackedFloat64Array,
+func _mean_series(color: Color, shape: String, label: String, mean: PackedFloat64Array, lo: PackedFloat64Array,
 		hi: PackedFloat64Array, t: PackedFloat64Array) -> Dictionary:
-	return {"name": tr("CHART_ABM_MEAN") % label, "color": c.color, "shape": c.shape, "values": mean, "t": t,
+	return {"name": tr("CHART_ABM_MEAN") % label, "color": color, "shape": shape, "values": mean, "t": t,
 		"band_lo": lo, "band_hi": hi, "dashed": true, "width": 1.5, "legend": false, "markers": false}
 
 
@@ -319,10 +415,21 @@ func _update_cursor() -> void:
 		return
 	var idx := recorder.index_at(cursor_t)
 	var x := recorder.states[idx]
-	_diagram.set_state(model.transition_fluxes(x), _flux_scale, model.compartment_totals(x))
+	_diagram.set_state(model.transition_fluxes(x), _flux_scale, _by_compartment(model.compartment_totals(x)))
 	_chart.set_cursor(cursor_t)
 	_time.set_time(cursor_t, _t_end())
-	_indicators.show_summary(summary, recorder.rt[idx], float(model.expression_vars()["N"]), definition)
+	var names := population.species_names if population != null else PackedStringArray()
+	_indicators.show_summary(summary, recorder.rt[idx], float(model.expression_vars()["N"]), definition, names)
+
+
+## Soma os slots de todas as espécies por compartimento (diagrama).
+func _by_compartment(slots: PackedFloat64Array) -> PackedFloat64Array:
+	var n_comp := definition.compartments.size()
+	var out := PackedFloat64Array()
+	out.resize(n_comp)
+	for s in slots.size():
+		out[s % n_comp] += slots[s]
+	return out
 
 
 func _process(delta: float) -> void:
@@ -371,10 +478,11 @@ func _update_abm_info() -> void:
 	var rest := definition.compartment_index(definition.initial["remainder"])
 	var beta_c := sim.per_contact_rate(rest, 0) if rules.contact_dest[rest].size() > 0 else 0.0
 	var ode_peak := Vector2(summary["peak_t"], summary["peak_value"])
+	var extinction := _extinction_theory()
 	var info := {
 		"cbar": abm.contacts_mean, "beta_c": beta_c, "beta_implied": sim.implied_beta(),
 		"r0_run": AbmMetrics.emergent_r0(sim), "result": abm.ensemble_result, "progress": abm.ensemble_progress(),
-		"replicas": abm.config.replicas, "ode_peak": ode_peak, "extinction_theory": summary["extinction_prob"],
+		"replicas": abm.config.replicas, "ode_peak": ode_peak, "extinction_theory": extinction,
 	}
 	_indicators.show_abm(info)
 	var period := 0.0
@@ -385,13 +493,16 @@ func _update_abm_info() -> void:
 		if rules.infectivity[ci] > 0.0 and exit_rate > 0.0:
 			period += 1.0 / exit_rate
 	var beta := 0.0
-	for p in definition.parameters:
-		if p.transmission:
-			beta = float(model.expression_vars()[p.id])
-			break
-	_abm_report.show_report({"config": abm.config, "infectious_period": period, "n": sim.n,
-		"i0": sim.index_ids.size(), "result": abm.ensemble_result, "ode_peak": ode_peak,
-		"extinction_theory": summary["extinction_prob"], "beta": beta, "beta_implied": sim.implied_beta()})
+	if population != null:
+		beta = population.beta(0, 0)
+	else:
+		for p in definition.parameters:
+			if p.transmission:
+				beta = float(model.expression_vars()[p.id])
+				break
+	_abm_report.show_report({"config": abm.config, "species": model.species, "infectious_period": period,
+		"n": sim.n, "i0": sim.index_ids.size(), "result": abm.ensemble_result, "ode_peak": ode_peak,
+		"extinction_theory": extinction, "beta": beta, "beta_implied": sim.implied_beta()})
 	var status := tr("ABM_STATUS") % [Fmt.num(abm.contacts_mean, 1), Fmt.num(abm.effective_rate
 		/ TimeControls.DAYS_PER_SECOND, 2) if playing else "—"]
 	if abm.ensemble != null:
@@ -399,14 +510,36 @@ func _update_abm_info() -> void:
 	_abm_panel.set_status(status)
 
 
-## p inicial do modo livre que preserva a epidemia calibrada: p = 1 − exp(−β_c).
+## Extinção precoce teórica para o ABM: q^I₀ da teoria de ramificação com a
+## dispersão k dos superespalhadores (EQUACOES.md §8). NAN com várias espécies ou
+## mais de um compartimento infeccioso.
+func _extinction_theory() -> float:
+	var stages: int = summary.get("offspring_m", 0)
+	if model.species > 1 or stages <= 0:
+		return NAN
+	var k := abm.config.profile(0).dispersion_k
+	if k <= 0.0:
+		return summary["extinction_prob"]
+	var r0: float = summary["r0_ngm"]
+	if is_inf(r0):
+		return 0.0
+	return pow(Offspring.extinction(r0, k, stages), float(summary["infected_initial"]))
+
+
+## p inicial do modo livre que preserva a epidemia calibrada: p = 1 − exp(−b), com b
+## a maior taxa por contato calibrada (o par mais transmissível, com várias espécies).
 func _free_mode_p() -> float:
 	if not _abm_active():
 		return NAN
 	var rest := definition.compartment_index(definition.initial["remainder"])
-	if abm.rules.contact_dest[rest].is_empty():
-		return NAN
-	return 1.0 - exp(-abm.sim.per_contact_rate(rest, 0))
+	var best := -1.0
+	for g in model.species:
+		var s := model.slot(g, rest)
+		if abm.rules.contact_dest[s].is_empty():
+			continue
+		for h in model.species:
+			best = maxf(best, abm.sim.per_contact_rate(s, 0, h))
+	return NAN if best < 0.0 else 1.0 - exp(-best)
 
 
 # --- Construção da interface -------------------------------------------------
@@ -440,6 +573,11 @@ func _build_ui() -> void:
 	_model_select.tooltip_text = tr("UI_MODEL_TIP")
 	_model_select.item_selected.connect(select_model)
 	top.add_child(_model_select)
+	top.add_child(_label("UI_POPULATION"))
+	_pop_select = OptionButton.new()
+	_pop_select.tooltip_text = tr("UI_POPULATION_TIP")
+	_pop_select.item_selected.connect(select_population)
+	top.add_child(_pop_select)
 	top.add_child(_label("UI_TRANSMISSION"))
 	_transmission = OptionButton.new()
 	_transmission.add_item(tr("UI_FREQUENCY"))

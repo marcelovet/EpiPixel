@@ -134,7 +134,7 @@ IND_ENDEMIC_TIP,"Estado estacionário com infecção persistente (R₀ > 1 e rep
 IND_ANALYTIC,analítico
 IND_NUMERIC,numérico
 IND_EXTINCTION,Prob. de extinção precoce
-IND_EXTINCTION_TIP,"≈ (1/R₀)^I₀: chance de a cadeia de transmissão se extinguir por acaso no início (processo de ramificação, período infeccioso exponencial). A EDO não mostra este efeito; compare com a extinção observada nas réplicas do ABM."
+IND_EXTINCTION_TIP,"q^I₀: chance de as cadeias de transmissão se extinguirem por acaso no início (processo de ramificação). Com período infeccioso exponencial, q = 1/R₀; com Erlang k, q = (1 + R₀(1 − q)/k)^(−k), menor. A EDO não mostra este efeito; compare com a extinção observada nas réplicas do ABM."
 WARN_R0_BELOW_1,R₀ < 1: a epidemia não deve se estabelecer.
 WARN_RV_BELOW_1,"R₀ > 1, mas R efetivo inicial < 1: a imunidade/vacinação inicial impede o estabelecimento."
 WARN_I0_GT_N,I₀ > N: I₀ foi limitado a N.
@@ -147,7 +147,7 @@ PANEL_ABM,Agentes (ABM)
 ABM_ENABLE,Simular agentes
 ABM_ENABLE_TIP,"Liga a simulação baseada em agentes (ABM) do mesmo modelo, ao lado da EDO. Cada agente é um indivíduo que se move no mapa e se infecta por contato com vizinhos infecciosos. Limite: 5000 agentes."
 ABM_MOVEMENT,Movimento
-ABM_MOVEMENT_TIP,Passeio aleatório: cada agente anda com velocidade v e muda de direção ao acaso; contatos dependem de quem está perto (agrupamento espacial). Mistura homogênea: a cada passo os agentes são sorteados em posições novas; é o limite em que o ABM deve reproduzir a EDO.
+ABM_MOVEMENT_TIP,"Passeio aleatório: cada agente anda com velocidade v e muda de direção ao acaso; contatos dependem de quem está perto (agrupamento espacial). Mistura homogênea: a cada passo os agentes são sorteados em posições novas; é o limite em que o ABM deve reproduzir a EDO. Voos de Lévy: o agente segue em linha reta por distâncias sorteadas de uma lei de potência (muitas curtas, algumas muito longas)."
 ABM_RANDOM_WALK,Passeio aleatório
 ABM_WELL_MIXED,Mistura homogênea
 ABM_KERNEL,Núcleo de distância
@@ -215,3 +215,35 @@ WORLD_TIP,Mapa do ABM: cada marcador é um agente; cor e forma indicam o compart
 WARN_ABM_OFF,ABM desligado: %s
 CHART_INCIDENCE_SHORT,Incidência
 CHART_STYLE_LEGEND_RUN,Grossa: EDO · fina: rodada visível do ABM (réplicas desligadas)
+UI_POPULATION,População:
+UI_POPULATION_TIP,"Quem está exposto à doença. ""Uma espécie"" é o modelo clássico. As populações de data/populacoes/ têm várias espécies (por exemplo, cães e humanos), cada uma com seus parâmetros, e uma matriz WAIFW que diz quem transmite para quem."
+UI_ONE_SPECIES,Uma espécie
+POP_DOGS_HUMANS,Cães e humanos
+POP_DOGS_HUMANS_DESC,"Doença hipotética do tipo raiva: circula entre cães (reservatório) e passa para humanos, que não a transmitem adiante (hospedeiro terminal). Os casos humanos dependem só dos cães."
+POP_CATTLE_HUMANS,Bovinos e humanos
+POP_CATTLE_HUMANS_DESC,"Zoonose hipotética: circula no rebanho e passa para humanos, que a transmitem entre si de forma fraca (R₀ humano < 1). Sem o rebanho, a doença some entre os humanos."
+SPECIES_DOG,cães
+SPECIES_HUMAN,humanos
+SPECIES_CATTLE,bovinos
+GROUP_WAIFW,Transmissão entre espécies (WAIFW)
+WAIFW_TIP,"Matriz WAIFW (""who acquires infection from whom""): a célula na linha g e coluna h é β_gh, a taxa de transmissão da espécie h (fonte) para a espécie g (quem se infecta). λ_g = Σ_h β_gh·Σκ·Y_h/N_h. Zero numa coluna: aquela espécie não transmite (hospedeiro terminal)."
+WAIFW_CORNER,infecta ↓ / de →
+WAIFW_FROM,de %s
+WAIFW_CELL_TIP,β de %s para %s (por dia).
+IND_R0_SPECIES,R₀ dentro de cada espécie
+IND_R0_SPECIES_TIP,R₀ de cada espécie sozinha (bloco da diagonal da matriz de próxima geração). > 1: a espécie mantém a doença sozinha (reservatório). 0: hospedeiro terminal. O R₀ total pode passar do maior deles quando as espécies se reinfectam mutuamente.
+IND_NA_SPECIES,só com uma espécie
+EQ_SPECIES,"Cada equação vale para cada uma das %d espécies g (estado X_g, parâmetros da espécie)."
+EQ_FOI_SPECIES,Força de infecção sobre a espécie g: λ_g = %s
+ABM_SPECIES,Espécie
+ABM_SPECIES_TIP,"Espécie cujo comportamento (movimento, velocidade, superespalhadores) os controles abaixo editam. Cada espécie tem o seu perfil."
+ABM_LEVY,Voos de Lévy
+ABM_LEVY_ALPHA,Expoente de Lévy
+ABM_LEVY_ALPHA_DESC,Os voos têm comprimento L com densidade ∝ L^(−α). α perto de 1: voos muito longos são comuns e os agentes atravessam o mapa (perto da mistura homogênea). α perto de 3: quase só voos curtos (perto do passeio aleatório).
+ABM_SUPERSPREADERS,Superespalhadores
+ABM_SUPERSPREADERS_TIP,"Cada indivíduo sorteia, ao nascer, uma infecciosidade ν de uma distribuição Gama com média 1 e dispersão k. Com k pequeno, poucos indivíduos causam a maior parte das transmissões. Não existe na EDO: a média de casos secundários continua R₀, mas a extinção precoce aumenta."
+ABM_DISPERSION_K,Dispersão
+ABM_DISPERSION_K_DESC,"Parâmetro k da Gama da infecciosidade individual (variância 1/k). k = 0,1: superespalhamento extremo. k = 5: quase todos iguais."
+REPORT_LEVY,Voos de Lévy: deslocamentos longos e raros levam a infecção a regiões distantes e aproximam o ABM da mistura homogênea.
+REPORT_SUPERSPREADERS,"Superespalhadores (k = %s): a maioria dos casos não transmite e poucos transmitem muito. Mais cadeias se extinguem no início, e as que escapam crescem como na EDO. A extinção teórica usa a teoria de ramificação com k."
+REPORT_SPECIES,Várias espécies: cada uma se move e se infecta à sua maneira; a calibração mede os contatos entre cada par de espécies (c̄_gh).

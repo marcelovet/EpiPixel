@@ -18,7 +18,11 @@ func show_model(def: ModelDefinition, params: Dictionary, density: bool, model: 
 		lines.append("[color=#fbd76b]%s[/color]" % eq)
 	var lambda := EquationText.infection_term(def)
 	lines.append("")
-	lines.append(tr("EQ_FOI") % [("β·%s" % lambda) if density else ("β·%s/N" % lambda)])
+	if model.species > 1:
+		lines.append(tr("EQ_SPECIES") % model.species)
+		lines.append(tr("EQ_FOI_SPECIES") % [("Σ_h β_gh·%s_h" % lambda) if density else ("Σ_h β_gh·%s_h/N_h" % lambda)])
+	else:
+		lines.append(tr("EQ_FOI") % [("β·%s" % lambda) if density else ("β·%s/N" % lambda)])
 	var ids := PackedStringArray()
 	for c in def.compartments:
 		if c.alive:

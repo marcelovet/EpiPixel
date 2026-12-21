@@ -7,13 +7,13 @@ func _with_scene(body: Callable) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var scene: Node = load("res://scenes/main.tscn").instantiate()
 	tree.root.add_child(scene)
-	body.call(scene)
+	await body.call(scene)
 	tree.root.remove_child(scene)
 	scene.free()
 
 
 func test_all_models_render() -> void:
-	_with_scene(func(scene: Node) -> void:
+	await _with_scene(func(scene: Node) -> void:
 		for i in scene.model_count():
 			scene.select_model(i)
 			assert_true(not scene.summary.is_empty(), "resumo calculado para o modelo %d" % i)
@@ -22,7 +22,7 @@ func test_all_models_render() -> void:
 
 
 func test_options_toggle() -> void:
-	_with_scene(func(scene: Node) -> void:
+	await _with_scene(func(scene: Node) -> void:
 		var beta: float = scene.values["beta"]
 		scene.set_density(true)
 		assert_near(scene.values["beta"], beta / 1000.0, 1e-15, "β convertido para densidade")
@@ -42,7 +42,7 @@ func test_options_toggle() -> void:
 
 
 func test_step_cap() -> void:
-	_with_scene(func(scene: Node) -> void:
+	await _with_scene(func(scene: Node) -> void:
 		scene.values["t_max"] = 5000.0
 		scene.values["dt"] = 0.01
 		scene.recompute()
@@ -52,7 +52,7 @@ func test_step_cap() -> void:
 
 
 func test_abm_runs_with_scene() -> void:
-	_with_scene(func(scene: Node) -> void:
+	await _with_scene(func(scene: Node) -> void:
 		assert_true(scene.abm_enabled, "ABM ligado por padrão")
 		assert_true(scene.abm.sim != null, "rodada visível criada")
 		assert_true(scene.abm.contacts_mean > 0.0, "c̄ calibrado")
@@ -69,7 +69,7 @@ func test_abm_runs_with_scene() -> void:
 
 
 func test_abm_ensemble_in_scene() -> void:
-	_with_scene(func(scene: Node) -> void:
+	await _with_scene(func(scene: Node) -> void:
 		scene._abm_panel.config.replicas = 3
 		scene.values["t_max"] = 60.0
 		scene.recompute()
@@ -84,7 +84,7 @@ func test_abm_ensemble_in_scene() -> void:
 
 
 func test_abm_limits_and_toggle() -> void:
-	_with_scene(func(scene: Node) -> void:
+	await _with_scene(func(scene: Node) -> void:
 		scene.values["N"] = 6000.0
 		scene.recompute()
 		assert_true(scene.abm.sim == null, "ABM desligado acima de 5000 agentes")
@@ -101,7 +101,7 @@ func test_abm_limits_and_toggle() -> void:
 
 
 func test_closing_with_replicas_running() -> void:
-	_with_scene(func(scene: Node) -> void:
+	await _with_scene(func(scene: Node) -> void:
 		scene._abm_panel.config.replicas = 40
 		scene.recompute()
 		scene.abm._pending_delay = 0.0
@@ -111,7 +111,7 @@ func test_closing_with_replicas_running() -> void:
 
 
 func test_far_seek_does_not_freeze() -> void:
-	_with_scene(func(scene: Node) -> void:
+	await _with_scene(func(scene: Node) -> void:
 		scene.values["t_max"] = 5000.0
 		scene.recompute()
 		var start := Time.get_ticks_msec()
@@ -122,4 +122,53 @@ func test_far_seek_does_not_freeze() -> void:
 		assert_true(scene._seek_target >= 4000.0, "alvo pendente")
 		scene.restart_abm()
 		assert_true(scene._seek_target < 0.0, "reiniciar cancela o avanço pendente")
+	)
+
+
+func _population_index(scene: Node, id: String) -> int:
+	for i in scene.population_count():
+		if scene.population_id(i) == id:
+			return i
+	return -1
+
+
+func test_population_builds_species_series_and_indicators() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		var idx := _population_index(scene, "caes_humanos")
+		assert_true(idx > 0, "população de exemplo listada (0 = uma espécie)")
+		scene.select_population(idx)
+		assert_true(scene.population != null and scene.population.count() == 2, "duas espécies")
+		assert_eq(scene.recorder.totals.size(), 6, "séries por espécie × compartimento")
+		assert_eq((scene.summary["r0_species"] as PackedFloat64Array).size(), 2)
+		assert_near(scene.summary["r0_species"][1], 0.0, 1e-12, "humanos: hospedeiro terminal")
+		assert_true(scene.indicator_text("IND_R0_SPECIES").contains("0"), "R₀ por espécie exibido")
+		assert_eq(scene.abm.rules.species, 2, "ABM com duas espécies")
+		assert_eq(scene.abm.config.profile(0).movement, AbmConfig.Movement.LEVY, "perfil dos cães da população")
+		scene.set_cursor(10.0)
+		assert_true(scene.abm.sim.t >= 10.0 - 1e-9, "ABM multiespécie avança")
+		for mode in 3:
+			scene.set_chart_mode(mode)
+		scene.set_density(true)
+		assert_near(scene.summary["r0_ngm"], 0.45 / 0.2, 1e-9, "R₀ preservado na conversão da WAIFW")
+		scene.set_density(false)
+		scene.select_population(0)
+		assert_true(scene.population == null, "volta a uma espécie")
+		assert_eq(scene.recorder.totals.size(), 3)
+		assert_eq(scene.abm.config.profiles.size(), 1, "um perfil")
+	)
+
+
+func test_waifw_edit_recomputes() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		scene.select_population(_population_index(scene, "caes_humanos"))
+		var before: float = scene.summary["r0_ngm"]
+		scene.set_waifw(1, 1, 0.15)
+		await scene.get_tree().process_frame
+		await scene.get_tree().process_frame
+		assert_true(scene.summary["r0_species"][1] > 0.0, "humanos passam a transmitir")
+		assert_near(scene.summary["r0_ngm"], before, 1e-9, "sem humano → cão, o R₀ total é o maior dos blocos")
+		scene.set_species_param(0, "gamma", 0.15)
+		await scene.get_tree().process_frame
+		await scene.get_tree().process_frame
+		assert_near(scene.summary["r0_species"][0], 0.45 / 0.15, 1e-9, "γ dos cães editado")
 	)

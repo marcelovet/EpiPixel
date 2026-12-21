@@ -3,7 +3,7 @@ extends GridContainer
 ## Indicadores epidemiológicos derivados (ver docs/EQUACOES.md), cada um com
 ## tooltip didático: o que é, equação e como interpretar.
 
-const ROWS := ["IND_R0_NGM", "IND_R0_ANALYTIC", "IND_RV", "IND_RT", "IND_PEAK", "IND_FINAL_OBS",
+const ROWS := ["IND_R0_NGM", "IND_R0_SPECIES", "IND_R0_ANALYTIC", "IND_RV", "IND_RT", "IND_PEAK", "IND_FINAL_OBS",
 	"IND_FINAL_THEORY", "IND_HIT", "IND_PC", "IND_ENDEMIC", "IND_EXTINCTION"]
 
 ## Linhas do ABM (visíveis só com o ABM ligado).
@@ -50,18 +50,35 @@ func _add_row(key: String) -> Array[Control]:
 	return [title, value]
 
 
-func show_summary(s: Dictionary, rt_now: float, n: float, def: ModelDefinition) -> void:
+## `species_names`: nomes (chaves) das espécies; vazio com uma espécie.
+func show_summary(s: Dictionary, rt_now: float, n: float, def: ModelDefinition,
+		species_names: PackedStringArray = PackedStringArray()) -> void:
+	var multi := species_names.size() > 1
 	_set_value("IND_R0_NGM", Fmt.num(s["r0_ngm"], 3))
-	_set_value("IND_R0_ANALYTIC", Fmt.num(s["r0_analytic"], 3) if not is_nan(s["r0_analytic"]) else tr("IND_NA_ERLANG"))
+	var r0_species: PackedFloat64Array = s["r0_species"]
+	var parts_r0 := PackedStringArray()
+	for g in species_names.size():
+		parts_r0.append("%s %s" % [tr(species_names[g]), Fmt.num(r0_species[g], 2)])
+	_set_row_visible("IND_R0_SPECIES", multi)
+	_set_value("IND_R0_SPECIES", ", ".join(parts_r0))
+	var na_multi := tr("IND_NA_SPECIES")
+	if multi:
+		_set_value("IND_R0_ANALYTIC", na_multi)
+	else:
+		_set_value("IND_R0_ANALYTIC", Fmt.num(s["r0_analytic"], 3) if not is_nan(s["r0_analytic"]) else tr("IND_NA_ERLANG"))
 	_set_value("IND_RV", Fmt.num(s["rv"], 3))
 	_set_value("IND_RT", Fmt.num(rt_now, 3))
 	_set_value("IND_PEAK", tr("IND_PEAK_VALUE") % [Fmt.smart(s["peak_value"]), Fmt.pct(s["peak_value"] / n),
 		Fmt.num(s["peak_t"], 1)])
 	_set_value("IND_FINAL_OBS", Fmt.pct(s["final_size_obs"]))
-	_set_value("IND_FINAL_THEORY", Fmt.pct(s["final_size_theory"]) if not is_nan(s["final_size_theory"]) else tr("IND_NA"))
-	_set_value("IND_HIT", Fmt.pct(s["hit"]))
+	_set_value("IND_FINAL_THEORY", Fmt.pct(s["final_size_theory"]) if not is_nan(s["final_size_theory"])
+		else (na_multi if multi else tr("IND_NA")))
+	_set_value("IND_HIT", Fmt.pct(s["hit"]) if not multi else na_multi)
 	var pc: float = s["critical_coverage"]
-	_set_value("IND_PC", Fmt.pct(pc) if pc <= 1.0 else tr("IND_PC_UNREACHABLE") % Fmt.pct(pc))
+	if multi:
+		_set_value("IND_PC", na_multi)
+	else:
+		_set_value("IND_PC", Fmt.pct(pc) if pc <= 1.0 else tr("IND_PC_UNREACHABLE") % Fmt.pct(pc))
 	var endemic: Dictionary = s["endemic"]
 	if endemic.is_empty():
 		_set_value("IND_ENDEMIC", tr("IND_NA"))
@@ -72,11 +89,21 @@ func show_summary(s: Dictionary, rt_now: float, n: float, def: ModelDefinition) 
 				parts.append("%s* = %s" % [c.id, Fmt.smart(endemic[c.id])])
 		var source := tr("IND_ANALYTIC") if s["endemic_source"] == "analytic" else tr("IND_NUMERIC")
 		_set_value("IND_ENDEMIC", "%s (%s)" % [", ".join(parts), source])
-	_set_value("IND_EXTINCTION", Fmt.pct(s["extinction_prob"]))
+	_set_value("IND_EXTINCTION", Fmt.pct(s["extinction_prob"]) if not multi else na_multi)
 
 
 func _set_value(key: String, text: String) -> void:
 	(_values[key] as Label).text = text
+
+
+func value_text(key: String) -> String:
+	return (_values[key] as Label).text
+
+
+func _set_row_visible(key: String, on: bool) -> void:
+	var value := _values[key] as Label
+	value.visible = on
+	get_child(value.get_index() - 1).visible = on
 
 
 func set_abm_visible(on: bool) -> void:
@@ -108,8 +135,9 @@ func show_abm(info: Dictionary) -> void:
 	var curve := AbmMetrics.peak(result["inf_mean"], result["t"])
 	_set_value("IND_ABM_MEAN_CURVE", tr("IND_ABM_PEAK_VALUE") % [Fmt.smart(curve.y), Fmt.num(curve.x, 1),
 		_rel(curve.y, ode_peak.y)])
+	var theory: float = info["extinction_theory"]
 	_set_value("IND_ABM_EXTINCT", tr("IND_ABM_EXTINCT_VALUE") % [Fmt.pct(float(result["early_extinct"]) / n),
-		result["early_extinct"], n, Fmt.pct(info["extinction_theory"])])
+		result["early_extinct"], n, Fmt.pct(theory) if not is_nan(theory) else "—"])
 
 
 ## Média e IC 95% da média (±1,96·dp/√n), ignorando NAN: Vector3(média, inf, sup).

@@ -3,8 +3,8 @@ extends Control
 ## Gráfico de linhas leve, desenhado com _draw() (sem dependências externas).
 ## Cada série: {"name": String, "color": Color, "shape": String, "values": PackedFloat64Array}.
 ## Chaves opcionais: "t" (grade própria; padrão = grade do gráfico), "width" (2,0),
-## "dashed" (false), "legend" (true), "markers" (true), "band_lo"/"band_hi" (faixa
-## sombreada). Séries mais curtas que a grade são desenhadas até onde há dados;
+## "dashed" (false), "legend" (true), "markers" (true), "readout" (true: aparece na
+## leitura do cursor), "band_lo"/"band_hi" (faixa sombreada). Séries mais curtas que a grade são desenhadas até onde há dados;
 ## valores NAN interrompem a linha.
 ## Linhas de referência: {"value": float, "color": Color, "label": String} (tracejadas).
 
@@ -190,20 +190,22 @@ func _draw() -> void:
 		draw_line(Vector2(cx, plot.position.y), Vector2(cx, plot.end.y), Color(1, 1, 1, 0.6), 1.0)
 		var ty := plot.position.y + 14.0
 		var label_x := cx + 6.0 if cx < plot.end.x - 200.0 else cx - 196.0
-		var shown := 0
+		var rows: Array[Array] = []
 		for s in _series:
-			var count := mini((s.get("t", _t) as PackedFloat64Array).size(), (s["values"] as PackedFloat64Array).size())
-			if count > 0 and (s.get("t", _t) as PackedFloat64Array)[0] <= cursor_t:
-				shown += 1
-		draw_rect(Rect2(label_x - 3.0, ty - 12.0, 194.0, 14.0 * shown + 4.0), Color(0.05, 0.06, 0.08, 0.82))
-		for s in _series:
+			if not s.get("readout", true):
+				continue
 			var values: PackedFloat64Array = s["values"]
 			var times: PackedFloat64Array = s.get("t", _t)
 			var si := clampi(times.bsearch(cursor_t + 1e-9) - 1, 0, times.size() - 1)
 			if times.is_empty() or si >= values.size() or is_nan(values[si]):
 				continue
-			var v: float = values[si]
-			var p: Vector2 = to_px.call(times[si], v)
+			rows.append([s, times[si], values[si]])
+		draw_rect(Rect2(label_x - 3.0, ty - 12.0, 194.0, 14.0 * rows.size() + 4.0), Color(0.05, 0.06, 0.08, 0.82))
+		for row in rows:
+			var s: Dictionary = row[0]
+			var times_v: float = row[1]
+			var v: float = row[2]
+			var p: Vector2 = to_px.call(times_v, v)
 			draw_circle(p, 3.5, s["color"])
 			draw_string(font, Vector2(label_x, ty), "%s: %s" % [s["name"], Fmt.smart(v)], HORIZONTAL_ALIGNMENT_LEFT, 190, fs - 1, s["color"])
 			ty += 14.0
