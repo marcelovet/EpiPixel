@@ -10,7 +10,7 @@ const MAX_POINTS := 4000
 
 
 static func integrate(model: CompiledModel, t_max: float, dt: float) -> Recorder:
-	var rec := Recorder.new(model.definition.compartments.size())
+	var rec := Recorder.new(model.slot_count())
 	if model.error != "" or dt <= 0.0 or t_max <= 0.0:
 		return rec
 	var steps := int(ceil(t_max / dt - 1e-9))

@@ -5,10 +5,14 @@ extends RefCounted
 ## (truque da cadeia linear). O vetor de estado tem um elemento por
 ## subestágio e, no fim, um acumulador da incidência acumulada.
 ##
+## Com uma `Population`, há um bloco de compartimentos por espécie: o "slot"
+## s = g·C + c identifica espécie g e compartimento c (com uma espécie, slot = c).
+##
 ## Arestas (fluxos elementares), por estado de origem x_s:
-##   CONTACT:  r · x_s · Σ w_j x_j / N_vivo   (frequência)   ou   r · x_s · Σ w_j x_j (densidade)
+##   CONTACT:  r · x_s · Σ_{j∈h} w_j x_j / N_h   (frequência)   ou   sem / N_h (densidade),
+##             h = espécie-fonte da aresta, r avaliado com β = β_gh (WAIFW)
 ##   LINEAR:   r · x_s     (espontânea, intervenção, morte, progressão entre subestágios)
-##   BIRTH:    r · N_vivo
+##   BIRTH:    r · N_g (nascimentos na própria espécie)
 ## Em todos os casos o fluxo sai de `src` (se ≥ 0) e entra em `dst` (se ≥ 0).
 
 enum EdgeKind { CONTACT, LINEAR, BIRTH }
@@ -17,17 +21,21 @@ var definition: ModelDefinition
 var params: Dictionary
 var density: bool
 var error: String = ""
+## Espécies (null = uma espécie, só com `params`).
+var population: Population = null
+var species: int = 1
 
 ## Número de estados (subestágios + acumulador).
 var size: int = 0
 var accumulator_index: int = 0
-## Por compartimento: índice do primeiro subestágio e número de subestágios.
+## Por slot: índice do primeiro subestágio e número de subestágios.
 var stage_offset := PackedInt32Array()
 var stage_count := PackedInt32Array()
-## Por estado: peso infeccioso w (κ do compartimento), vivo (1/0), compartimento.
+## Por estado: peso infeccioso w (κ do compartimento), vivo (1/0), compartimento, espécie.
 var infectious_weight := PackedFloat64Array()
 var alive_mask := PackedFloat64Array()
 var state_compartment := PackedInt32Array()
+var state_group := PackedInt32Array()
 
 var edge_kind := PackedInt32Array()
 var edge_src := PackedInt32Array()
@@ -35,61 +43,123 @@ var edge_dst := PackedInt32Array()
 var edge_rate := PackedFloat64Array()
 ## Transição de origem de cada aresta; -1 para progressão interna da cadeia Erlang.
 var edge_transition := PackedInt32Array()
+## Espécie da aresta: fonte (CONTACT), espécie que nasce (BIRTH) ou da origem (LINEAR).
+var edge_group := PackedInt32Array()
+
+var _group_vars: Array[Dictionary] = []
 ## Cache da matriz de próxima geração (estados infectados, V⁻¹); ver R0Ngm.
 var ngm_cache: Dictionary = {}
 
 
-func _init(def: ModelDefinition, parameter_values: Dictionary, density_dependent: bool = false) -> void:
+func _init(def: ModelDefinition, parameter_values: Dictionary, density_dependent: bool = false, pop: Population = null) -> void:
 	definition = def
 	params = parameter_values.duplicate()
 	density = density_dependent
+	population = pop
 	if def.error != "":
 		error = def.error
 		return
+	if pop != null:
+		if pop.error != "":
+			error = pop.error
+			return
+		error = pop.validate_for(def)
+		if error != "":
+			return
+		species = pop.count()
+	for g in species:
+		_group_vars.append(_vars_for(g))
 	error = _build()
 
 
-## Variáveis para as expressões do modelo (parâmetros + C).
-func expression_vars() -> Dictionary:
+func _vars_for(g: int) -> Dictionary:
+	var base := params if population == null else population.values_for(definition, g, params)
 	var vars := {}
 	for p in definition.parameters:
-		vars[p.id] = float(params.get(p.id, p.default_value))
+		vars[p.id] = float(base.get(p.id, p.default_value))
 	vars["C"] = vars.get("N", 1.0) if density else 1.0
 	return vars
 
 
+## Variáveis para as expressões do modelo (parâmetros + C). Com várias espécies,
+## N e I₀ são os totais e os demais valores são os da espécie 0 (use `group_vars`).
+func expression_vars() -> Dictionary:
+	if species == 1:
+		return _group_vars[0].duplicate() if not _group_vars.is_empty() else _vars_for(0)
+	var vars := _group_vars[0].duplicate()
+	vars["N"] = total_n()
+	vars["I0"] = 0.0
+	for g in species:
+		vars["I0"] += _group_vars[g].get("I0", 0.0)
+	vars["C"] = vars["N"] if density else 1.0
+	return vars
+
+
+## Variáveis da espécie g (com C = N_g na densidade).
+func group_vars(g: int) -> Dictionary:
+	return _group_vars[g]
+
+
+func total_n() -> float:
+	var n := 0.0
+	for g in species:
+		n += maxf(0.0, _group_vars[g].get("N", 0.0))
+	return n
+
+
+## Slot da espécie g e compartimento c.
+func slot(g: int, c: int) -> int:
+	return g * definition.compartments.size() + c
+
+
+func slot_count() -> int:
+	return species * definition.compartments.size()
+
+
 func _build() -> String:
-	var vars := expression_vars()
 	var n_comp := definition.compartments.size()
-	var erlang_k := {}
-	for t in definition.transitions:
-		if t.is_erlang():
-			var k: int = int(t.erlang_k) if typeof(t.erlang_k) == TYPE_INT else int(round(vars[t.erlang_k]))
-			erlang_k[t.from_id] = maxi(1, k)
-	stage_offset.resize(n_comp)
-	stage_count.resize(n_comp)
+	stage_offset.resize(slot_count())
+	stage_count.resize(slot_count())
 	var offset := 0
-	for ci in n_comp:
-		var c := definition.compartments[ci]
-		var k: int = erlang_k.get(c.id, 1)
-		stage_offset[ci] = offset
-		stage_count[ci] = k
-		var w := 0.0
-		if typeof(c.infectivity) == TYPE_STRING:
-			w = vars[c.infectivity]
-		else:
-			w = float(c.infectivity)
-		for j in k:
-			infectious_weight.append(w)
-			alive_mask.append(1.0 if c.alive else 0.0)
-			state_compartment.append(ci)
-		offset += k
+	for g in species:
+		var vars := _group_vars[g]
+		var erlang_k := {}
+		for t in definition.transitions:
+			if t.is_erlang():
+				var k: int = int(t.erlang_k) if typeof(t.erlang_k) == TYPE_INT else int(round(vars[t.erlang_k]))
+				erlang_k[t.from_id] = maxi(1, k)
+		for ci in n_comp:
+			var c := definition.compartments[ci]
+			var k: int = erlang_k.get(c.id, 1)
+			stage_offset[slot(g, ci)] = offset
+			stage_count[slot(g, ci)] = k
+			var w := 0.0
+			if typeof(c.infectivity) == TYPE_STRING:
+				w = vars[c.infectivity]
+			else:
+				w = float(c.infectivity)
+			for j in k:
+				infectious_weight.append(w)
+				alive_mask.append(1.0 if c.alive else 0.0)
+				state_compartment.append(ci)
+				state_group.append(g)
+			offset += k
 	accumulator_index = offset
 	size = offset + 1
 	infectious_weight.append(0.0)
 	alive_mask.append(0.0)
 	state_compartment.append(-1)
+	state_group.append(-1)
+	for g in species:
+		var err := _build_group(g)
+		if err != "":
+			return err
+	return ""
 
+
+func _build_group(g: int) -> String:
+	var vars := _group_vars[g]
+	var beta_id := Population.transmission_parameter(definition) if population != null else ""
 	for ti in definition.transitions.size():
 		var t := definition.transitions[ti]
 		var r := Expr.evaluate(t.rate_expr, vars)
@@ -97,42 +167,58 @@ func _build() -> String:
 			return "taxa inválida (%s = %s) na transição %s→%s" % [t.rate_expr, str(r), t.from_id, t.to_id]
 		var to_state := -1
 		if t.to_id != "":
-			to_state = stage_offset[definition.compartment_index(t.to_id)]
+			to_state = stage_offset[slot(g, definition.compartment_index(t.to_id))]
 		match t.type:
 			TransitionDef.Type.BIRTH:
-				_add_edge(EdgeKind.BIRTH, -1, to_state, r, ti)
+				_add_edge(EdgeKind.BIRTH, -1, to_state, r, ti, g)
 			TransitionDef.Type.CONTACT:
-				var fi := definition.compartment_index(t.from_id)
-				for j in stage_count[fi]:
-					_add_edge(EdgeKind.CONTACT, stage_offset[fi] + j, to_state, r, ti)
+				var fi := slot(g, definition.compartment_index(t.from_id))
+				for h in species:
+					var rh := r
+					if population != null:
+						var vh := vars.duplicate()
+						vh[beta_id] = population.beta(g, h)
+						rh = Expr.evaluate(t.rate_expr, vh)
+						if is_nan(rh) or rh < 0.0:
+							return "taxa inválida (%s) na transição %s→%s" % [t.rate_expr, t.from_id, t.to_id]
+					for j in stage_count[fi]:
+						_add_edge(EdgeKind.CONTACT, stage_offset[fi] + j, to_state, rh, ti, h)
 			_:
-				var fi := definition.compartment_index(t.from_id)
+				var fi := slot(g, definition.compartment_index(t.from_id))
 				var first := stage_offset[fi]
 				var k := stage_count[fi]
 				if t.is_erlang():
 					for j in k - 1:
-						_add_edge(EdgeKind.LINEAR, first + j, first + j + 1, k * r, -1)
-					_add_edge(EdgeKind.LINEAR, first + k - 1, to_state, k * r, ti)
+						_add_edge(EdgeKind.LINEAR, first + j, first + j + 1, k * r, -1, g)
+					_add_edge(EdgeKind.LINEAR, first + k - 1, to_state, k * r, ti, g)
 				else:
 					for j in k:
-						_add_edge(EdgeKind.LINEAR, first + j, to_state, r, ti)
+						_add_edge(EdgeKind.LINEAR, first + j, to_state, r, ti, g)
 	return ""
 
 
-func _add_edge(kind: EdgeKind, src: int, dst: int, rate: float, transition: int) -> void:
+func _add_edge(kind: EdgeKind, src: int, dst: int, rate: float, transition: int, group: int) -> void:
 	edge_kind.append(kind)
 	edge_src.append(src)
 	edge_dst.append(dst)
 	edge_rate.append(rate)
 	edge_transition.append(transition)
+	edge_group.append(group)
 
 
-## Estado inicial: I₀ no compartimento-semente, valores do JSON (limitados ao que
-## resta de N) e o restante no compartimento `remainder`. Tudo no 1º subestágio.
+## Estado inicial (por espécie): I₀ no compartimento-semente, valores do JSON
+## (limitados ao que resta de N) e o restante no compartimento `remainder`.
+## Tudo no 1º subestágio.
 func initial_state() -> PackedFloat64Array:
 	var x := PackedFloat64Array()
 	x.resize(size)
-	var vars := expression_vars()
+	for g in species:
+		_fill_initial(x, g)
+	return x
+
+
+func _fill_initial(x: PackedFloat64Array, g: int) -> void:
+	var vars := _group_vars[g]
 	var n := maxf(0.0, vars.get("N", 0.0))
 	var seeded := clampf(vars.get("I0", 0.0), 0.0, n)
 	var available := n - seeded
@@ -146,16 +232,15 @@ func initial_state() -> PackedFloat64Array:
 	var scale := 1.0
 	if requested_total > available and requested_total > 0.0:
 		scale = available / requested_total
-	var seed_i := definition.compartment_index(definition.initial["seed"])
-	var rest_i := definition.compartment_index(definition.initial["remainder"])
+	var seed_i := slot(g, definition.compartment_index(definition.initial["seed"]))
+	var rest_i := slot(g, definition.compartment_index(definition.initial["remainder"]))
 	x[stage_offset[seed_i]] += seeded
 	var used := seeded
 	for cid in requested:
 		var v: float = requested[cid] * scale
-		x[stage_offset[definition.compartment_index(cid)]] += v
+		x[stage_offset[slot(g, definition.compartment_index(cid))]] += v
 		used += v
 	x[stage_offset[rest_i]] += maxf(0.0, n - used)
-	return x
 
 
 func alive_total(x: PackedFloat64Array) -> float:
@@ -165,23 +250,35 @@ func alive_total(x: PackedFloat64Array) -> float:
 	return total
 
 
-## Pressão de infecção Σ w_j x_j / N (frequência) ou Σ w_j x_j (densidade).
-func infection_pressure(x: PackedFloat64Array) -> float:
-	var foi := 0.0
+## População viva de cada espécie.
+func species_alive(x: PackedFloat64Array) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	out.resize(species)
 	for i in accumulator_index:
-		foi += infectious_weight[i] * x[i]
+		out[state_group[i]] += alive_mask[i] * x[i]
+	return out
+
+
+## Pressão de infecção de cada espécie-fonte h: Σ_{j∈h} w_j x_j / N_h (frequência)
+## ou Σ_{j∈h} w_j x_j (densidade).
+func infection_pressure(x: PackedFloat64Array) -> PackedFloat64Array:
+	var foi := PackedFloat64Array()
+	foi.resize(species)
+	for i in accumulator_index:
+		foi[state_group[i]] += infectious_weight[i] * x[i]
 	if not density:
-		var n := alive_total(x)
-		foi = foi / n if n > 0.0 else 0.0
+		var n := species_alive(x)
+		for h in species:
+			foi[h] = foi[h] / n[h] if n[h] > 0.0 else 0.0
 	return foi
 
 
-func _edge_flux(e: int, x: PackedFloat64Array, pressure: float, n_alive: float) -> float:
+func _edge_flux(e: int, x: PackedFloat64Array, pressure: PackedFloat64Array, n_alive: PackedFloat64Array) -> float:
 	match edge_kind[e]:
 		EdgeKind.CONTACT:
-			return edge_rate[e] * x[edge_src[e]] * pressure
+			return edge_rate[e] * x[edge_src[e]] * pressure[edge_group[e]]
 		EdgeKind.BIRTH:
-			return edge_rate[e] * n_alive
+			return edge_rate[e] * n_alive[edge_group[e]]
 		_:
 			return edge_rate[e] * x[edge_src[e]]
 
@@ -190,7 +287,7 @@ func derivatives(x: PackedFloat64Array) -> PackedFloat64Array:
 	var dx := PackedFloat64Array()
 	dx.resize(size)
 	var pressure := infection_pressure(x)
-	var n_alive := alive_total(x)
+	var n_alive := species_alive(x)
 	for e in edge_kind.size():
 		var flux := _edge_flux(e, x, pressure, n_alive)
 		if edge_src[e] >= 0:
@@ -207,7 +304,7 @@ func transition_fluxes(x: PackedFloat64Array) -> PackedFloat64Array:
 	var out := PackedFloat64Array()
 	out.resize(definition.transitions.size())
 	var pressure := infection_pressure(x)
-	var n_alive := alive_total(x)
+	var n_alive := species_alive(x)
 	for e in edge_kind.size():
 		if edge_transition[e] >= 0:
 			out[edge_transition[e]] += _edge_flux(e, x, pressure, n_alive)
@@ -220,14 +317,14 @@ func incidence_rate(x: PackedFloat64Array) -> float:
 	var total := 0.0
 	for e in edge_kind.size():
 		if edge_kind[e] == EdgeKind.CONTACT:
-			total += edge_rate[e] * x[edge_src[e]] * pressure
+			total += edge_rate[e] * x[edge_src[e]] * pressure[edge_group[e]]
 	return total
 
 
-## Soma dos subestágios por compartimento (ordem de `definition.compartments`).
+## Soma dos subestágios por slot (espécie g, compartimento c → g·C + c).
 func compartment_totals(x: PackedFloat64Array) -> PackedFloat64Array:
 	var out := PackedFloat64Array()
-	out.resize(definition.compartments.size())
+	out.resize(slot_count())
 	for ci in out.size():
 		for j in stage_count[ci]:
 			out[ci] += x[stage_offset[ci] + j]
