@@ -213,3 +213,5 @@ CHART_RT_COHORT,Rₜ de coorte · ABM
 CHART_STYLE_LEGEND,Grossa: EDO · fina: rodada visível do ABM · tracejada com faixa: média e 95%% de %d réplicas
 WORLD_TIP,Mapa do ABM: cada marcador é um agente; cor e forma indicam o compartimento (as mesmas do gráfico e do diagrama). O círculo no canto mostra o raio de contato r.
 WARN_ABM_OFF,ABM desligado: %s
+CHART_INCIDENCE_SHORT,Incidência
+CHART_STYLE_LEGEND_RUN,Grossa: EDO · fina: rodada visível do ABM (réplicas desligadas)

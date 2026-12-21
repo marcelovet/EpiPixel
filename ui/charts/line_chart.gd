@@ -134,14 +134,18 @@ func _draw() -> void:
 			var times: PackedFloat64Array = s.get("t", _t)
 			var lo: PackedFloat64Array = s["band_lo"]
 			var hi: PackedFloat64Array = s["band_hi"]
-			var lines := PackedVector2Array()
+			var band_color: Color = s["color"]
+			band_color.a = 0.18
+			var colors := PackedColorArray([band_color, band_color, band_color, band_color])
+			var prev_lo := Vector2.INF
+			var prev_hi := Vector2.INF
 			for i in range(0, mini(times.size(), lo.size()), stride):
-				lines.append(to_px.call(times[i], lo[i]))
-				lines.append(to_px.call(times[i], hi[i]))
-			if not lines.is_empty():
-				var band_color: Color = s["color"]
-				band_color.a = 0.16
-				draw_multiline(lines, band_color, 1.0)
+				var p_lo: Vector2 = to_px.call(times[i], lo[i])
+				var p_hi: Vector2 = to_px.call(times[i], hi[i])
+				if prev_lo != Vector2.INF:
+					draw_primitive(PackedVector2Array([prev_lo, p_lo, p_hi, prev_hi]), colors, PackedVector2Array())
+				prev_lo = p_lo
+				prev_hi = p_hi
 	for s in _series:
 		var times: PackedFloat64Array = s.get("t", _t)
 		var values: PackedFloat64Array = s["values"]
@@ -172,7 +176,7 @@ func _draw() -> void:
 						next_marker += MARKER_SPACING
 
 	# Legenda
-	var lx := plot.position.x + 6.0
+	var lx := maxf(plot.position.x + 6.0, 4.0 + font.get_string_size(y_label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16.0)
 	for s in _series:
 		if not s.get("legend", true):
 			continue
@@ -186,6 +190,12 @@ func _draw() -> void:
 		draw_line(Vector2(cx, plot.position.y), Vector2(cx, plot.end.y), Color(1, 1, 1, 0.6), 1.0)
 		var ty := plot.position.y + 14.0
 		var label_x := cx + 6.0 if cx < plot.end.x - 200.0 else cx - 196.0
+		var shown := 0
+		for s in _series:
+			var count := mini((s.get("t", _t) as PackedFloat64Array).size(), (s["values"] as PackedFloat64Array).size())
+			if count > 0 and (s.get("t", _t) as PackedFloat64Array)[0] <= cursor_t:
+				shown += 1
+		draw_rect(Rect2(label_x - 3.0, ty - 12.0, 194.0, 14.0 * shown + 4.0), Color(0.05, 0.06, 0.08, 0.82))
 		for s in _series:
 			var values: PackedFloat64Array = s["values"]
 			var times: PackedFloat64Array = s.get("t", _t)

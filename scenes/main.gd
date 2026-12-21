@@ -245,9 +245,9 @@ func _update_chart() -> void:
 				var c := definition.compartments[ci]
 				series.append({"name": tr(c.name_key), "color": c.color, "shape": c.shape, "values": recorder.totals[ci]})
 				if run != null:
-					series.append(_abm_series(c, "CHART_ABM_RUN", run.totals[ci], run.t))
+					series.append(_abm_series(c, c.id, run.totals[ci], run.t))
 				if ens.has("mean"):
-					series.append(_mean_series(c, ens["mean"][ci], ens["lo"][ci], ens["hi"][ci], ens["t"]))
+					series.append(_mean_series(c, c.id, ens["mean"][ci], ens["lo"][ci], ens["hi"][ci], ens["t"]))
 				var endemic: Dictionary = summary.get("endemic", {})
 				if endemic.has(c.id) and c.is_infectious():
 					refs.append({"value": endemic[c.id], "color": c.color.lightened(0.3),
@@ -258,9 +258,10 @@ func _update_chart() -> void:
 			series.append({"name": tr("CHART_INCIDENCE_SERIES"), "color": c.color, "shape": c.shape,
 				"values": recorder.incidence})
 			if run != null:
-				series.append(_abm_series(c, "CHART_ABM_RUN", run.incidence, run.t))
+				series.append(_abm_series(c, tr("CHART_INCIDENCE_SHORT"), run.incidence, run.t))
 			if ens.has("inc_mean"):
-				series.append(_mean_series(c, ens["inc_mean"], ens["inc_lo"], ens["inc_hi"], ens["t"]))
+				series.append(_mean_series(c, tr("CHART_INCIDENCE_SHORT"), ens["inc_mean"], ens["inc_lo"], ens["inc_hi"],
+					ens["t"]))
 			y_label = tr("CHART_Y_INCIDENCE")
 		2:
 			series.append({"name": "Rₜ", "color": Color(0.98, 0.84, 0.45), "shape": "diamond", "values": recorder.rt})
@@ -273,17 +274,18 @@ func _update_chart() -> void:
 	_chart.set_data(recorder.t, series, refs, tr("CHART_X"), y_label)
 	_chart.tooltip_text = tr(CHART_KEYS[chart_mode] + "_TIP")
 	_style_legend.visible = run != null
-	_style_legend.text = tr("CHART_STYLE_LEGEND") % _abm_panel.config.replicas
+	var replicas := _abm_panel.config.replicas
+	_style_legend.text = tr("CHART_STYLE_LEGEND") % replicas if replicas > 0 else tr("CHART_STYLE_LEGEND_RUN")
 
 
-func _abm_series(c: CompartmentDef, key: String, values_abm: PackedFloat64Array, t: PackedFloat64Array) -> Dictionary:
-	return {"name": tr(key) % c.id, "color": c.color.lightened(0.25), "shape": c.shape, "values": values_abm,
+func _abm_series(c: CompartmentDef, label: String, values_abm: PackedFloat64Array, t: PackedFloat64Array) -> Dictionary:
+	return {"name": tr("CHART_ABM_RUN") % label, "color": c.color.lightened(0.25), "shape": c.shape, "values": values_abm,
 		"t": t, "width": 1.0, "legend": false, "markers": false}
 
 
-func _mean_series(c: CompartmentDef, mean: PackedFloat64Array, lo: PackedFloat64Array, hi: PackedFloat64Array,
-		t: PackedFloat64Array) -> Dictionary:
-	return {"name": tr("CHART_ABM_MEAN") % c.id, "color": c.color, "shape": c.shape, "values": mean, "t": t,
+func _mean_series(c: CompartmentDef, label: String, mean: PackedFloat64Array, lo: PackedFloat64Array,
+		hi: PackedFloat64Array, t: PackedFloat64Array) -> Dictionary:
+	return {"name": tr("CHART_ABM_MEAN") % label, "color": c.color, "shape": c.shape, "values": mean, "t": t,
 		"band_lo": lo, "band_hi": hi, "dashed": true, "width": 1.5, "legend": false, "markers": false}
 
 
