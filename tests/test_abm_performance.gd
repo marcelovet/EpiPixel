@@ -10,7 +10,7 @@ const BUDGET_MS := 10.0
 func test_step_time_2000_agents() -> void:
 	var rules := SimTests.rules_for("sir", {"N": 2000, "I0": 667, "beta": 0.1})
 	var c := AbmConfig.new()
-	var sim := AbmSim.new(rules, c, 0.1, 100.0, 1, SimTests.expected_contacts(2000, c))
+	var sim := AbmSim.new(rules, c, 0.1, 100.0, 1, PackedFloat64Array([SimTests.expected_contacts(2000, c)]))
 	for i in 10:
 		sim.step()
 	var steps := 100

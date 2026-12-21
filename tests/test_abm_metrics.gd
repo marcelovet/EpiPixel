@@ -16,13 +16,13 @@ func test_calibration_matches_rectangle_formula() -> void:
 	for movement in [AbmConfig.Movement.WELL_MIXED, AbmConfig.Movement.RANDOM_WALK]:
 		var c := _config(movement)
 		var expected := SimTests.expected_contacts(1000, c)
-		var measured := AbmCalibration.measure(rules, c, 0.1, 17)
+		var measured := AbmCalibration.measure(rules, c, 0.1, 17)[0]
 		assert_rel(measured, expected, 0.03, "c̄ medido × fórmula do retângulo (movimento %d)" % movement)
-	var step := AbmCalibration.measure(rules, _config(AbmConfig.Movement.WELL_MIXED), 0.1, 17)
-	var tri := AbmCalibration.measure(rules, _config(AbmConfig.Movement.WELL_MIXED, AbmConfig.Kernel.TRIANGULAR), 0.1, 17)
+	var step := AbmCalibration.measure(rules, _config(AbmConfig.Movement.WELL_MIXED), 0.1, 17)[0]
+	var tri := AbmCalibration.measure(rules, _config(AbmConfig.Movement.WELL_MIXED, AbmConfig.Kernel.TRIANGULAR), 0.1, 17)[0]
 	assert_true(tri > 0.25 * step and tri < 0.45 * step, "triangular ≈ 1/3 do degrau (%s / %s)" % [tri, step])
-	var a := AbmCalibration.measure(rules, _config(AbmConfig.Movement.RANDOM_WALK), 0.1, 5)
-	var b := AbmCalibration.measure(rules, _config(AbmConfig.Movement.RANDOM_WALK), 0.1, 5)
+	var a := AbmCalibration.measure(rules, _config(AbmConfig.Movement.RANDOM_WALK), 0.1, 5)[0]
+	var b := AbmCalibration.measure(rules, _config(AbmConfig.Movement.RANDOM_WALK), 0.1, 5)[0]
 	assert_eq(a, b, "calibração reprodutível")
 
 
@@ -30,12 +30,12 @@ func test_calibration_large_radius_and_tiny_population() -> void:
 	var c := _config(AbmConfig.Movement.RANDOM_WALK)
 	c.radius = 50.0
 	var rules := SimTests.rules_for("sir", {"N": 200})
-	assert_near(AbmCalibration.measure(rules, c, 0.1, 1), 199.0, 1e-9, "raio maior que o mapa: todos são vizinhos")
-	assert_eq(AbmCalibration.measure(SimTests.rules_for("sir", {"N": 1, "I0": 0}), c, 0.1, 1), 0.0, "um agente: c̄ = 0")
+	assert_near(AbmCalibration.measure(rules, c, 0.1, 1)[0], 199.0, 1e-9, "raio maior que o mapa: todos são vizinhos")
+	assert_eq(AbmCalibration.measure(SimTests.rules_for("sir", {"N": 1, "I0": 0}), c, 0.1, 1)[0], 0.0, "um agente: c̄ = 0")
 
 
 func _synthetic_sim() -> AbmSim:
-	var sim := AbmSim.new(SimTests.rules_for("sir", {"N": 50, "I0": 2}), AbmConfig.new(), 0.5, 10.0, 1, 5.0)
+	var sim := AbmSim.new(SimTests.rules_for("sir", {"N": 50, "I0": 2}), AbmConfig.new(), 0.5, 10.0, 1, PackedFloat64Array([5.0]))
 	sim.index_ids = PackedInt32Array([0, 1])
 	sim.ev_t = PackedFloat64Array([2.5, 2.7, 3.2, 5.1])
 	sim.ev_infectee = PackedInt32Array([10, 12, 11, 13])

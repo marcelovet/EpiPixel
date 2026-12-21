@@ -23,7 +23,7 @@ func _sim(rules: AbmRules, seed: int, t_max: float = 50.0, mixed: bool = false) 
 	var c := AbmConfig.new()
 	if mixed:
 		c.movement = AbmConfig.Movement.WELL_MIXED
-	return AbmSim.new(rules, c, 0.1, t_max, seed, expected_contacts(rules.n_agents, c))
+	return AbmSim.new(rules, c, 0.1, t_max, seed, PackedFloat64Array([expected_contacts(rules.n_agents, c)]))
 
 
 func test_conservation() -> void:
@@ -103,17 +103,17 @@ func test_free_mode_rates() -> void:
 	var c := AbmConfig.new()
 	c.calibrated = false
 	c.p_contact = 0.1
-	var sim := AbmSim.new(rules, c, 0.1, 10.0, 1, 20.0)
+	var sim := AbmSim.new(rules, c, 0.1, 10.0, 1, PackedFloat64Array([20.0]))
 	assert_near(sim.per_contact_rate(0, 0), -log(0.9), 1e-12, "β_c = −ln(1 − p)")
 	assert_near(sim.implied_beta(), -log(0.9) * 20.0, 1e-9, "β implícito = β_c·c̄/C")
 	c.calibrated = true
-	sim = AbmSim.new(rules, c, 0.1, 10.0, 1, 20.0)
+	sim = AbmSim.new(rules, c, 0.1, 10.0, 1, PackedFloat64Array([20.0]))
 	assert_near(sim.per_contact_rate(0, 0), 0.3 / 20.0, 1e-12, "β_c = β·C/c̄")
-	sim = AbmSim.new(rules, c, 0.1, 10.0, 1, 0.0)
+	sim = AbmSim.new(rules, c, 0.1, 10.0, 1, PackedFloat64Array([0.0]))
 	assert_eq(sim.per_contact_rate(0, 0), 0.0, "c̄ = 0 → sem contatos")
 	c.calibrated = false
 	c.p_contact = 0.0
-	sim = AbmSim.new(rules_for("sir", {"N": 300, "beta": 0.0}), c, 0.1, 10.0, 1, 20.0)
+	sim = AbmSim.new(rules_for("sir", {"N": 300, "beta": 0.0}), c, 0.1, 10.0, 1, PackedFloat64Array([20.0]))
 	sim.run()
 	assert_eq(sim.implied_beta(), 0.0, "p = 0 → β implícito 0")
 

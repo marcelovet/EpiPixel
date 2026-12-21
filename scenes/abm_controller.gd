@@ -18,6 +18,8 @@ var sim: AbmSim
 var error: String = ""
 var dt: float = 0.1
 var t_max: float = 0.0
+## c̄_gh (matriz G×G) e c̄ médio por agente (Σ_g N_g·Σ_h c̄_gh / N).
+var c_bar := PackedFloat64Array()
 var contacts_mean: float = 0.0
 ## Fração [0, 1] do passo atual já decorrida (interpolação do desenho).
 var alpha: float = 1.0
@@ -46,13 +48,23 @@ func restart(model: CompiledModel, abm_config: AbmConfig, step: float, horizon: 
 	alpha = 1.0
 	if error != "":
 		return
-	var key := "%d|%s|%s|%s|%d|%d|%s|%d" % [rules.n_agents, config.radius, config.speed, config.turn_sd,
-		config.movement, config.kernel, dt, config.seed]
+	var key := "%s|%s|%d|%s|%d" % [rules.species_agents, config.radius, config.kernel, dt, config.seed]
+	for g in rules.species:
+		key += "|" + config.profile(g).movement_key()
 	if key != _calibration_key:
-		contacts_mean = AbmCalibration.measure(rules, config, dt, config.seed)
+		c_bar = AbmCalibration.measure(rules, config, dt, config.seed)
+		contacts_mean = _mean_contacts(rules, c_bar)
 		_calibration_key = key
-	sim = AbmSim.new(rules, config, dt, t_max, config.seed, contacts_mean)
+	sim = AbmSim.new(rules, config, dt, t_max, config.seed, c_bar)
 	_pending_delay = ENSEMBLE_DELAY if config.replicas > 0 else -1.0
+
+
+static func _mean_contacts(r: AbmRules, matrix: PackedFloat64Array) -> float:
+	var total := 0.0
+	for g in r.species:
+		for h in r.species:
+			total += r.species_agents[g] * matrix[g * r.species + h]
+	return total / r.n_agents if r.n_agents > 0 else 0.0
 
 
 ## Desliga o ABM (cancela réplicas em andamento).
@@ -100,7 +112,7 @@ func _process(delta: float) -> void:
 	if _pending_delay >= 0.0:
 		_pending_delay -= delta
 		if _pending_delay < 0.0 and sim != null:
-			ensemble = Ensemble.new(rules, config, dt, t_max, contacts_mean, config.replicas)
+			ensemble = Ensemble.new(rules, config, dt, t_max, c_bar, config.replicas)
 			ensemble.start()
 	if ensemble != null and ensemble.is_done():
 		ensemble.wait()

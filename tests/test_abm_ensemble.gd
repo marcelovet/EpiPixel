@@ -8,7 +8,7 @@ func _ensemble(n: int, t_max: float, overrides: Dictionary = {}) -> Ensemble:
 	var rules := SimTests.rules_for("sir", overrides)
 	var c := AbmConfig.new()
 	c.seed = 4
-	return Ensemble.new(rules, c, 0.1, t_max, SimTests.expected_contacts(rules.n_agents, c), n)
+	return Ensemble.new(rules, c, 0.1, t_max, PackedFloat64Array([SimTests.expected_contacts(rules.n_agents, c)]), n)
 
 
 func test_percentile() -> void:

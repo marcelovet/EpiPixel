@@ -1,9 +1,11 @@
 class_name AbmConfig
 extends RefCounted
 ## Configuração do ABM (independente do modelo compartimental).
-## Distâncias em tiles, tempos em dias.
+## Distâncias em tiles, tempos em dias. Mobilidade e heterogeneidade ficam em um
+## `AbmProfile` por espécie; `movement`, `speed`, `turn_sd` etc. são atalhos para o
+## perfil da espécie 0 (o único com uma espécie).
 
-enum Movement { RANDOM_WALK, WELL_MIXED }
+enum Movement { RANDOM_WALK, WELL_MIXED, LEVY }
 enum Kernel { STEP, TRIANGULAR }
 
 ## Limite de agentes do ABM (meta de desempenho: 2000 a 60 fps).
@@ -13,11 +15,33 @@ var world_w: float = 32.0
 var world_h: float = 18.0
 ## Raio de contato r.
 var radius: float = 2.0
-## Velocidade do passeio aleatório (tiles/dia).
-var speed: float = 5.0
-## Desvio-padrão da mudança de direção (rad/√dia).
-var turn_sd: float = 2.0
-var movement: Movement = Movement.RANDOM_WALK
+## Perfis por espécie (ao menos um).
+var profiles: Array[AbmProfile] = [AbmProfile.new()]
+var movement: Movement:
+	get:
+		return profiles[0].movement
+	set(value):
+		profiles[0].movement = value
+var speed: float:
+	get:
+		return profiles[0].speed
+	set(value):
+		profiles[0].speed = value
+var turn_sd: float:
+	get:
+		return profiles[0].turn_sd
+	set(value):
+		profiles[0].turn_sd = value
+var levy_alpha: float:
+	get:
+		return profiles[0].levy_alpha
+	set(value):
+		profiles[0].levy_alpha = value
+var dispersion_k: float:
+	get:
+		return profiles[0].dispersion_k
+	set(value):
+		profiles[0].dispersion_k = value
 var kernel: Kernel = Kernel.STEP
 ## Modo calibrado (β_c = r·C/c̄) ou livre (p por dia de contato).
 var calibrated: bool = true
@@ -39,9 +63,23 @@ func weight(d: float) -> float:
 	return 1.0 - d / radius
 
 
+## Perfil da espécie g (o da espécie 0 se não houver um próprio).
+func profile(g: int) -> AbmProfile:
+	return profiles[g] if g < profiles.size() else profiles[0]
+
+
+## Garante `count` perfis, copiando o último para as espécies novas.
+func ensure_profiles(count: int) -> void:
+	while profiles.size() < count:
+		profiles.append(profiles[profiles.size() - 1].copy())
+
+
 func copy() -> AbmConfig:
 	var c := AbmConfig.new()
-	for prop in ["world_w", "world_h", "radius", "speed", "turn_sd", "movement", "kernel", "calibrated",
+	for prop in ["world_w", "world_h", "radius", "kernel", "calibrated",
 			"p_contact", "replicas", "seed", "warmup_steps", "warmup_focal"]:
 		c.set(prop, get(prop))
+	c.profiles.clear()
+	for p in profiles:
+		c.profiles.append(p.copy())
 	return c

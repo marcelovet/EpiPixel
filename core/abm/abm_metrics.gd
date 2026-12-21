@@ -55,10 +55,10 @@ static func early_extinct(sim: AbmSim, fraction: float = 0.05) -> bool:
 static func infectious_series(rules: AbmRules, rec: Recorder) -> PackedFloat64Array:
 	var out := PackedFloat64Array()
 	out.resize(rec.t.size())
-	for ci in rules.compartments:
-		if rules.infectivity[ci] > 0.0:
+	for s in rules.slots:
+		if rules.infectivity[s] > 0.0:
 			for i in out.size():
-				out[i] += rec.totals[ci][i]
+				out[i] += rec.totals[s][i]
 	return out
 
 

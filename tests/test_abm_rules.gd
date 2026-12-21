@@ -25,8 +25,8 @@ func test_sir_rules() -> void:
 	assert_eq(r.infected[1], 1, "I infectado")
 	assert_eq(r.infected[0], 0, "S não infectado")
 	assert_eq(r.seed_compartment, 1, "semente em I")
-	assert_eq(r.c_factor, 1.0, "C em frequência")
-	assert_eq(_rules("sir", {}, true).c_factor, 1000.0, "C em densidade")
+	assert_eq(r.c_factor, PackedFloat64Array([1.0]), "C em frequência")
+	assert_eq(_rules("sir", {}, true).c_factor, PackedFloat64Array([1000.0]), "C em densidade")
 
 
 func test_seir_erlang_on_latent() -> void:

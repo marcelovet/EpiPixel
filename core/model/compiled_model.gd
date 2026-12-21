@@ -157,9 +157,22 @@ func _build() -> String:
 	return ""
 
 
+## Taxa da transição por contato `ti` para a espécie g com fonte h: a expressão da
+## transição avaliada com os parâmetros de g e, com várias espécies, β = β_gh.
+## `unit` = true avalia com os parâmetros de transmissão = 1 (modo livre do ABM).
+func contact_rate(g: int, ti: int, h: int, unit: bool = false) -> float:
+	var vars := _group_vars[g].duplicate()
+	if unit:
+		for p in definition.parameters:
+			if p.transmission:
+				vars[p.id] = 1.0
+	elif population != null:
+		vars[Population.transmission_parameter(definition)] = population.beta(g, h)
+	return Expr.evaluate(definition.transitions[ti].rate_expr, vars)
+
+
 func _build_group(g: int) -> String:
 	var vars := _group_vars[g]
-	var beta_id := Population.transmission_parameter(definition) if population != null else ""
 	for ti in definition.transitions.size():
 		var t := definition.transitions[ti]
 		var r := Expr.evaluate(t.rate_expr, vars)
@@ -174,13 +187,9 @@ func _build_group(g: int) -> String:
 			TransitionDef.Type.CONTACT:
 				var fi := slot(g, definition.compartment_index(t.from_id))
 				for h in species:
-					var rh := r
-					if population != null:
-						var vh := vars.duplicate()
-						vh[beta_id] = population.beta(g, h)
-						rh = Expr.evaluate(t.rate_expr, vh)
-						if is_nan(rh) or rh < 0.0:
-							return "taxa inválida (%s) na transição %s→%s" % [t.rate_expr, t.from_id, t.to_id]
+					var rh := r if population == null else contact_rate(g, ti, h)
+					if is_nan(rh) or rh < 0.0:
+						return "taxa inválida (%s) na transição %s→%s" % [t.rate_expr, t.from_id, t.to_id]
 					for j in stage_count[fi]:
 						_add_edge(EdgeKind.CONTACT, stage_offset[fi] + j, to_state, rh, ti, h)
 			_:

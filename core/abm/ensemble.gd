@@ -3,7 +3,7 @@ extends RefCounted
 ## Conjunto de n réplicas do ABM com seeds derivadas da seed base. Roda em paralelo
 ## (`WorkerThreadPool`) ou em sequência, com resultado idêntico nos dois casos.
 ## `result` (vazio se cancelado):
-##   t; mean/lo/hi: Array[PackedFloat64Array] por compartimento; inc_mean/inc_lo/inc_hi
+##   t; mean/lo/hi: Array[PackedFloat64Array] por slot (espécie × compartimento); inc_mean/inc_lo/inc_hi
 ##   (incidência); inf_mean/inf_lo/inf_hi (infecciosos); lo/hi = percentis 2,5 e 97,5
 ##   pontuais; peaks/peak_times por réplica; r0_emergent por réplica; early_extinct; n.
 
@@ -16,7 +16,7 @@ var rules: AbmRules
 var config: AbmConfig
 var dt: float
 var t_max: float
-var contacts_mean: float
+var c_bar: PackedFloat64Array
 var n: int
 ## Se > 0, cada réplica para ao atingir stop_fraction·N casos ou ao extinguir-se
 ## (só a classificação de extinção precoce fica válida; as curvas não são agregadas).
@@ -30,12 +30,12 @@ var _completed: int = 0
 var _task_id: int = -1
 
 
-func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: float, c_bar: float, replicas: int) -> void:
+func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: float, contacts: PackedFloat64Array, replicas: int) -> void:
 	rules = abm_rules
 	config = abm_config
 	dt = step
 	t_max = horizon
-	contacts_mean = c_bar
+	c_bar = contacts
 	n = maxi(0, replicas)
 	_runs.resize(n)
 
@@ -94,7 +94,7 @@ func wait() -> void:
 func _run_replica(i: int) -> void:
 	if _cancel.cancelled:
 		return
-	var sim := AbmSim.new(rules, config, dt, t_max, replica_seed(config.seed, i), contacts_mean)
+	var sim := AbmSim.new(rules, config, dt, t_max, replica_seed(config.seed, i), c_bar)
 	sim.idle_skip = true
 	sim.cancel = _cancel
 	if stop_fraction > 0.0:
@@ -138,8 +138,8 @@ func _aggregate() -> void:
 	var mean: Array[PackedFloat64Array] = []
 	var lo: Array[PackedFloat64Array] = []
 	var hi: Array[PackedFloat64Array] = []
-	for ci in rules.compartments:
-		var band := _band(func(run: Dictionary) -> PackedFloat64Array: return run["totals"][ci], t.size())
+	for s in rules.slots:
+		var band := _band(func(run: Dictionary) -> PackedFloat64Array: return run["totals"][s], t.size())
 		mean.append(band[0])
 		lo.append(band[1])
 		hi.append(band[2])
