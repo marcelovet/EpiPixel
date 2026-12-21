@@ -31,6 +31,20 @@ func record(time: float, model: CompiledModel, x: PackedFloat64Array) -> void:
 	states.append(x.duplicate())
 
 
+## Registro a partir de totais já agregados (ABM: sem estado de subestágios).
+func record_values(time: float, compartment_totals: PackedFloat64Array, incidence_value: float, cumulative_value: float) -> void:
+	t.append(time)
+	for i in compartment_totals.size():
+		totals[i].append(compartment_totals[i])
+	incidence.append(incidence_value)
+	cumulative.append(cumulative_value)
+
+
+## Intervalo entre registros para no máximo `max_points` pontos (mesma grade na EDO e no ABM).
+static func stride_for(steps: int, max_points: int) -> int:
+	return maxi(1, int(ceil(float(steps) / max_points)))
+
+
 ## Índice do último ponto com tempo ≤ `time` (busca binária).
 func index_at(time: float) -> int:
 	if t.is_empty():

@@ -14,7 +14,7 @@ static func integrate(model: CompiledModel, t_max: float, dt: float) -> Recorder
 	if model.error != "" or dt <= 0.0 or t_max <= 0.0:
 		return rec
 	var steps := int(ceil(t_max / dt - 1e-9))
-	var stride := maxi(1, int(ceil(float(steps) / MAX_POINTS)))
+	var stride := Recorder.stride_for(steps, MAX_POINTS)
 	var x := model.initial_state()
 	rec.record(0.0, model, x)
 	for s in range(1, steps + 1):
