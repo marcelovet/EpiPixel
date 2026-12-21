@@ -67,3 +67,18 @@ func test_extinction_general_case_by_monte_carlo_of_generating_function() -> voi
 		g += pow(1.0 + r0 * y * (1.0 - q) / m, -m)
 	assert_near(g / n, q, 0.004)
 	assert_true(q > Offspring.extinction(r0, 0.0, m), "superespalhadores aumentam a extinção precoce")
+
+
+func test_summary_extinction_uses_erlang_infectious_period() -> void:
+	var def := ModelLoader.load_model("res://models/sir.json")
+	var p := def.param_defaults()
+	p.merge({"beta": 0.2, "gamma": 0.1, "I0": 2, "k_I": 3}, true)
+	var m := CompiledModel.new(def, p, false)
+	var s := Summary.compute(m, OdeRK4.integrate(m, 10.0, 0.1))
+	assert_eq(s["offspring_m"], 3, "estágios do compartimento infeccioso")
+	assert_near(s["extinction_prob"], pow(Offspring.extinction(2.0, 0.0, 3), 2), 1e-9, "q^I₀ com m = 3")
+	assert_true(s["extinction_prob"] < 0.25, "Erlang: menos extinção que (1/R₀)^I₀")
+	p["k_I"] = 1
+	m = CompiledModel.new(def, p, false)
+	s = Summary.compute(m, OdeRK4.integrate(m, 10.0, 0.1))
+	assert_near(s["extinction_prob"], 0.25, 1e-9, "exponencial: (1/R₀)^I₀")

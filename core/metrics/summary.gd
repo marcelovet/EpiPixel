@@ -5,7 +5,10 @@ extends RefCounted
 ##   r0_ngm, r0_analytic (NAN se a fórmula clássica não se aplica), rv,
 ##   peak_t, peak_value, final_size_obs, final_size_theory (NAN se não se aplica),
 ##   hit, critical_coverage, extinction_prob, endemic {id: valor}, endemic_source,
-##   exponential (todos os k = 1), infected_initial, r0_species (R₀ dentro de cada espécie).
+##   exponential (todos os k = 1), infected_initial, r0_species (R₀ dentro de cada espécie),
+##   offspring_m (estágios Erlang do único compartimento infeccioso; 0 se não houver um só).
+## extinction_prob = q^I₀, com q da teoria de ramificação para período infeccioso
+## Erlang(m) (Offspring.extinction; m = 1 dá 1/R₀).
 ## Com várias espécies, as fórmulas de uma espécie (R₀ analítico, tamanho final,
 ## limiar de rebanho, cobertura crítica, (1/R₀)^I₀) valem NAN; endemic soma as espécies.
 
@@ -56,11 +59,13 @@ static func compute(m: CompiledModel, rec: Recorder) -> Dictionary:
 	elif r0 > 1.0:
 		hit = 1.0 - 1.0 / r0
 	var efficacy := float(vars.get("epsilon", 1.0))
+	var stages := offspring_stages(m)
+	out["offspring_m"] = stages
 	var extinction := 1.0
 	if is_inf(r0):
 		extinction = 0.0
 	elif r0 > 1.0:
-		extinction = pow(1.0 / r0, seeded)
+		extinction = pow(Offspring.extinction(r0, 0.0, maxi(1, stages)), seeded)
 	out["hit"] = hit if single else NAN
 	out["critical_coverage"] = (hit / efficacy if efficacy > 0.0 else INF) if single else NAN
 	out["extinction_prob"] = extinction if single else NAN
@@ -93,6 +98,18 @@ static func compute(m: CompiledModel, rec: Recorder) -> Dictionary:
 	out["endemic"] = endemic
 	out["endemic_source"] = source
 	return out
+
+
+## Estágios Erlang do compartimento infeccioso, se houver exatamente um (espécie 0);
+## 0 caso contrário.
+static func offspring_stages(m: CompiledModel) -> int:
+	var found := -1
+	for ci in m.definition.compartments.size():
+		if m.definition.compartments[ci].is_infectious():
+			if found >= 0:
+				return 0
+			found = ci
+	return m.stage_count[found] if found >= 0 else 0
 
 
 ## Prevalência de infecciosos (soma dos compartimentos com κ > 0, todas as espécies).
