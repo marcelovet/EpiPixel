@@ -4,6 +4,7 @@
 
 ```
 models/*.json ──► ModelLoader ──► ModelDefinition ──► CompiledModel ──► OdeRK4 ──► Recorder
+data/populacoes/*.json ──► Population ─────────────────────┤                        │
                                        │                   │                        │
                                        │                   └──► R0Ngm, Equilibrium  │
                                        │                                            ▼
@@ -11,10 +12,11 @@ models/*.json ──► ModelLoader ──► ModelDefinition ──► Compiled
                                                                                     │
 scenes/main.gd (orquestra) ◄────────────────────────────────────────────────────────┘
    ├─► ui/ (ParameterPanel, LineChart, CompartmentDiagram, EquationView, IndicatorsPanel, TimeControls,
-   │        WorldView, AbmPanel, AbmReport)
-   └─► scenes/abm_controller.gd ──► AbmRules(CompiledModel) ──► AbmCalibration (c̄)
+   │        WorldView, AbmPanel, AbmReport, WaifwGrid)
+   └─► scenes/abm_controller.gd ──► AbmRules(CompiledModel) ──► AbmCalibration (c̄_gh)
                                         │                        │
                                         ├──► AbmSim (rodada visível, ao vivo) ──► AbmMetrics
+                                        │      └──► MovementBehavior, ContactModifier (por perfil)
                                         └──► Ensemble (n réplicas em WorkerThreadPool)
 ```
 
@@ -23,10 +25,13 @@ scenes/main.gd (orquestra) ◄────────────────�
   - `model/`: definição (`ModelDefinition`, `CompartmentDef`, `TransitionDef`,
     `ParameterDef`), leitura e validação (`ModelLoader`), compilação para um
     conjunto de parâmetros (`CompiledModel`), expressões (`Expr`), texto das
-    equações (`EquationText`) e reparametrização (`Reparam`).
+    equações (`EquationText`), reparametrização (`Reparam`) e populações com várias
+    espécies (`Population`). Com G espécies, o estado tem um bloco de compartimentos
+    por espécie: slot s = g·C + c (com uma espécie, slot = compartimento).
   - `solvers/ode_rk4.gd`: Runge-Kutta 4 de passo fixo.
   - `metrics/`: NGM (`R0Ngm`), álgebra linear (`Linalg`), tamanho final
-    (`FinalSize`), equilíbrio numérico (`Equilibrium`) e resumo (`Summary`).
+    (`FinalSize`), equilíbrio numérico (`Equilibrium`), teoria dos casos
+    secundários e da extinção precoce (`Offspring`) e resumo (`Summary`).
   - `abm/`: simulação baseada em agentes. `AbmRules` traduz o `CompiledModel` em
     saídas por contato e relógios por compartimento; `AbmSim` guarda os agentes em
     estrutura de arrays (`PackedFloat32Array` para posição e direção,
@@ -35,8 +40,14 @@ scenes/main.gd (orquestra) ◄────────────────�
     coorte e extinção precoce; `Ensemble` roda as réplicas em paralelo, com
     resultado idêntico ao sequencial; `AbmConfig` reúne as opções e `AbmCancel` é o
     sinal de cancelamento entre threads.
+  - `abm/behaviors/`: comportamentos atribuídos por perfil (`AbmProfile`, um por
+    espécie). `MovementBehavior` move os agentes de uma espécie a cada passo
+    (`RandomWalk`, `WellMixed`, `LevyFlight`); `ContactModifier` sorteia a
+    infecciosidade individual ν ao nascer (`GammaInfectiousness`, superespalhadores).
+    Um comportamento novo é uma subclasse e uma entrada em `for_profile`.
   - `rng.gd`: gerador com seed central; toda aleatoriedade passa por ele.
   - `recorder.gd`: séries temporais (a mesma grade de tempo na EDO e no ABM).
+- **`data/populacoes/`**: populações com várias espécies (ver abaixo).
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o
   diagrama são desenhados com `_draw()`.
 - **`scenes/main.gd`**: único ponto que liga núcleo e interface. Constrói a
@@ -46,8 +57,8 @@ scenes/main.gd (orquestra) ◄────────────────�
   simulação de agentes, que só avança.
 - **`scenes/abm_controller.gd`**: roda a rodada visível ao vivo (passo fixo, no
   máximo 8 ms de simulação por quadro; acima disso a simulação atrasa e a interface
-  mostra a velocidade efetiva), guarda c̄ em cache (só recalibra quando N, r, v,
-  movimento, núcleo, Δt ou seed mudam) e inicia as réplicas 0,4 s depois da última
+  mostra a velocidade efetiva), guarda a matriz c̄_gh em cache (só recalibra quando
+  os N por espécie, r, os perfis de movimento, núcleo, Δt ou seed mudam) e inicia as réplicas 0,4 s depois da última
   mudança, cancelando as anteriores. Ao fechar, espera as threads terminarem.
 
 Equações e referências: [`EQUACOES.md`](EQUACOES.md).
@@ -111,6 +122,35 @@ inteiros na `Expression` do Godot (`1/180` = 0); escreva `1.0/180.0`.
 
 `ModelLoader` valida tudo isso e devolve `error` legível em vez de falhar.
 
+## Formato das populações (JSON)
+
+Um arquivo por população em `data/populacoes/`. Vale para qualquer modelo com
+transmissão por contato:
+
+```json
+{
+  "id": "caes_humanos", "name": "POP_DOGS_HUMANS", "description": "POP_DOGS_HUMANS_DESC",
+  "species": [
+    {"id": "dog", "name": "SPECIES_DOG", "params": {"N": 400, "I0": 2, "gamma": 0.2},
+     "abm": {"movement": "levy", "speed": 8, "levy_alpha": 1.6}},
+    {"id": "human", "name": "SPECIES_HUMAN", "params": {"N": 600, "I0": 0},
+     "abm": {"movement": "random_walk", "speed": 4}}
+  ],
+  "waifw": [[0.45, 0.0], [0.03, 0.0]]
+}
+```
+
+- `params`: valores da espécie que substituem os do modelo (N, I₀, γ, σ, μ, k...).
+  O parâmetro de transmissão (β) não entra aqui: vem da WAIFW. Os de simulação
+  (t_max, Δt) são globais. Parâmetros que o modelo não tem são ignorados.
+- `waifw[g][h]`: β da espécie h (fonte) para a espécie g (quem se infecta), na
+  transmissão por frequência.
+- `abm`: perfil de comportamento da espécie (`movement`: `random_walk`,
+  `well_mixed` ou `levy`; `speed`, `turn_sd`, `levy_alpha`, `dispersion_k`).
+
+`Population.validate_for(def)` rejeita populações que definem β por espécie e
+modelos sem parâmetro de transmissão; o erro aparece como aviso na interface.
+
 ### Exemplo: adicionar um SEIRS
 
 Copie `models/seir.json` para `models/seirs.json`, troque `id`/`name`/`description`,
@@ -143,13 +183,25 @@ do Godot também falham a suíte. Testes da especificação:
 | 7 | Extinção precoce ≈ (1/R₀)^I₀ | `test_abm_validation.gd::test_7_early_extinction_probability` |
 | 8 | Mesma seed → séries idênticas; paralelo = sequencial | `test_abm_sim.gd::test_same_seed_same_series`, `test_abm_ensemble.gd::test_parallel_equals_sequential` |
 
-A validação estatística (`test_abm_validation.gd`) leva cerca de 1,5 minuto numa
+Critérios da Fase 3a:
+
+| Critério | Arquivo |
+|---|---|
+| Uma espécie = modelo sem população | `test_multispecies_ode.gd::test_single_species_population_matches_plain_model` |
+| R₀ 2×2 = fórmula fechada (frequência e densidade) | `test_multispecies_ode.gd::test_r0_two_species_*_closed_form` |
+| ABM → EDO por espécie (< 10%) | `test_abm_validation_species.gd::test_two_species_converge_to_ode_per_species` |
+| Casos secundários com variância da binomial negativa | `test_abm_validation_species.gd::test_secondary_cases_follow_negative_binomial_mixture` |
+| Extinção precoce com superespalhadores | `test_abm_validation_species.gd::test_early_extinction_with_superspreaders` |
+| 2000 agentes, 2 espécies, Lévy e k: passo < 10 ms | `test_abm_performance.gd::test_step_time_2000_agents_two_species` |
+
+A validação estatística (`test_abm_validation*.gd`) leva cerca de 3 minutos numa
 máquina de 24 núcleos; para pular: `tests/run.sh` com um filtro (ex.: `tests/run.sh ode`).
 
 ## Desempenho
 
 **ABM** (`test_abm_performance.gd`): com 2000 agentes em passeio aleatório e ~1/3
-infecciosos, um passo leva ~5,4 ms. Na velocidade 1× (5 dias/s, Δt = 0,1 → 50
+infecciosos, um passo leva ~6,4 ms (6,8 ms com duas espécies, voos de Lévy e
+superespalhadores). Na velocidade 1× (5 dias/s, Δt = 0,1 → 50
 passos/s) isso dá 60 fps numa janela real (medido: 59,9 fps, pior quadro 18 ms).
 A partir de ~4× a simulação não acompanha e roda o máximo que cabe em 8 ms por
 quadro. Cada réplica com N = 1000 e 200 dias leva alguns segundos; o conjunto roda

@@ -22,6 +22,13 @@ Especificação completa: [`instructions.md`](instructions.md).
   livre, sobreposição EDO × ABM com média e faixa de 95% de réplicas em paralelo,
   R₀ emergente, Rₜ de coorte, extinções precoces e o quadro "Por que diferem?".
   2000 agentes a 60 fps.
+- **Fase 3a — Espécies, WAIFW e heterogeneidade**: populações com várias espécies
+  (`data/populacoes/`, exemplos *Cães e humanos* e *Bovinos e humanos*), matriz de
+  transmissão entre espécies (WAIFW) editável, R₀ total e dentro de cada espécie,
+  EDO e ABM por espécie (calibração c̄_gh), perfis de comportamento por espécie
+  (passeio aleatório, mistura homogênea, voos de Lévy) e superespalhadores
+  (infecciosidade individual Gama, com a teoria da extinção precoce de
+  Lloyd-Smith et al. generalizada para período Erlang).
 
 ## Como executar
 
@@ -40,15 +47,16 @@ tests/run.sh
 O script importa o projeto, roda `res://tests/run_tests.gd` e sai com código ≠ 0
 se algum teste falhar ou se houver erro de script. Para outro binário do Godot,
 defina `GODOT=/caminho/do/godot`. Para rodar só alguns testes: `tests/run.sh ode`.
-A suíte completa leva cerca de 2 minutos, quase todo o tempo na validação estatística do
+A suíte completa leva cerca de 5 minutos, quase todo o tempo na validação estatística do
 ABM (`tests/run.sh abm_validation`).
 
 ## Estrutura
 
 ```
 core/      núcleo de simulação, sem dependência de cenas (testável headless)
-  abm/     simulação baseada em agentes
+  abm/     simulação baseada em agentes (behaviors/: movimento e infecciosidade por perfil)
 models/    definições de modelos em JSON (um arquivo por modelo)
+data/      populações com várias espécies (data/populacoes/*.json)
 ui/        componentes de interface
 scenes/    cenas
 i18n/      traduções (chaves → texto)

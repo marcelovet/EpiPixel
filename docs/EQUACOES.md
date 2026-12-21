@@ -233,15 +233,20 @@ equação é substituída pela restrição Σ X = N (a Jacobiana completa é sin
 
 ### 4.5 Probabilidade de extinção precoce
 
-  P(extinção) ≈ (1/R₀)^I₀   (R₀ > 1; 1 se R₀ ≤ 1)
+  P(extinção) ≈ q^I₀,   q = menor raiz de q = (1 + R₀(1 − q)/m)^(−m)   (R₀ > 1; 1 se R₀ ≤ 1)
 
-No início da epidemia (S ≈ N), a transmissão é aproximada por um processo de
-ramificação; com período infeccioso exponencial, o número de casos secundários
-de cada infeccioso é geométrico com média R₀, e a probabilidade de extinção de
-cada linhagem é 1/R₀ (Whittle, 1955; Keeling & Rohani, 2008, cap. 6; Diekmann,
-Heesterbeek & Britton, 2013). Com período Erlang (k > 1) a distribuição de casos
-secundários é menos dispersa e a fórmula superestima a extinção — por isso é
-apresentada como aproximação.
+Implementação: `core/metrics/offspring.gd` (`Offspring.extinction`), usado em
+`Summary`. No início da epidemia (S ≈ N), a transmissão é aproximada por um
+processo de ramificação (Whittle, 1955; Keeling & Rohani, 2008, cap. 6; Diekmann,
+Heesterbeek & Britton, 2013). Com período infeccioso Erlang com m estágios (m = k_I),
+os casos secundários de um infeccioso são binomiais negativos com média R₀ e
+dispersão m (Poisson misturada sobre uma duração Gama), e a função geradora dá a
+equação acima. Com m = 1 (exponencial), q = 1/R₀: a fórmula clássica (1/R₀)^I₀.
+Com m maior, os casos secundários são menos dispersos e a extinção é menor.
+Derivação própria a partir da função geradora (ver §8.2); vale sem mortes
+durante a infecção (μ = 0) e com um único compartimento infeccioso. Com μ > 0 ou
+vários compartimentos infecciosos (não há nenhum nos modelos atuais), usa-se a
+mesma expressão como aproximação.
 
 ---
 
@@ -401,6 +406,136 @@ e modo calibrado, o pico da curva média de 100 réplicas do SIR padrão fica a
 −4,9% (altura) e +5% (tempo) da EDO; a extinção precoce observada com R₀ = 2 é
 0,500 (I₀ = 1) e 0,240 (I₀ = 2), contra 0,5 e 0,25 teóricos.
 
+## 7. Várias espécies (multi-hospedeiro, WAIFW)
+
+Implementação: `core/model/population.gd`, `core/model/compiled_model.gd`,
+`core/metrics/r0_ngm.gd`. Dados: `data/populacoes/*.json`.
+
+### 7.1 Equações
+
+A mesma doença (o mesmo modelo) circula em G espécies. Cada espécie g tem o seu
+bloco de compartimentos e os seus parâmetros (N_g, I₀_g, γ_g, μ_g...); só a
+transmissão as acopla, pela matriz WAIFW ("who acquires infection from whom";
+Anderson & May, 1991; Keeling & Rohani, 2008, cap. 3):
+
+  λ_g = Σ_h β_gh · Σ_c κ_c·X_{h,c} / N_h     (frequência)
+  λ_g = Σ_h β_gh · Σ_c κ_c·X_{h,c}           (densidade)
+
+β_gh é a taxa de transmissão da espécie h (fonte, coluna) para a espécie g (quem se
+infecta, linha). Cada transição por contato do modelo é avaliada com o parâmetro de
+transmissão igual a β_gh: S_g → I_g ocorre a β_gh·S_g·ΣκX_h/N_h para cada h; na
+vacina *leaky*, V_g → I_g a (1 − ε)·β_gh·V_g·ΣκX_h/N_h (as expressões são lineares
+em β). Nascimentos μ_g·N_g entram na própria espécie. Com uma espécie (G = 1,
+β_11 = β), as equações são exatamente as das seções 1–2.
+
+Na conversão frequência ↔ densidade, cada coluna é dividida (ou multiplicada) por
+N_h, o que preserva as forças de infecção no início.
+
+### 7.2 R₀ e R₀ dentro de cada espécie
+
+A matriz de próxima geração (seção 3) se generaliza sem mudanças de método:
+F[i][j] = Σ r·x_origem·κ_j/N_h para j da espécie-fonte h. Como V não acopla
+espécies, K = F·V⁻¹ tem blocos K_gh, e
+
+- R₀ = ρ(K);
+- R₀ dentro da espécie g = ρ(K_gg): o R₀ que a espécie teria sozinha.
+
+Para o SIR com duas espécies (frequência), K_gh = β_gh·N_g/(N_h·γ_h) e
+R₀ = (K₁₁ + K₂₂)/2 + √[((K₁₁ − K₂₂)/2)² + K₁₂K₂₁] (teste
+`test_multispecies_ode.gd`). Leitura didática (Haydon et al., 2002):
+
+- ρ(K_gg) > 1: a espécie mantém a doença sozinha (reservatório);
+- ρ(K_gg) = 0: hospedeiro terminal (ex.: humanos na raiva; coluna da WAIFW nula);
+- R₀ > maior ρ(K_gg) quando as espécies se reinfectam mutuamente (K₁₂K₂₁ > 0):
+  juntas, podem sustentar uma doença que nenhuma sustenta sozinha.
+
+Fórmulas válidas só com uma espécie (R₀ analítico, tamanho final, limiar de
+imunidade de rebanho 1 − 1/R₀, cobertura crítica, extinção precoce) aparecem como
+"só com uma espécie". O equilíbrio numérico troca uma equação por espécie pela
+restrição Σ X_g = N_g.
+
+### 7.3 ABM com várias espécies
+
+Implementação: `core/abm/abm_rules.gd`, `abm_sim.gd`, `abm_calibration.gd`.
+
+- Pressão por espécie-fonte: p_{i,h} = Σ_{j∈h} κ_j·ν_j·w(d_ij); risco do agente i
+  da espécie g: λ_i = Σ_h Σ_t b_{t,gh}·p_{i,h}. A saída, a espécie-fonte e o
+  infectante são sorteados em proporção às contribuições.
+- Calibração: c̄_gh = E[Σ_{j∈h} w(d_ij)] para agentes focais i da espécie g. Pela
+  mesma derivação da §6.2, b_{gh} = r_gh·C_h/c̄_gh (C_h = 1 por frequência, N_h por
+  densidade) dá E[λ_i] = λ_g da EDO. Em mistura homogênea,
+  c̄_gh = (N_h − δ_gh)·P(d ≤ r), com P da fórmula do retângulo (§6.2).
+- Modo livre: b_{gh} = β_c·(β_gh/β_max): p vale para o par mais transmissível e o
+  formato da WAIFW é mantido. β equivalente: β_c·(β_gh/β_max)·c̄_gh/C_h.
+- Mortes reciclam o agente na mesma espécie: N_g fica exato.
+
+Validação (`test_abm_validation_species.gd`): duas espécies em mistura homogênea,
+100 réplicas — pico da curva média de I a −3,2% (espécie 1) e −2,3% (espécie 2) da
+EDO, tempo do pico a +0,5% e +6%.
+
+---
+
+## 8. Comportamentos individuais (perfis)
+
+Implementação: `core/abm/abm_profile.gd`, `core/abm/behaviors/`. Cada espécie tem
+um perfil: movimento (`MovementBehavior`) e infecciosidade (`ContactModifier`).
+
+### 8.1 Voos de Lévy
+
+`LevyFlight`: o agente segue em linha reta, à velocidade v, por um comprimento
+L ~ Pareto(ℓ_min, α), com densidade ∝ L^(−α) para L ≥ ℓ_min = 0,5 tile:
+
+  L = ℓ_min · U^(−1/(α − 1)),   U ~ Uniforme(0, 1]
+
+(amostragem pela inversa da distribuição acumulada), limitado a 2·max(W, H).
+Terminado o voo, sorteia direção uniforme e novo L; reflete nas bordas. Para
+1 < α ≤ 2 a média de L diverge sem o limite: há voos muito longos, e o deslocamento
+quadrático médio cresce mais rápido que linearmente (superdifusão; Viswanathan et
+al., 1999). Efeito esperado no ABM: os voos levam a infecção a regiões distantes,
+desfazem o agrupamento espacial e aproximam o ABM da mistura homogênea (e da EDO).
+Sem equivalente na EDO, que já supõe mistura perfeita.
+
+### 8.2 Superespalhadores (heterogeneidade individual)
+
+`GammaInfectiousness`: cada indivíduo sorteia ao nascer ν ~ Gama(k, 1/k) (média 1,
+variância 1/k; amostragem de Marsaglia & Tsang, 2000), que multiplica a sua
+infecciosidade como fonte. A média dos casos secundários continua R₀ e a EDO
+(campo médio) não muda; mudam a variância e a extinção precoce.
+
+O número reprodutivo individual é ν_i·R₀·X_i, com X_i = duração infecciosa relativa
+~ Gama(m, 1/m) (período Erlang com m estágios; m = 1 exponencial). Dado ν e X, os
+casos secundários Z são Poisson (S ≈ N). Então (derivação própria):
+
+  E[Z] = R₀
+  Var(Z) = R₀ + R₀²·[(1 + 1/m)(1 + 1/k) − 1]
+  q = E_Y[(1 + R₀·Y·(1 − q)/m)^(−m)],   Y ~ Gama(k, 1/k)
+
+A esperança em Y é calculada por quadratura de Simpson sobre a densidade da Gama
+(em u = y^k quando k < 1, onde a densidade é limitada), e a menor raiz por Newton a
+partir de q = 0 (G(q) − q é convexa). Casos-limite:
+
+- m → ∞ (duração fixa): Var = R₀ + R₀²/k e q = (1 + R₀(1 − q)/k)^(−k): a binomial
+  negativa de Lloyd-Smith et al. (2005);
+- k → ∞ (sem heterogeneidade): q = (1 + R₀(1 − q)/m)^(−m) (§4.5); m = 1 dá 1/R₀.
+
+Validação (`test_abm_validation_species.gd`, `test_offspring.gd`): com k = 0,5,
+R₀ = 2 e m = 1, a variância observada dos casos secundários de 2000 casos-índice foi
+25,2 (teoria 22,0) e a extinção precoce em 300 réplicas foi 0,757 (teoria 0,768;
+sem heterogeneidade, 0,5).
+
+### 8.3 ABM × EDO: comportamentos novos sem correspondência na EDO
+
+Continuação da lista da §6.5:
+
+8. **Superespalhadores**: mais extinções precoces; as epidemias que escapam crescem
+   como na EDO, então a média das réplicas fica abaixo da EDO (efeito parecido com
+   o da estocasticidade, mas maior).
+9. **Voos de Lévy**: reduzem o efeito 1 (agrupamento espacial); o ABM fica mais
+   perto da EDO que com passeio aleatório de mesma velocidade.
+10. **Espécies com mobilidade diferente**: o agrupamento espacial pode afetar uma
+    espécie mais que a outra (ex.: rebanho lento e humanos móveis); a calibração
+    corrige a média de cada par, não o agrupamento.
+
 ---
 
 ## Referências
@@ -410,13 +545,17 @@ e modo calibrado, o pico da curva média de 100 réplicas do SIR padrão fica a
 - Diekmann, O., Heesterbeek, H., & Britton, T. (2013). *Mathematical Tools for Understanding Infectious Disease Dynamics*. Princeton University Press.
 - Diekmann, O., Heesterbeek, J. A. P., & Roberts, M. G. (2010). The construction of next-generation matrices for compartmental epidemic models. *Journal of the Royal Society Interface*, 7(47), 873–885.
 - Fraser, C. (2007). Estimating individual and household reproduction numbers in an emerging epidemic. *PLoS ONE*, 2(8), e758.
+- Haydon, D. T., Cleaveland, S., Taylor, L. H., & Laurenson, M. K. (2002). Identifying reservoirs of infection: a conceptual and practical challenge. *Emerging Infectious Diseases*, 8(12), 1468–1473.
 - Halloran, M. E., Longini, I. M., & Struchiner, C. J. (2010). *Design and Analysis of Vaccine Studies*. Springer.
 - Hethcote, H. W. (2000). The mathematics of infectious diseases. *SIAM Review*, 42(4), 599–653.
 - Hyndman, R. J., & Fan, Y. (1996). Sample quantiles in statistical packages. *The American Statistician*, 50(4), 361–365.
 - Keeling, M. J., & Rohani, P. (2008). *Modeling Infectious Diseases in Humans and Animals*. Princeton University Press.
 - Kermack, W. O., & McKendrick, A. G. (1927). A contribution to the mathematical theory of epidemics. *Proceedings of the Royal Society of London A*, 115(772), 700–721.
+- Lloyd-Smith, J. O., Schreiber, S. J., Kopp, P. E., & Getz, W. M. (2005). Superspreading and the effect of individual variation on disease emergence. *Nature*, 438(7066), 355–359.
 - Ma, J., & Earn, D. J. D. (2006). Generality of the final size formula for an epidemic of a newly invading infectious disease. *Bulletin of Mathematical Biology*, 68(3), 679–702.
+- Marsaglia, G., & Tsang, W. W. (2000). A simple method for generating gamma variables. *ACM Transactions on Mathematical Software*, 26(3), 363–372.
 - van den Driessche, P., & Watmough, J. (2002). Reproduction numbers and sub-threshold endemic equilibria for compartmental models of disease transmission. *Mathematical Biosciences*, 180(1–2), 29–48.
+- Viswanathan, G. M., Buldyrev, S. V., Havlin, S., da Luz, M. G. E., Raposo, E. P., & Stanley, H. E. (1999). Optimizing the success of random searches. *Nature*, 401(6756), 911–914.
 - Vynnycky, E., & White, R. G. (2010). *An Introduction to Infectious Disease Modelling*. Oxford University Press.
 - Wearing, H. J., Rohani, P., & Keeling, M. J. (2005). Appropriate models for the management of infectious diseases. *PLoS Medicine*, 2(7), e174.
 - Whittle, P. (1955). The outcome of a stochastic epidemic — a note on Bailey's paper. *Biometrika*, 42(1/2), 116–122.

@@ -38,3 +38,31 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
     sorteie uma nova seed. O que muda e o que se mantém?
 13. **Densidade × frequência.** Com transmissão por densidade, dobre N: o R₀ da EDO
     dobra e o ABM acompanha, porque o mapa fica mais cheio.
+
+## Experimentos sugeridos com várias espécies e heterogeneidade (Fase 3a)
+
+14. **Cães e humanos: reservatório e hospedeiro terminal.** Escolha a população
+    *Cães e humanos*. Na WAIFW, a coluna "de humanos" é zero: humanos se infectam,
+    mas não transmitem. O indicador "R₀ dentro de cada espécie" mostra cães 2,25 e
+    humanos 0, e o R₀ total é o dos cães. Reduza β cães→cães abaixo de 0,2 (R₀ dos
+    cães < 1): o que acontece com os casos humanos, sem mexer em nada nos humanos?
+15. **Transmissão cruzada.** Ainda em *Cães e humanos*, aumente β humanos→cães
+    (coluna "de humanos", linha "cães") de 0 para 0,2. O R₀ total passa do R₀ dos
+    cães sozinhos: as espécies se reinfectam mutuamente.
+16. **Bovinos e humanos: R₀ < 1 numa espécie.** Na população *Bovinos e humanos*,
+    o R₀ dos humanos sozinhos é 0,5: a doença não se mantém entre eles. Zere β
+    bovinos→humanos e compare a curva de humanos.
+17. **Mobilidade diferente por espécie.** Em *Bovinos e humanos*, o rebanho anda
+    devagar (v = 2). No painel de agentes, escolha a espécie *bovinos* e aumente v
+    para 10. O pico dos bovinos no ABM se aproxima da EDO? E o dos humanos?
+18. **Voos de Lévy.** No SIR de uma espécie, passeio aleatório com v = 1: o ABM fica
+    bem abaixo da EDO (agrupamento). Troque para *Voos de Lévy* com α = 1,5 e a
+    mesma velocidade: os voos longos levam a infecção longe e o ABM se aproxima da
+    EDO. Aumente α para 3 e compare.
+19. **Superespalhadores.** No SIR com I₀ = 1, β = 0,2, γ = 0,1 (R₀ = 2), mistura
+    homogênea e 100 réplicas, ligue *Superespalhadores* com k = 0,5. A extinção
+    precoce teórica sobe de 50% para 77%, mas as epidemias que escapam têm o pico da
+    EDO. Por que a média de casos secundários continua 2? Reduza k para 0,1.
+20. **Período Erlang e extinção.** Sem superespalhadores, mude k_I de 1 para 5: a
+    extinção precoce teórica cai abaixo de (1/R₀)^I₀, porque a duração da infecção
+    varia menos e os casos secundários ficam menos dispersos.
