@@ -108,3 +108,18 @@ func test_closing_with_replicas_running() -> void:
 		scene.abm._process(0.01)
 		assert_true(scene.abm.ensemble != null, "réplicas em andamento ao fechar")
 	)
+
+
+func test_far_seek_does_not_freeze() -> void:
+	_with_scene(func(scene: Node) -> void:
+		scene.values["t_max"] = 5000.0
+		scene.recompute()
+		var start := Time.get_ticks_msec()
+		scene.set_cursor(4000.0)
+		var elapsed := Time.get_ticks_msec() - start
+		assert_true(elapsed < 2500, "avanço síncrono limitado (%d ms)" % elapsed)
+		assert_true(scene.abm.sim.t < 4000.0, "o restante fica para os próximos quadros")
+		assert_true(scene._seek_target >= 4000.0, "alvo pendente")
+		scene.restart_abm()
+		assert_true(scene._seek_target < 0.0, "reiniciar cancela o avanço pendente")
+	)

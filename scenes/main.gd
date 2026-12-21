@@ -15,6 +15,10 @@ const CHART_KEYS := ["CHART_COMPARTMENTS", "CHART_INCIDENCE", "CHART_RT"]
 const PANEL_BG := Color(0.12, 0.13, 0.17)
 ## Atualização do gráfico e dos indicadores durante a simulação (~10 Hz).
 const UI_INTERVAL := 0.1
+## Tempo máximo (ms) que um pedido de avanço do cursor roda de uma vez com ABM;
+## o restante continua nos quadros seguintes, sem congelar a interface.
+const SEEK_SYNC_MS := 1500.0
+const SEEK_FRAME_MS := 12.0
 
 var definition: ModelDefinition
 var values: Dictionary = {}
@@ -53,6 +57,8 @@ var _world: WorldView
 var _style_legend: Label
 var _abm_report: AbmReport
 var _ui_timer: float = 0.0
+## Tempo-alvo pendente de um avanço do ABM (< 0: nenhum).
+var _seek_target: float = -1.0
 
 
 func _ready() -> void:
@@ -136,13 +142,23 @@ func set_chart_mode(mode: int) -> void:
 ## agentes até `time` (voltar exige reiniciar com a mesma seed).
 func set_cursor(time: float) -> void:
 	if _abm_active():
-		while abm.sim.t < time - 1e-9 and not abm.sim.done():
-			abm.sim.step()
-		cursor_t = abm.sim.t
-		_refresh_abm_views()
+		_seek_target = time
+		_seek(SEEK_SYNC_MS)
 		return
 	cursor_t = clampf(time, 0.0, _t_end())
 	_update_cursor()
+
+
+func _seek(budget_ms: float) -> void:
+	var start := Time.get_ticks_usec()
+	while abm.sim.t < _seek_target - 1e-9 and not abm.sim.done():
+		abm.sim.step()
+		if (Time.get_ticks_usec() - start) / 1000.0 > budget_ms:
+			break
+	if abm.sim.t >= _seek_target - 1e-9 or abm.sim.done():
+		_seek_target = -1.0
+	cursor_t = abm.sim.t
+	_refresh_abm_views()
 
 
 func _abm_active() -> bool:
@@ -212,6 +228,7 @@ func _restart_abm(warnings: PackedStringArray) -> void:
 		return
 	abm.restart(model, _abm_panel.config, effective_dt, float(values["t_max"]))
 	cursor_t = 0.0
+	_seek_target = -1.0
 	if abm.error != "":
 		warnings.append(tr("WARN_ABM_OFF") % abm.error)
 
@@ -222,6 +239,7 @@ func restart_abm() -> void:
 		return
 	abm.restart(model, _abm_panel.config, effective_dt, float(values["t_max"]))
 	cursor_t = 0.0
+	_seek_target = -1.0
 	_refresh_abm_views()
 
 
@@ -312,7 +330,9 @@ func _process(delta: float) -> void:
 		_dirty = false
 		recompute()
 	if _abm_active():
-		if playing:
+		if _seek_target >= 0.0:
+			_seek(SEEK_FRAME_MS)
+		elif playing:
 			abm.advance(delta * speed * TimeControls.DAYS_PER_SECOND, delta)
 			if abm.sim.done():
 				playing = false
