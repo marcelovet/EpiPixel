@@ -7,5 +7,10 @@ extends MovementBehavior
 func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var dist := profile.speed * dt
 	var sd := profile.turn_sd * sqrt(dt)
-	for i in members:
-		MovementBehavior.advance(sim, i, dist, sim.heading[i] + sd * sim.rng.randfn())
+	var rng := sim.rng
+	var headings := sim.heading
+	var angles := PackedFloat64Array()
+	angles.resize(members.size())
+	for k in members.size():
+		angles[k] = headings[members[k]] + sd * rng.randfn()
+	_advance_all(sim, members, angles, dist)

@@ -5,9 +5,16 @@ extends MovementBehavior
 
 
 func move(sim: AbmSim, members: PackedInt32Array, _dt: float) -> void:
+	var w := sim.config.world_w
+	var h := sim.config.world_h
+	var rng := sim.rng
+	var xs := sim.px
+	var ys := sim.py
 	for i in members:
-		sim.px[i] = sim.rng.randf() * sim.config.world_w
-		sim.py[i] = sim.rng.randf() * sim.config.world_h
+		xs[i] = rng.randf() * w
+		ys[i] = rng.randf() * h
+	sim.px = xs
+	sim.py = ys
 
 
 func interpolates() -> bool:

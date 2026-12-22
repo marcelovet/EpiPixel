@@ -44,3 +44,46 @@ func test_step_time_2000_agents_two_species() -> void:
 	var ms := (Time.get_ticks_usec() - start) / 1000.0 / steps
 	print("    2000 agentes em 2 espécies, Lévy e k: %.2f ms por passo" % ms)
 	assert_true(ms < BUDGET_MS, "passo em %.2f ms (orçamento %.0f ms)" % [ms, BUDGET_MS])
+
+
+## O movimento precisa escalar com as réplicas em paralelo: acessos por agente a
+## objetos e classes compartilhadas entre threads disputam contadores de referência e
+## travam também a rodada visível. Compara o custo por passo em 1 e em várias threads
+## (menor de 3 medidas, para tolerar outros programas na máquina).
+func test_movement_scales_with_threads() -> void:
+	var threads := clampi(OS.get_processor_count() - 4, 2, 20)
+	for movement: AbmConfig.Movement in [AbmConfig.Movement.RANDOM_WALK, AbmConfig.Movement.LEVY]:
+		var best := INF
+		for round in 3:
+			best = minf(best, _movement_ms(movement, threads) / _movement_ms(movement, 1))
+		print("    movimento %d: %.1f× mais lento com %d threads" % [movement, best, threads])
+		assert_true(best < 5.0, "movimento %d fica %.1f× mais lento com %d threads" % [movement, best, threads])
+
+
+## Custo médio (ms) de mover 2000 agentes um passo, com `threads` simulações em paralelo.
+func _movement_ms(movement: AbmConfig.Movement, threads: int) -> float:
+	var rules := SimTests.rules_for("sir", {"N": 2000, "I0": 1})
+	var c := AbmConfig.new()
+	c.movement = movement
+	var contacts := PackedFloat64Array([SimTests.expected_contacts(2000, c)])
+	var steps := 100
+	var sims: Array[AbmSim] = []
+	for i in threads:
+		sims.append(AbmSim.new(rules, c, 0.1, 100.0, i, contacts))
+	var times := PackedFloat64Array()
+	times.resize(threads)
+	var mutex := Mutex.new()
+	var task := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		var sim := sims[i]
+		var start := Time.get_ticks_usec()
+		for k in steps:
+			sim.move_agents()
+		var ms := (Time.get_ticks_usec() - start) / 1000.0 / steps
+		mutex.lock()
+		times[i] = ms
+		mutex.unlock(), threads, threads)
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	var total := 0.0
+	for v in times:
+		total += v
+	return total / threads

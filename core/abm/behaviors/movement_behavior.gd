@@ -33,25 +33,36 @@ func interpolates() -> bool:
 	return true
 
 
-## Avança o agente i em linha reta na direção `heading[i]`, refletindo nas bordas.
-static func advance(sim: AbmSim, i: int, dist: float, angle: float) -> void:
+## Avança cada agente members[k] uma distância `dist` na direção angles[k], refletindo
+## nas bordas. Um laço só, com arrays locais: acessar `sim.px[i]` ou chamar uma função
+## por agente disputa contadores de referência entre as threads das réplicas e deixa o
+## movimento ~10× mais lento em paralelo (test_movement_scales_with_threads).
+func _advance_all(sim: AbmSim, members: PackedInt32Array, angles: PackedFloat64Array, dist: float) -> void:
 	var w := sim.config.world_w
 	var h := sim.config.world_h
-	var a := angle
-	var x := sim.px[i] + cos(a) * dist
-	var y := sim.py[i] + sin(a) * dist
-	if x < 0.0:
-		x = -x
-		a = PI - a
-	elif x > w:
-		x = 2.0 * w - x
-		a = PI - a
-	if y < 0.0:
-		y = -y
-		a = -a
-	elif y > h:
-		y = 2.0 * h - y
-		a = -a
-	sim.px[i] = clampf(x, 0.0, w)
-	sim.py[i] = clampf(y, 0.0, h)
-	sim.heading[i] = fposmod(a, TAU)
+	var xs := sim.px
+	var ys := sim.py
+	var headings := sim.heading
+	for k in members.size():
+		var i := members[k]
+		var a := angles[k]
+		var x := xs[i] + cos(a) * dist
+		var y := ys[i] + sin(a) * dist
+		if x < 0.0:
+			x = -x
+			a = PI - a
+		elif x > w:
+			x = 2.0 * w - x
+			a = PI - a
+		if y < 0.0:
+			y = -y
+			a = -a
+		elif y > h:
+			y = 2.0 * h - y
+			a = -a
+		xs[i] = clampf(x, 0.0, w)
+		ys[i] = clampf(y, 0.0, h)
+		headings[i] = fposmod(a, TAU)
+	sim.px = xs
+	sim.py = ys
+	sim.heading = headings

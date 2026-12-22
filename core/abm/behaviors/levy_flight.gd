@@ -18,10 +18,18 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var dist := profile.speed * dt
 	var alpha := maxf(MIN_ALPHA, profile.levy_alpha)
 	var cap := 2.0 * maxf(sim.config.world_w, sim.config.world_h)
-	for i in members:
-		if sim.flight_left[i] <= 0.0:
-			sim.heading[i] = sim.rng.randf() * TAU
-			var u := 1.0 - sim.rng.randf()
-			sim.flight_left[i] = minf(MIN_FLIGHT * pow(u, -1.0 / (alpha - 1.0)), cap)
-		MovementBehavior.advance(sim, i, dist, sim.heading[i])
-		sim.flight_left[i] -= dist
+	var rng := sim.rng
+	var headings := sim.heading
+	var left := sim.flight_left
+	var angles := PackedFloat64Array()
+	angles.resize(members.size())
+	for k in members.size():
+		var i := members[k]
+		if left[i] <= 0.0:
+			headings[i] = rng.randf() * TAU
+			var u := 1.0 - rng.randf()
+			left[i] = minf(MIN_FLIGHT * pow(u, -1.0 / (alpha - 1.0)), cap)
+		angles[k] = headings[i]
+		left[i] -= dist
+	sim.flight_left = left
+	_advance_all(sim, members, angles, dist)
