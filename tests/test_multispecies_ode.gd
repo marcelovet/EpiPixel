@@ -99,7 +99,7 @@ func test_zero_waifw_has_finite_r0() -> void:
 func test_two_species_endemic_equilibrium() -> void:
 	var pop := population([[0.3, 0.05], [0.1, 0.25]], [{"N": 400, "I0": 5}, {"N": 600, "I0": 0, "gamma": 0.15}])
 	var m := compile("sis", pop)
-	var x := Equilibrium.find(m, m.initial_state())
+	var x: PackedFloat64Array = Equilibrium.find(m)["x"]
 	var d := m.derivatives(x)
 	for i in m.accumulator_index:
 		assert_near(d[i], 0.0, 1e-6, "derivada %d" % i)

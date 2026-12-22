@@ -50,7 +50,7 @@ func test_seir_final_size_matches_ode() -> void:
 	assert_near(observed, FinalSize.solve(3.0, 0.995), 1e-4, "tamanho final SEIR")
 
 
-## Teste 4: equilíbrios endêmicos analíticos (SIS e SIRS) vs integração longa e Newton.
+## Teste 4: equilíbrios endêmicos analíticos (SIS e SIRS) vs integração longa e numérico.
 func test_endemic_sis_sirs() -> void:
 	var sis := _compile("sis")
 	var rec := OdeRK4.integrate(sis, 1000.0, 0.1)
@@ -70,9 +70,9 @@ func test_endemic_sis_sirs() -> void:
 	assert_near(rec2.totals[0][last], s_star, 1e-3, "SIRS converge a S*")
 	assert_near(rec2.totals[1][last], i_star, 1e-3, "SIRS converge a I*")
 
-	var eq := sirs.compartment_totals(Equilibrium.find(sirs, sirs.initial_state()))
-	assert_near(eq[0], s_star, 1e-6, "Newton: S* SIRS")
-	assert_near(eq[1], i_star, 1e-6, "Newton: I* SIRS")
+	var eq := sirs.compartment_totals(Equilibrium.find(sirs)["x"])
+	assert_near(eq[0], s_star, 1e-6, "numérico: S* SIRS")
+	assert_near(eq[1], i_star, 1e-6, "numérico: I* SIRS")
 
 
 ## Com Erlang(k) e μ = 0, o equilíbrio do SIRS só depende da média do período infeccioso.
@@ -133,7 +133,7 @@ func test_rv_with_initial_coverage() -> void:
 	assert_near(s["rv"], expected, 1e-9, "R_v leaky")
 	assert_near(s["critical_coverage"], (1.0 - 1.0 / 3.0) / 0.8, 1e-12, "cobertura crítica")
 	assert_near(s["hit"], 2.0 / 3.0, 1e-12, "limiar de imunidade de rebanho")
-	assert_near(s["extinction_prob"], pow(1.0 / 3.0, 5.0), 1e-12, "extinção precoce (1/R₀)^I₀")
+	assert_near(s["extinction_prob"], pow(1.0 / expected, 5.0), 1e-12, "extinção precoce (1/R_v)^I₀")
 
 
 func test_peak() -> void:

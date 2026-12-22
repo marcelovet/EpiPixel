@@ -510,8 +510,8 @@ func _update_abm_info() -> void:
 	_abm_panel.set_status(status)
 
 
-## Extinção precoce teórica para o ABM: q^I₀ da teoria de ramificação com a
-## dispersão k dos superespalhadores (EQUACOES.md §8). NAN com várias espécies ou
+## Extinção precoce teórica para o ABM: q^I₀ da teoria de ramificação com média R_v
+## (conta os imunes em t = 0) e a dispersão k dos superespalhadores (EQUACOES.md §8). NAN com várias espécies ou
 ## mais de um compartimento infeccioso.
 func _extinction_theory() -> float:
 	var stages: int = summary.get("offspring_m", 0)
@@ -520,10 +520,10 @@ func _extinction_theory() -> float:
 	var k := abm.config.profile(0).dispersion_k
 	if k <= 0.0:
 		return summary["extinction_prob"]
-	var r0: float = summary["r0_ngm"]
-	if is_inf(r0):
+	var rv: float = summary["rv"]
+	if is_inf(rv):
 		return 0.0
-	return pow(Offspring.extinction(r0, k, stages), float(summary["infected_initial"]))
+	return pow(Offspring.extinction(rv, k, stages), float(summary["infected_initial"]))
 
 
 ## p inicial do modo livre que preserva a epidemia calibrada: p = 1 − exp(−b), com b

@@ -7,10 +7,12 @@ extends RefCounted
 ##   hit, critical_coverage, extinction_prob, endemic {id: valor}, endemic_source,
 ##   exponential (todos os k = 1), infected_initial, r0_species (R₀ dentro de cada espécie),
 ##   offspring_m (estágios Erlang do único compartimento infeccioso; 0 se não houver um só).
+## endemic_source: "analytic", "numeric", "failed" (o cálculo numérico não convergiu) ou "".
+## index_cases_expected: casos secundários esperados por caso inicial (ver IndexCases).
 ## extinction_prob = q^I₀, com q da teoria de ramificação para período infeccioso
-## Erlang(m) (Offspring.extinction; m = 1 dá 1/R₀).
+## Erlang(m) e média R_v, que conta os imunes em t = 0 (m = 1 dá q = 1/R_v).
 ## Com várias espécies, as fórmulas de uma espécie (R₀ analítico, tamanho final,
-## limiar de rebanho, cobertura crítica, (1/R₀)^I₀) valem NAN; endemic soma as espécies.
+## limiar de rebanho, cobertura crítica, extinção precoce) valem NAN; endemic soma as espécies.
 
 
 static func compute(m: CompiledModel, rec: Recorder) -> Dictionary:
@@ -34,6 +36,7 @@ static func compute(m: CompiledModel, rec: Recorder) -> Dictionary:
 	out["r0_analytic"] = r0_analytic
 	var x0 := m.initial_state()
 	out["rv"] = R0Ngm.compute(m, x0)
+	out["index_cases_expected"] = IndexCases.expected(m, rec)
 
 	var prevalence := infectious_series(m, rec)
 	var peak := 0
@@ -64,8 +67,8 @@ static func compute(m: CompiledModel, rec: Recorder) -> Dictionary:
 	var extinction := 1.0
 	if is_inf(r0):
 		extinction = 0.0
-	elif r0 > 1.0:
-		extinction = pow(Offspring.extinction(r0, 0.0, maxi(1, stages)), seeded)
+	elif float(out["rv"]) > 1.0:
+		extinction = pow(Offspring.extinction(out["rv"], 0.0, maxi(1, stages)), seeded)
 	out["hit"] = hit if single else NAN
 	out["critical_coverage"] = (hit / efficacy if efficacy > 0.0 else INF) if single else NAN
 	out["extinction_prob"] = extinction if single else NAN
@@ -80,21 +83,24 @@ static func compute(m: CompiledModel, rec: Recorder) -> Dictionary:
 			for cid in formulas:
 				endemic[cid] = Expr.evaluate(str(formulas[cid]), evars)
 			source = "analytic"
+			# Sem reposição de suscetíveis (μ = 0), as fórmulas dão I* = 0: não há endemia.
+			var infectious := 0.0
+			for c in m.definition.compartments:
+				if c.is_infectious():
+					infectious += float(endemic.get(c.id, 0.0))
+			if infectious <= 0.0:
+				endemic = {}
+				source = ""
 		else:
-			var start := rec.states[last] if last >= 0 else x0
-			var totals := m.compartment_totals(Equilibrium.find(m, start))
-			for s in totals.size():
-				var cid := m.definition.compartments[s % m.definition.compartments.size()].id
-				endemic[cid] = float(endemic.get(cid, 0.0)) + totals[s]
-			source = "numeric"
-		var infectious := 0.0
-		for ci in m.definition.compartments.size():
-			var c := m.definition.compartments[ci]
-			if c.is_infectious():
-				infectious += float(endemic.get(c.id, 0.0))
-		if infectious <= 1e-6 * n:
-			endemic = {}
-			source = ""
+			var equilibrium := Equilibrium.find(m)
+			if equilibrium["status"] == Equilibrium.Status.FOUND:
+				var totals := m.compartment_totals(equilibrium["x"])
+				for s in totals.size():
+					var cid := m.definition.compartments[s % m.definition.compartments.size()].id
+					endemic[cid] = float(endemic.get(cid, 0.0)) + totals[s]
+				source = "numeric"
+			elif equilibrium["status"] == Equilibrium.Status.FAILED:
+				source = "failed"
 	out["endemic"] = endemic
 	out["endemic_source"] = source
 	return out

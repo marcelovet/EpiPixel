@@ -84,7 +84,7 @@ static func next_generation(m: CompiledModel, x: PackedFloat64Array) -> Array[Pa
 	return Linalg.matmul(f, v_inv)
 
 
-## Estados infectados e V⁻¹ (constante para um conjunto de parâmetros), em cache no modelo.
+## Estados infectados, V e V⁻¹ (constantes para um conjunto de parâmetros), em cache no modelo.
 static func _prepare(m: CompiledModel) -> Dictionary:
 	if not m.ngm_cache.is_empty():
 		return m.ngm_cache
@@ -102,5 +102,5 @@ static func _prepare(m: CompiledModel) -> Dictionary:
 		v[position[src]][position[src]] += m.edge_rate[e]
 		if position.has(m.edge_dst[e]):
 			v[position[m.edge_dst[e]]][position[src]] -= m.edge_rate[e]
-	m.ngm_cache = {"infected": infected, "position": position, "v_inv": Linalg.inverse(v)}
+	m.ngm_cache = {"infected": infected, "position": position, "v": v, "v_inv": Linalg.inverse(v)}
 	return m.ngm_cache

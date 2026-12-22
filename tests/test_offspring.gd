@@ -76,9 +76,9 @@ func test_summary_extinction_uses_erlang_infectious_period() -> void:
 	var m := CompiledModel.new(def, p, false)
 	var s := Summary.compute(m, OdeRK4.integrate(m, 10.0, 0.1))
 	assert_eq(s["offspring_m"], 3, "estágios do compartimento infeccioso")
-	assert_near(s["extinction_prob"], pow(Offspring.extinction(2.0, 0.0, 3), 2), 1e-9, "q^I₀ com m = 3")
+	assert_near(s["extinction_prob"], pow(Offspring.extinction(2.0 * 0.998, 0.0, 3), 2), 1e-9, "q^I₀ com m = 3 e R_v = R₀·S₀/N")
 	assert_true(s["extinction_prob"] < 0.25, "Erlang: menos extinção que (1/R₀)^I₀")
 	p["k_I"] = 1
 	m = CompiledModel.new(def, p, false)
 	s = Summary.compute(m, OdeRK4.integrate(m, 10.0, 0.1))
-	assert_near(s["extinction_prob"], 0.25, 1e-9, "exponencial: (1/R₀)^I₀")
+	assert_near(s["extinction_prob"], pow(1.0 / (2.0 * 0.998), 2), 1e-9, "exponencial: (1/R_v)^I₀")
