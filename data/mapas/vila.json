@@ -1,0 +1,14 @@
+{
+  "id": "village", "name": "MAP_VILLAGE", "description": "MAP_VILLAGE_DESC",
+  "width": 64, "height": 36, "radius": 1.0,
+  "zones": [
+    {"kind": "home", "x": 1.2, "y": 0.8, "w": 1.6, "h": 1.6, "capacity": 5,
+     "repeat": {"cols": 20, "rows": 5, "dx": 3.1, "dy": 2.8}},
+    {"kind": "home", "x": 1.2, "y": 22.4, "w": 1.6, "h": 1.6, "capacity": 5,
+     "repeat": {"cols": 20, "rows": 5, "dx": 3.1, "dy": 2.7}},
+    {"kind": "work", "x": 1.2, "y": 15.6, "w": 6.8, "h": 5, "capacity": 150,
+     "repeat": {"cols": 5, "rows": 1, "dx": 8.2, "dy": 1}},
+    {"kind": "school", "x": 42.4, "y": 15.6, "w": 9, "h": 5, "capacity": 250},
+    {"kind": "market", "x": 53, "y": 15.6, "w": 9, "h": 5, "capacity": 200}
+  ]
+}

@@ -1,0 +1,161 @@
+class_name WorldMap
+extends RefCounted
+## Mapa com lugares (data/mapas/*.json): zonas retangulares em tiles, cada uma com tipo,
+## capacidade e espécies que a usam. Imutável depois de lido: as réplicas o compartilham.
+## `radius` é o raio de contato sugerido, porque a escala do mapa é arbitrária.
+
+enum Kind { HOME, WORK, SCHOOL, MARKET, PASTURE, PEN, REFUGE }
+
+const DATA_DIR := "res://data/mapas"
+const KIND_IDS := ["home", "work", "school", "market", "pasture", "pen", "refuge"]
+const KIND_NAMES := ["ZONE_HOME", "ZONE_WORK", "ZONE_SCHOOL", "ZONE_MARKET", "ZONE_PASTURE", "ZONE_PEN", "ZONE_REFUGE"]
+const MAX_SIZE := 128.0
+
+var id: String = ""
+var name_key: String = ""
+var description_key: String = ""
+var width: float = 0.0
+var height: float = 0.0
+var radius: float = 0.0
+## Por zona: tipo, limites, capacidade e espécies (vazio = todas).
+var kind := PackedInt32Array()
+var x0 := PackedFloat64Array()
+var y0 := PackedFloat64Array()
+var x1 := PackedFloat64Array()
+var y1 := PackedFloat64Array()
+var zone_capacity := PackedInt32Array()
+var zone_species: Array[PackedStringArray] = []
+var error: String = ""
+
+
+static func list_files() -> PackedStringArray:
+	var out := PackedStringArray()
+	for f in DirAccess.get_files_at(DATA_DIR):
+		if f.ends_with(".json"):
+			out.append(DATA_DIR.path_join(f))
+	out.sort()
+	return out
+
+
+static func load_file(path: String) -> WorldMap:
+	var data: Variant = null
+	if FileAccess.file_exists(path):
+		data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(data) != TYPE_DICTIONARY:
+		var bad := WorldMap.new()
+		bad.error = "não foi possível ler %s como objeto JSON" % path
+		return bad
+	return parse(data)
+
+
+static func parse(d: Dictionary) -> WorldMap:
+	var m := WorldMap.new()
+	m.id = str(d.get("id", ""))
+	m.name_key = str(d.get("name", ""))
+	m.description_key = str(d.get("description", ""))
+	m.width = float(d.get("width", 0.0))
+	m.height = float(d.get("height", 0.0))
+	m.radius = float(d.get("radius", 0.0))
+	m.error = m._validate()
+	for z: Dictionary in d.get("zones", []):
+		if m.error == "":
+			m.error = m._add(z)
+	if m.error == "" and m.zone_count() == 0:
+		m.error = "o mapa %s não tem zonas" % m.id
+	return m
+
+
+func _validate() -> String:
+	if id == "":
+		return "mapa sem id"
+	if width <= 0.0 or height <= 0.0 or width > MAX_SIZE or height > MAX_SIZE:
+		return "o mapa %s precisa de largura e altura entre 0 e %d tiles" % [id, int(MAX_SIZE)]
+	if radius <= 0.0:
+		return "o mapa %s precisa de um raio de contato > 0" % id
+	return ""
+
+
+## Acrescenta uma zona ou uma grade delas ("repeat": cols, rows, dx, dy).
+func _add(z: Dictionary) -> String:
+	var k := KIND_IDS.find(str(z.get("kind", "")))
+	if k < 0:
+		return "tipo de zona desconhecido no mapa %s: '%s'" % [id, z.get("kind", "")]
+	var w := float(z.get("w", 0.0))
+	var h := float(z.get("h", 0.0))
+	var places := int(z.get("capacity", 0))
+	if w <= 0.0 or h <= 0.0 or places <= 0:
+		return "zona %s do mapa %s precisa de largura, altura e capacidade > 0" % [KIND_IDS[k], id]
+	var grid: Dictionary = z.get("repeat", {})
+	for row in maxi(1, int(grid.get("rows", 1))):
+		for col in maxi(1, int(grid.get("cols", 1))):
+			var x := float(z.get("x", 0.0)) + col * float(grid.get("dx", w))
+			var y := float(z.get("y", 0.0)) + row * float(grid.get("dy", h))
+			if x < 0.0 or y < 0.0 or x + w > width + 1e-6 or y + h > height + 1e-6:
+				return "zona %s fora do mapa %s em (%s, %s)" % [KIND_IDS[k], id, x, y]
+			kind.append(k)
+			x0.append(x)
+			y0.append(y)
+			x1.append(x + w)
+			y1.append(y + h)
+			zone_capacity.append(places)
+			zone_species.append(PackedStringArray(z.get("species", [])))
+	return ""
+
+
+func zone_count() -> int:
+	return kind.size()
+
+
+func rect(z: int) -> Rect2:
+	return Rect2(x0[z], y0[z], x1[z] - x0[z], y1[z] - y0[z])
+
+
+## Primeira zona que contém o ponto, na ordem do arquivo; −1 fora de todas.
+func zone_at(x: float, y: float) -> int:
+	for z in kind.size():
+		if x >= x0[z] and x <= x1[z] and y >= y0[z] and y <= y1[z]:
+			return z
+	return -1
+
+
+## Zonas de um tipo que a espécie usa. Sem população (`species_id` vazio), todas servem.
+func zones_for(zone_kind: Kind, species_id: String) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for z in kind.size():
+		if kind[z] == zone_kind and (species_id == "" or zone_species[z].is_empty() or species_id in zone_species[z]):
+			out.append(z)
+	return out
+
+
+func capacity(zone_kind: Kind, species_id: String) -> int:
+	var total := 0
+	for z in zones_for(zone_kind, species_id):
+		total += zone_capacity[z]
+	return total
+
+
+## Zona de cada um de `count` indivíduos: em proporção à capacidade (maiores restos),
+## também quando ela é excedida, e em ordem sorteada. −1 se a espécie não tem zona do tipo.
+func assign(zone_kind: Kind, species_id: String, count: int, rng: Rng) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var zones := zones_for(zone_kind, species_id)
+	if zones.is_empty():
+		out.resize(count)
+		out.fill(-1)
+		return out
+	var total := float(capacity(zone_kind, species_id))
+	var remainders: Array[Vector2] = []
+	for z in zones:
+		var share := count * zone_capacity[z] / total
+		for k in int(share):
+			out.append(z)
+		remainders.append(Vector2(share - int(share), -z))
+	remainders.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a > b)
+	for i in count - out.size():
+		out.append(-int(remainders[i % remainders.size()].y))
+	for i in range(count - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var held := out[i]
+		out[i] = out[j]
+		out[j] = held
+	return out

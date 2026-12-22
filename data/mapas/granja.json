@@ -1,0 +1,8 @@
+{
+  "id": "pens", "name": "MAP_PENS", "description": "MAP_PENS_DESC",
+  "width": 32, "height": 18, "radius": 1.0,
+  "zones": [
+    {"kind": "pen", "x": 0.5, "y": 0.4, "w": 2.8, "h": 1.9, "capacity": 16,
+     "repeat": {"cols": 9, "rows": 7, "dx": 3.5, "dy": 2.5}}
+  ]
+}

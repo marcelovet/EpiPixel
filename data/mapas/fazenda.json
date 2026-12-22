@@ -1,0 +1,14 @@
+{
+  "id": "farm", "name": "MAP_FARM", "description": "MAP_FARM_DESC",
+  "width": 64, "height": 36, "radius": 1.0,
+  "zones": [
+    {"kind": "pen", "x": 2, "y": 2, "w": 13.5, "h": 9, "capacity": 60, "species": ["cattle"],
+     "repeat": {"cols": 4, "rows": 2, "dx": 15.5, "dy": 11}},
+    {"kind": "work", "x": 2, "y": 2, "w": 13.5, "h": 9, "capacity": 10, "species": ["human"],
+     "repeat": {"cols": 4, "rows": 2, "dx": 15.5, "dy": 11}},
+    {"kind": "home", "x": 2.5, "y": 25.5, "w": 1.6, "h": 1.6, "capacity": 5, "species": ["human"],
+     "repeat": {"cols": 12, "rows": 3, "dx": 3.6, "dy": 3.2}},
+    {"kind": "work", "x": 47.5, "y": 25.5, "w": 6.5, "h": 8, "capacity": 60, "species": ["human"]},
+    {"kind": "market", "x": 56, "y": 25.5, "w": 6, "h": 8, "capacity": 60, "species": ["human"]}
+  ]
+}
