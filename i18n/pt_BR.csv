@@ -9,7 +9,7 @@ MODEL_SIRS_DESC,"SIR com perda de imunidade a taxa ω (R → S). A reposição d
 MODEL_SEIR_NAME,SEIR
 MODEL_SEIR_DESC,"SIR com período latente: infectados passam por E (infectado, ainda não infeccioso) antes de I. Sem dinâmica vital, a latência atrasa a epidemia mas não altera R₀ nem o tamanho final."
 MODEL_SIRV_AON_NAME,SIRV — vacina tudo-ou-nada
-MODEL_SIRV_AON_DESC,SIR com vacinação de suscetíveis. Vacina tudo-ou-nada: uma fração ε dos vacinados fica totalmente protegida (V) e o restante continua plenamente suscetível.
+MODEL_SIRV_AON_DESC,"SIR com vacinação de suscetíveis. Vacina tudo-ou-nada: cada dose protege totalmente (V) com probabilidade ε; quem não responde continua plenamente suscetível e pode ser revacinado. Para comparar com a vacina leaky, use ν = 0 e a cobertura inicial p₀."
 MODEL_SIRV_LEAKY_NAME,SIRV — vacina leaky
 MODEL_SIRV_LEAKY_DESC,"SIR com vacinação de suscetíveis. Vacina leaky (parcial): todo vacinado vai para V, mas continua suscetível com risco reduzido a (1 − ε) do risco de um não vacinado."
 COMP_S,Suscetíveis
@@ -44,9 +44,9 @@ PARAM_SIGMA_DESC,σ: inverso do período latente médio (1/σ dias em E antes de
 PARAM_OMEGA,Taxa de perda de imunidade
 PARAM_OMEGA_DESC,ω: inverso da duração média da imunidade (1/ω dias em R antes de voltar a S).
 PARAM_NU,Taxa de vacinação
-PARAM_NU_DESC,ν: fração dos suscetíveis vacinada por dia.
+PARAM_NU_DESC,"ν: taxa de vacinação dos suscetíveis. Para ν pequeno, é aproximadamente a fração vacinada por dia (a fração exata é 1 − e^(−ν))."
 PARAM_EPSILON,Eficácia da vacina
-PARAM_EPSILON_AON_DESC,ε (tudo-ou-nada): proporção dos vacinados que fica totalmente protegida; os demais não têm proteção alguma.
+PARAM_EPSILON_AON_DESC,"ε (tudo-ou-nada): eficácia por dose. Cada dose protege totalmente com probabilidade ε; quem não responde continua suscetível e pode ser vacinado de novo. Por isso, com vacinação contínua (ν > 0), a fração protegida passa de ε e tende a 100%. Só com a cobertura inicial p₀ (ν = 0) ela fica em ε·p₀."
 PARAM_EPSILON_LEAKY_DESC,ε (leaky): redução do risco de infecção por contato em cada vacinado; todo vacinado mantém risco (1 − ε).
 PARAM_P0,Cobertura vacinal inicial
 PARAM_P0_DESC,p₀: proporção da população suscetível vacinada antes do início do surto. A cobertura crítica é p_c = (1 − 1/R₀)/ε.
@@ -130,11 +130,11 @@ IND_PC,Cobertura vacinal crítica
 IND_PC_TIP,p_c = (1 − 1/R₀)/ε: cobertura que leva R_v abaixo de 1 com uma vacina de eficácia ε (ε = 1 se o modelo não tem vacina).
 IND_PC_UNREACHABLE,%s — inatingível
 IND_ENDEMIC,Equilíbrio endêmico
-IND_ENDEMIC_TIP,"Estado estacionário com infecção persistente (R₀ > 1 e reposição de suscetíveis). SIS: I* = N(1 − 1/R₀); SIRS: S* = N/R₀, I* = (ω + μ)(N − S*)/(ω + μ + γ). Com k > 1 é calculado numericamente."
+IND_ENDEMIC_TIP,"Estado estacionário com infecção persistente (R₀ > 1 e reposição de suscetíveis). SIS: I* = N(1 − 1/R₀); SIRS: S* = N/R₀, I* = (ω + μ)(N − S*)/(ω + μ + γ). Com k > 1 ou várias espécies é calculado numericamente. Pode levar muitos anos para ser atingido, além do tempo mostrado no gráfico."
 IND_ANALYTIC,analítico
 IND_NUMERIC,numérico
 IND_EXTINCTION,Prob. de extinção precoce
-IND_EXTINCTION_TIP,"q^I₀: chance de as cadeias de transmissão se extinguirem por acaso no início (processo de ramificação). Com período infeccioso exponencial, q = 1/R₀; com Erlang k, q = (1 + R₀(1 − q)/k)^(−k), menor. A EDO não mostra este efeito; compare com a extinção observada nas réplicas do ABM."
+IND_EXTINCTION_TIP,"q^I₀: chance de as cadeias de transmissão se extinguirem por acaso no início (processo de ramificação). Usa R_v, o R efetivo inicial, porque os vacinados em t = 0 também interrompem cadeias. Com período infeccioso exponencial, q = 1/R_v; com Erlang k, q = (1 + R_v(1 − q)/k)^(−k), menor. Com vacinação contínua (ν > 0), R cai já no início e a extinção real é maior. A EDO não mostra este efeito; compare com a extinção observada nas réplicas do ABM."
 WARN_R0_BELOW_1,R₀ < 1: a epidemia não deve se estabelecer.
 WARN_RV_BELOW_1,"R₀ > 1, mas R efetivo inicial < 1: a imunidade/vacinação inicial impede o estabelecimento."
 WARN_I0_GT_N,I₀ > N: I₀ foi limitado a N.
@@ -184,7 +184,7 @@ IND_ABM_BETA,β por contato
 IND_ABM_BETA_TIP,"β_c: taxa de transmissão por dia de contato com um infeccioso. Modo calibrado: β_c = β·C/c̄ (C = 1 por frequência, N por densidade). β equivalente = β_c·c̄/C é o β da EDO que o ABM representa."
 IND_ABM_BETA_VALUE,β_c = %s; β equivalente = %s
 IND_ABM_R0,R₀ emergente
-IND_ABM_R0_TIP,Média de casos secundários causados pelos casos iniciais em cada réplica (primeira geração). Compare com o R₀ da EDO: agrupamento espacial e esgotamento local o reduzem.
+IND_ABM_R0_TIP,"Média de casos secundários causados pelos casos iniciais (primeira geração). Não compare com R₀: enquanto os casos iniciais ainda transmitem, a epidemia já esgota suscetíveis em toda a população, e a própria EDO prevê um valor menor (mostrado ao lado, no modo calibrado). Só a diferença em relação a esse valor vem do espaço ou do acaso."
 IND_ABM_R0_VALUE,%s (IC 95%%: %s–%s; %d réplicas)
 IND_ABM_R0_RUN,%s (rodada visível)
 IND_ABM_PEAKS,Pico (média das réplicas)
@@ -193,12 +193,12 @@ IND_ABM_MEAN_CURVE,Pico da curva média
 IND_ABM_MEAN_CURVE_TIP,Pico da média das curvas das réplicas. Fica abaixo da média dos picos quando as réplicas atingem o pico em momentos diferentes: a média de curvas defasadas é mais achatada.
 IND_ABM_PEAK_VALUE,%s em t = %s d (%s da EDO)
 IND_ABM_EXTINCT,Extinções precoces
-IND_ABM_EXTINCT_TIP,"Réplicas em que a infecção sumiu antes de atingir 5% de N, comparadas com (1/R₀)^I₀ (processo de ramificação)."
+IND_ABM_EXTINCT_TIP,"Réplicas em que a infecção sumiu antes de atingir 5% de N, comparadas com a extinção teórica q^I₀ (processo de ramificação), que considera os imunes em t = 0, a forma k do período infeccioso e a dispersão dos superespalhadores."
 IND_ABM_EXTINCT_VALUE,%s observada (%d de %d); %s teórica
 IND_ABM_PENDING,calculando réplicas… %d%%
 IND_ABM_NO_REPLICAS,— (réplicas = 0)
 PANEL_ABM_REPORT,Por que ABM e EDO diferem?
-REPORT_PEAK,O pico da curva média do ABM está %s em relação à EDO (%d réplicas).
+REPORT_PEAK,"Em relação ao pico da EDO, o ABM está em %s (pico da curva média) e %s (média dos picos), com %d réplicas."
 REPORT_WELL_MIXED,"Mistura homogênea: cada agente encontra vizinhos sorteados a cada passo, como supõe a EDO. Diferenças restantes vêm do acaso e do tamanho finito da população."
 REPORT_LOW_MOBILITY,"Mobilidade baixa: durante o período infeccioso um agente percorre ~%s tiles, menos que a largura do mapa (%s). A transmissão fica agrupada no espaço e esgota os suscetíveis próximos: a epidemia tende a ser mais lenta e menor que na EDO."
 REPORT_HIGH_MOBILITY,Mobilidade alta: ~%s tiles percorridos durante o período infeccioso; a mistura se aproxima da homogênea.
@@ -245,5 +245,8 @@ ABM_SUPERSPREADERS_TIP,"Cada indivíduo sorteia, ao nascer, uma infecciosidade �
 ABM_DISPERSION_K,Dispersão
 ABM_DISPERSION_K_DESC,"Parâmetro k da Gama da infecciosidade individual (variância 1/k). k = 0,1: superespalhamento extremo. k = 5: quase todos iguais."
 REPORT_LEVY,Voos de Lévy: deslocamentos longos e raros levam a infecção a regiões distantes e aproximam o ABM da mistura homogênea.
-REPORT_SUPERSPREADERS,"Superespalhadores (k = %s): muitos casos não transmitem e poucos transmitem muito. Mais cadeias se extinguem no início, e as que escapam tendem a crescer mais rápido no começo que na EDO. A extinção teórica usa a teoria de ramificação com k."
+REPORT_SUPERSPREADERS,"Superespalhadores (k = %s): muitos casos não transmitem e poucos transmitem muito. Mais cadeias se extinguem no início. Com um ou poucos casos iniciais, as epidemias que escapam tendem a começar mais rápido que a EDO; com vários, sobrevivem menos cadeias e o pico tende a atrasar. A extinção teórica usa a teoria de ramificação com k."
 REPORT_SPECIES,Várias espécies: cada uma se move e se infecta à sua maneira; a calibração mede os contatos entre cada par de espécies (c̄_gh).
+IND_NOT_CONVERGED,o cálculo numérico não convergiu
+IND_ABM_R0_EXPECTED,"sem espaço, a EDO prevê %s"
+REPORT_REFERENCE,"Mesmo sem espaço, um modelo estocástico correto ficaria em %s (curva média) e %s (média dos picos), com N = %s e I₀ = %s. Essa parte vem do acaso e da população finita; só o que passar disso vem do espaço ou do comportamento."

@@ -23,7 +23,11 @@ func show_report(info: Dictionary) -> void:
 	var ode_peak: Vector2 = info["ode_peak"]
 	if not result.is_empty() and ode_peak.y > 0.0:
 		var curve := AbmMetrics.peak(result["inf_mean"], result["t"])
-		lines.append(tr("REPORT_PEAK") % [Fmt.pct((curve.y - ode_peak.y) / ode_peak.y), result["n"]])
+		lines.append(tr("REPORT_PEAK") % [IndicatorsPanel._rel(curve.y, ode_peak.y), IndicatorsPanel._rel(_mean(result["peaks"]), ode_peak.y), result["n"]])
+		if result.has("reference"):
+			var reference: Dictionary = result["reference"]
+			lines.append(tr("REPORT_REFERENCE") % [IndicatorsPanel._rel(reference["curve_peak"].y, ode_peak.y),
+				IndicatorsPanel._rel(_mean(reference["peaks"]), ode_peak.y), str(info["n"]), str(info["i0"])])
 	var species: int = info.get("species", 1)
 	var all_mixed := true
 	var levy := false
@@ -70,3 +74,10 @@ func show_report(info: Dictionary) -> void:
 		lines.append(tr("REPORT_FREE_MODE") % [Fmt.smart(info["beta_implied"]), Fmt.smart(info["beta"])])
 	lines.append(tr("REPORT_EDGES"))
 	text = "\n".join(Array(lines).map(func(l: String) -> String: return "• " + l))
+
+
+static func _mean(values: PackedFloat64Array) -> float:
+	var total := 0.0
+	for v in values:
+		total += v
+	return total / maxi(1, values.size())

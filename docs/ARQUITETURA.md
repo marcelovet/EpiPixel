@@ -30,14 +30,16 @@ scenes/main.gd (orquestra) ◄────────────────�
     por espécie: slot s = g·C + c (com uma espécie, slot = compartimento).
   - `solvers/ode_rk4.gd`: Runge-Kutta 4 de passo fixo.
   - `metrics/`: NGM (`R0Ngm`), álgebra linear (`Linalg`), tamanho final
-    (`FinalSize`), equilíbrio numérico (`Equilibrium`), teoria dos casos
+    (`FinalSize`), equilíbrio numérico (`Equilibrium`), casos secundários
+    esperados dos casos iniciais (`IndexCases`), teoria dos casos
     secundários e da extinção precoce (`Offspring`) e resumo (`Summary`).
   - `abm/`: simulação baseada em agentes. `AbmRules` traduz o `CompiledModel` em
     saídas por contato e relógios por compartimento; `AbmSim` guarda os agentes em
     estrutura de arrays (`PackedFloat32Array` para posição e direção,
     `PackedInt32Array` para compartimento e id) e usa `SpatialHash` para os
     vizinhos; `AbmCalibration` mede c̄; `AbmMetrics` calcula R₀ emergente, Rₜ de
-    coorte e extinção precoce; `Ensemble` roda as réplicas em paralelo, com
+    coorte e extinção precoce; `MeanFieldReference` é o modelo estocástico sem espaço
+    que serve de referência; `Ensemble` roda réplicas e referência em paralelo, com
     resultado idêntico ao sequencial; `AbmConfig` reúne as opções e `AbmCancel` é o
     sinal de cancelamento entre threads.
   - `abm/behaviors/`: comportamentos atribuídos por perfil (`AbmProfile`, um por
@@ -182,6 +184,11 @@ do Godot também falham a suíte. Testes da especificação:
 | 6 | ABM → EDO (pico da curva média de 100 réplicas < 10%) | `test_abm_validation.gd::test_6_abm_converges_to_ode` |
 | 7 | Extinção precoce ≈ (1/R₀)^I₀ | `test_abm_validation.gd::test_7_early_extinction_probability` |
 | 8 | Mesma seed → séries idênticas; paralelo = sequencial | `test_abm_sim.gd::test_same_seed_same_series`, `test_abm_ensemble.gd::test_parallel_equals_sequential` |
+
+Regressões da revisão independente ([`revisao/00-parecer.md`](revisao/00-parecer.md)):
+`test_review_findings.gd` (extinção com imunes, equilíbrio, R₀ emergente) e
+`test_mean_field_reference.gd` (ABM contra a referência estocástica; detecta 5% de erro
+de calibração, que o teste 6 não detecta).
 
 Critérios da Fase 3a:
 

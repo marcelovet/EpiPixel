@@ -5,12 +5,15 @@ extends RefCounted
 ## `result` (vazio se cancelado):
 ##   t; mean/lo/hi: Array[PackedFloat64Array] por slot (espécie × compartimento); inc_mean/inc_lo/inc_hi
 ##   (incidência); inf_mean/inf_lo/inf_hi (infecciosos); lo/hi = percentis 2,5 e 97,5
-##   pontuais; peaks/peak_times por réplica; r0_emergent por réplica; early_extinct; n.
+##   pontuais; peaks/peak_times por réplica; r0_emergent por réplica; early_extinct; n;
+##   reference (se reference_runs > 0): modelo estocástico sem espaço, com
+##   curve_peak (Vector2 tempo/valor do pico da curva média) e peaks por rodada.
 
 ## Limiar da extinção precoce: a infecção some antes de EARLY_FRACTION·N casos.
 const EARLY_FRACTION := 0.05
 const LOW_Q := 0.025
 const HIGH_Q := 0.975
+const REFERENCE_BATCH := 10
 
 var rules: AbmRules
 var config: AbmConfig
@@ -21,11 +24,14 @@ var n: int
 ## Se > 0, cada réplica para ao atingir stop_fraction·N casos ou ao extinguir-se
 ## (só a classificação de extinção precoce fica válida; as curvas não são agregadas).
 var stop_fraction: float = 0.0
+## Rodadas do modelo de referência sem espaço (MeanFieldReference); 0 = nenhuma.
+var reference_runs: int = 0
 var result: Dictionary = {}
 
 var _cancel := AbmCancel.new()
 var _mutex := Mutex.new()
 var _runs: Array = []
+var _reference: Array = []
 var _completed: int = 0
 var _task_id: int = -1
 
@@ -53,16 +59,30 @@ static func percentile(sorted_values: PackedFloat64Array, q: float) -> float:
 
 ## Inicia as réplicas em threads; acompanhe com `is_done`/`progress` e finalize com `wait`.
 func start() -> void:
-	if n == 0:
+	if _task_count() == 0:
 		_aggregate()
 		return
-	_task_id = WorkerThreadPool.add_group_task(_run_replica, n, -1, false, "ABM ensemble")
+	_task_id = WorkerThreadPool.add_group_task(_run_task, _task_count(), -1, false, "ABM ensemble")
 
 
 func run_blocking() -> void:
-	for i in n:
-		_run_replica(i)
+	for i in _task_count():
+		_run_task(i)
 	_aggregate()
+
+
+## Réplicas do ABM e, depois delas, lotes de rodadas da referência.
+func _task_count() -> int:
+	var batches := ceili(float(reference_runs) / REFERENCE_BATCH)
+	_reference.resize(batches)
+	return n + batches
+
+
+func _run_task(i: int) -> void:
+	if i < n:
+		_run_replica(i)
+	else:
+		_run_reference(i - n)
 
 
 func cancel() -> void:
@@ -70,12 +90,13 @@ func cancel() -> void:
 
 
 func progress() -> float:
-	if n == 0:
+	var tasks := n + _reference.size()
+	if tasks == 0:
 		return 1.0
 	_mutex.lock()
 	var done := _completed
 	_mutex.unlock()
-	return float(done) / n
+	return float(done) / tasks
 
 
 func is_done() -> bool:
@@ -114,6 +135,34 @@ func _run_replica(i: int) -> void:
 	_mutex.unlock()
 
 
+func _run_reference(batch: int) -> void:
+	var reference := MeanFieldReference.new(rules, dt, t_max)
+	var first := batch * REFERENCE_BATCH
+	var out := reference.run_batch(hash([config.seed, "referência", batch]), mini(REFERENCE_BATCH, reference_runs - first), _cancel)
+	_mutex.lock()
+	_reference[batch] = out
+	_completed += 1
+	_mutex.unlock()
+
+
+func _aggregate_reference() -> Dictionary:
+	var peaks := PackedFloat64Array()
+	var curve := PackedFloat64Array()
+	for batch: Dictionary in _reference:
+		peaks.append_array(batch["peaks"])
+		var part: PackedFloat64Array = batch["curve"]
+		if curve.is_empty():
+			curve = part.duplicate()
+			continue
+		for k in part.size():
+			curve[k] += part[k]
+	var best := 0
+	for k in curve.size():
+		if curve[k] > curve[best]:
+			best = k
+	return {"peaks": peaks, "curve_peak": Vector2(best * dt, curve[best] / peaks.size())}
+
+
 func _aggregate() -> void:
 	result = {}
 	if _cancel.cancelled:
@@ -133,6 +182,8 @@ func _aggregate() -> void:
 		if run["t"].size() > t.size():
 			t = run["t"]
 	result = {"t": t, "n": n, "early_extinct": early, "r0_emergent": r0s, "peaks": peaks, "peak_times": peak_times}
+	if not _reference.is_empty():
+		result["reference"] = _aggregate_reference()
 	if stop_fraction > 0.0 or n == 0:
 		return
 	var mean: Array[PackedFloat64Array] = []

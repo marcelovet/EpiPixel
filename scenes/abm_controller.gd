@@ -11,6 +11,8 @@ const FRAME_BUDGET_MS := 8.0
 ## Espera após a última mudança antes de iniciar as réplicas (evita recomeçar a cada
 ## movimento de slider).
 const ENSEMBLE_DELAY := 0.4
+## Rodadas do modelo de referência sem espaço, junto com as réplicas.
+const REFERENCE_RUNS := 200
 
 var rules: AbmRules
 var config: AbmConfig
@@ -67,6 +69,15 @@ static func _mean_contacts(r: AbmRules, matrix: PackedFloat64Array) -> float:
 	return total / r.n_agents if r.n_agents > 0 else 0.0
 
 
+## A referência sem espaço usa os β da EDO e indivíduos iguais: não vale no modo livre
+## nem com superespalhadores.
+func _reference_applies() -> bool:
+	for g in rules.species:
+		if config.profile(g).dispersion_k > 0.0:
+			return false
+	return config.calibrated
+
+
 ## Desliga o ABM (cancela réplicas em andamento).
 func stop() -> void:
 	_cancel_ensemble()
@@ -113,6 +124,7 @@ func _process(delta: float) -> void:
 		_pending_delay -= delta
 		if _pending_delay < 0.0 and sim != null:
 			ensemble = Ensemble.new(rules, config, dt, t_max, c_bar, config.replicas)
+			ensemble.reference_runs = REFERENCE_RUNS if _reference_applies() else 0
 			ensemble.start()
 	if ensemble != null and ensemble.is_done():
 		ensemble.wait()

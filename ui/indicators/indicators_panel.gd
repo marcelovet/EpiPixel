@@ -81,7 +81,7 @@ func show_summary(s: Dictionary, rt_now: float, n: float, def: ModelDefinition,
 		_set_value("IND_PC", Fmt.pct(pc) if pc <= 1.0 else tr("IND_PC_UNREACHABLE") % Fmt.pct(pc))
 	var endemic: Dictionary = s["endemic"]
 	if endemic.is_empty():
-		_set_value("IND_ENDEMIC", tr("IND_NA"))
+		_set_value("IND_ENDEMIC", tr("IND_NOT_CONVERGED") if s["endemic_source"] == "failed" else tr("IND_NA"))
 	else:
 		var parts := PackedStringArray()
 		for c in def.compartments:
@@ -112,22 +112,25 @@ func set_abm_visible(on: bool) -> void:
 
 
 ## Indicadores do ABM. `info`: cbar, beta_c, beta_implied, r0_run, result (do Ensemble,
-## pode estar vazio), progress, replicas, ode_peak (Vector2 tempo/valor), extinction_theory, n.
+## pode estar vazio), progress, replicas, ode_peak (Vector2 tempo/valor), extinction_theory,
+## r0_expected (casos secundários esperados sem espaço; NAN = não se aplica).
 func show_abm(info: Dictionary) -> void:
 	_set_value("IND_ABM_CBAR", Fmt.num(info["cbar"], 2))
 	_set_value("IND_ABM_BETA", tr("IND_ABM_BETA_VALUE") % [Fmt.smart(info["beta_c"]), Fmt.smart(info["beta_implied"])])
 	var result: Dictionary = info["result"]
 	var ode_peak: Vector2 = info["ode_peak"]
+	var expected := "" if is_nan(info["r0_expected"]) else "; " + tr("IND_ABM_R0_EXPECTED") % Fmt.num(info["r0_expected"], 2)
 	if result.is_empty():
 		var pending := tr("IND_ABM_PENDING") % int(round(100.0 * info["progress"])) if info["replicas"] > 0 \
 			else tr("IND_ABM_NO_REPLICAS")
-		_set_value("IND_ABM_R0", tr("IND_ABM_R0_RUN") % _num_or_dash(info["r0_run"]))
+		_set_value("IND_ABM_R0", tr("IND_ABM_R0_RUN") % _num_or_dash(info["r0_run"]) + expected)
 		for key in ["IND_ABM_PEAKS", "IND_ABM_MEAN_CURVE", "IND_ABM_EXTINCT"]:
 			_set_value(key, pending)
 		return
 	var n: int = result["n"]
 	var r0 := _mean_ci(result["r0_emergent"])
-	_set_value("IND_ABM_R0", tr("IND_ABM_R0_VALUE") % [_num_or_dash(r0.x), _num_or_dash(r0.y), _num_or_dash(r0.z), n])
+	_set_value("IND_ABM_R0", tr("IND_ABM_R0_VALUE") % [_num_or_dash(r0.x), _num_or_dash(r0.y), _num_or_dash(r0.z), n]
+		+ expected)
 	var peaks := _mean_ci(result["peaks"])
 	var times := _mean_ci(result["peak_times"])
 	_set_value("IND_ABM_PEAKS", tr("IND_ABM_PEAK_VALUE") % [Fmt.smart(peaks.x), Fmt.num(times.x, 1),

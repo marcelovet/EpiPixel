@@ -29,6 +29,8 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
 9. **Mobilidade e agrupamento.** Volte ao passeio aleatório e reduza a velocidade
    v de 5 para 1 e depois para 0. Observe no mapa as "ondas" locais de infecção, o
    R₀ emergente e o pico em relação à EDO. O que o quadro "Por que diferem?" aponta?
+   Compare o R₀ emergente com o valor previsto ao lado dele, não com 3: por que a
+   própria EDO prevê menos que R₀ para os casos iniciais?
 10. **Extinção precoce.** Use I₀ = 1, β = 0,2, γ = 0,1 (R₀ = 2) e 100 réplicas.
     Compare a fração de extinções observada com (1/R₀)^I₀ = 50%. Repita com I₀ = 2.
 11. **Modo livre.** Mude para *Livre* e aumente o raio de contato r: c̄ cresce, o
@@ -63,7 +65,8 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
     homogênea e 100 réplicas, ligue *Superespalhadores* com k = 0,5. A extinção
     precoce teórica sobe de 50% para 77%, e as epidemias que escapam tendem a começar
     mais rápido que na EDO. Por que isso é compatível com uma média de casos
-    secundários que continua 2? Reduza k para 0,1.
+    secundários que continua 2? Repita com I₀ = 5: agora o pico tende a atrasar.
+    Reduza k para 0,1.
 20. **Período Erlang e extinção.** Sem superespalhadores, mude k_I de 1 para 5: a
     extinção precoce teórica cai abaixo de (1/R₀)^I₀, porque a duração da infecção
     varia menos e os casos secundários ficam menos dispersos.

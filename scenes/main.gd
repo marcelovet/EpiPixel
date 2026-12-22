@@ -483,6 +483,7 @@ func _update_abm_info() -> void:
 		"cbar": abm.contacts_mean, "beta_c": beta_c, "beta_implied": sim.implied_beta(),
 		"r0_run": AbmMetrics.emergent_r0(sim), "result": abm.ensemble_result, "progress": abm.ensemble_progress(),
 		"replicas": abm.config.replicas, "ode_peak": ode_peak, "extinction_theory": extinction,
+		"r0_expected": summary["index_cases_expected"] if abm.config.calibrated else NAN,
 	}
 	_indicators.show_abm(info)
 	var period := 0.0

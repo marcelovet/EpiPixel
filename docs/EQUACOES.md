@@ -129,8 +129,15 @@ endêmico (derivação: com S* = N/R₀, o fluxo de infecção é μ(N − S*)):
   dR/dt = γI − μR
   dV/dt = εν S − (ω_v + μ)V
 
-Uma fração ε dos vacinados fica totalmente protegida; os demais permanecem em S
-(e podem ser revacinados). Cobertura inicial p₀: V(0) = ε·p₀·(N − I₀).
+ε é a eficácia **por dose**: cada dose protege totalmente com probabilidade ε, e quem
+não responde permanece em S e pode ser revacinado. Cobertura inicial p₀:
+V(0) = ε·p₀·(N − I₀).
+
+**Consequência da revacinação** (ν > 0): sem epidemia nem perda de imunidade,
+S(t) = S₀·e^(−ενt), e a fração protegida tende a 100% para qualquer ε > 0. Se cada
+indivíduo tivesse uma só chance de responder, ela tenderia a ε. Com ε = 0,5 e
+νt = 2: 63% aqui, contra 43%. No modelo *leaky* ninguém é revacinado, então a
+comparação limpa entre os dois tipos de vacina é com ν = 0 e cobertura inicial p₀.
 
 ### SIRV — vacina *leaky* (`models/sirv_leaky.json`)
 
@@ -226,27 +233,58 @@ transmissão.
 ### 4.4 Equilíbrio endêmico
 
 Fórmulas analíticas da seção 2, declaradas no JSON (`analytic.endemic`) e
-exibidas quando todos os períodos são exponenciais (k = 1). Com k > 1, o
-equilíbrio é calculado numericamente: integração por 3000 dias seguida de
-Newton com Jacobiana por diferenças centrais; em modelos conservativos uma
-equação é substituída pela restrição Σ X = N (a Jacobiana completa é singular).
+exibidas quando todos os períodos são exponenciais (k = 1). Com k > 1 ou várias
+espécies, o equilíbrio é calculado numericamente (derivação própria):
+
+1. com a pressão de infecção p_h de cada espécie fixa, as EDOs são lineares em x, e o
+   regime estacionário x(p) sai de um sistema linear (uma equação por espécie é
+   trocada pela restrição Σ X_g = N_g, pois o sistema completo é singular);
+2. o equilíbrio endêmico é o maior ponto fixo de p = pressão(x(p)). Parte-se de cima
+   (todos infecciosos), com 10 iterações diretas e depois Newton em p (uma variável
+   por espécie). Partir de perto do equilíbrio sem doença não serve: o Newton volta
+   para ele;
+3. o ponto só é exibido se max |dx/dt| ≤ 10⁻¹⁰·N; senão a interface diz que o cálculo
+   não convergiu.
+
+O resultado não depende da trajetória nem de t_max. Verificação: nos modelos em que a
+infecção é proporcional a S, S* = N/R₀ vale também com Erlang
+(`test_review_findings.gd`).
 
 ### 4.5 Probabilidade de extinção precoce
 
-  P(extinção) ≈ q^I₀,   q = menor raiz de q = (1 + R₀(1 − q)/m)^(−m)   (R₀ > 1; 1 se R₀ ≤ 1)
+  P(extinção) ≈ q^I₀,   q = menor raiz de q = (1 + R_v(1 − q)/m)^(−m)   (R_v > 1; 1 se R_v ≤ 1)
 
 Implementação: `core/metrics/offspring.gd` (`Offspring.extinction`), usado em
-`Summary`. No início da epidemia (S ≈ N), a transmissão é aproximada por um
+`Summary`. A média de casos secundários é R_v (§3.2: R nos suscetíveis de t = 0, com
+os vacinados), não R₀: uma população parcialmente imune extingue mais cadeias
+(Keeling & Rohani, 2008, p. 206). Sem imunes, R_v = R₀·S₀/N ≈ R₀. Com vacinação
+contínua (ν > 0), R cai já durante a fase inicial e q^I₀ é um limite inferior.
+
+No início da epidemia, a transmissão é aproximada por um
 processo de ramificação (Whittle, 1955; Keeling & Rohani, 2008, cap. 6; Diekmann,
 Heesterbeek & Britton, 2013). Com período infeccioso Erlang com m estágios (m = k_I),
-os casos secundários de um infeccioso são binomiais negativos com média R₀ e
+os casos secundários de um infeccioso são binomiais negativos com média R_v e
 dispersão m (Poisson misturada sobre uma duração Gama), e a função geradora dá a
-equação acima. Com m = 1 (exponencial), q = 1/R₀: a fórmula clássica (1/R₀)^I₀.
+equação acima. Com m = 1 (exponencial), q = 1/R_v; sem imunes, a fórmula clássica (1/R₀)^I₀.
 Com m maior, os casos secundários são menos dispersos e a extinção é menor.
 Derivação própria a partir da função geradora (ver §8.2); vale sem mortes
 durante a infecção (μ = 0) e com um único compartimento infeccioso. Com μ > 0 ou
 vários compartimentos infecciosos (não há nenhum nos modelos atuais), usa-se a
 mesma expressão como aproximação.
+
+### 4.6 Casos secundários esperados dos casos iniciais
+
+Implementação: `core/metrics/index_cases.gd`. É a referência para o R₀ emergente do
+ABM (§6.4). Um caso inicial transmite durante todo o seu período infeccioso, e nesse
+tempo a epidemia esgota suscetíveis na população inteira. Pela própria EDO, no SIR:
+
+  E = ∫₀^T β·(S(t)/N)·e^(−γt) dt  <  R₀
+
+Em geral, y(t) é a distribuição de um caso inicial pelos estados infectados
+(y' = −V·y, com a V da §3) e E = ∫ Σ_j c_h(j)(t)·κ_j·y_j(t) dt, em que c_h(t) é a taxa
+de infecção por unidade de infectividade da espécie h (derivação própria). Com os
+padrões: 2,65 no SIR e 2,88 no SEIR, contra R₀ = 3. No SEIR a latência atrasa a
+epidemia em relação aos casos iniciais, e a diferença é menor.
 
 ---
 
@@ -364,7 +402,7 @@ Implementação: `core/abm/abm_metrics.gd`, `core/abm/ensemble.gd`.
 
 - **Incidência registrada**: novas infecções no último dia (janela móvel de 1 dia).
 - **R₀ emergente**: média de casos secundários causados pelos casos iniciais
-  (primeira geração).
+  (primeira geração). Compara-se com o valor esperado da §4.6, não com R₀.
 - **Rₜ de coorte** (*case reproduction number*): média de casos secundários dos
   infectados em cada dia (Fraser, 2007). Difere do Rₜ instantâneo da EDO
   (ρ(K(x(t))), seção 3.2): olha para a frente a partir da data de infecção e é
@@ -372,7 +410,7 @@ Implementação: `core/abm/abm_metrics.gd`, `core/abm/ensemble.gd`.
 - **Extinção precoce**: a infecção sumiu antes de o total de casos (iniciais +
   novos) atingir 5% de N. O limiar separa surtos menores de epidemias (que, para
   R₀ ≳ 1,3, atingem uma fração bem maior; ver o tamanho final na seção 4.1) e é
-  comparado com (1/R₀)^I₀ (seção 4.5).
+  comparado com q^I₀ (seção 4.5).
 - **Réplicas**: n rodadas com seeds derivadas da seed base; média pontual e faixa
   de 95% pelos percentis 2,5 e 97,5 com interpolação linear (tipo 7 de Hyndman &
   Fan, 1996). Os indicadores mostram a média e o IC 95% da média (±1,96·dp/√n).
@@ -383,28 +421,59 @@ Exigência da especificação (§15.4). Efeito esperado de cada um:
 
 1. **Agrupamento espacial** (passeio aleatório com velocidade baixa): um infeccioso
    encontra sempre os mesmos vizinhos e esgota os suscetíveis próximos. O ABM fica
-   **mais lento e menor** que a EDO; o R₀ emergente cai. Com v = 1 tile/dia, o pico
-   médio cai cerca de 40% e o R₀ emergente fica perto de 1,9 (EDO: 3).
+   **mais lento e menor** que a EDO. Com v = 1 tile/dia, a média dos picos cai 38% e o
+   pico da curva média, 47%. O R₀ emergente quase não muda (2,44, contra 2,51 em
+   mistura homogênea e 2,65 esperados pela EDO, §4.6): o espaço atua sobretudo nas
+   gerações seguintes.
 2. **Estocasticidade e N finito**: cada rodada difere. O momento da epidemia varia
-   entre réplicas (desvio-padrão de 8 a 16 dias no SEIR padrão), e a **curva média
-   é mais baixa e larga** que cada epidemia: no SEIR, a média dos picos fica a +4%
-   da EDO, mas o pico da curva média fica 13% abaixo. Por isso a interface mostra
-   os dois.
+   entre réplicas (desvio-padrão de 8,6 dias no SEIR padrão), e a **curva média
+   é mais baixa e larga** que cada epidemia: no SEIR, a média dos picos fica a +5%
+   da EDO, mas o pico da curva média fica 9% abaixo. Por isso a interface mostra
+   os dois, ao lado do que um modelo estocástico sem espaço daria (§6.6).
 3. **Extinção precoce**: rodadas que terminam no início puxam a média para baixo;
    a EDO nunca se extingue.
 4. **Bordas do mapa**: agentes perto das bordas têm menos vizinhos (heterogeneidade
    de contatos); a calibração usa a média c̄, então o efeito médio é corrigido, mas
    não a heterogeneidade.
 5. **Discretização no tempo**: infecções acontecem em passos de Δt e são datadas no
-   meio do passo (erro O(Δt) no tempo); os relógios são contínuos.
+   meio do passo (erro O(Δt) no tempo); os relógios são contínuos. Com Δt = 0,1, a
+   média dos picos fica 1,4% abaixo da referência da §6.6 (SEIR com k_I = 3 e
+   μ = 0,002, 1000 réplicas: 256,3 ± 0,6 contra 259,9 ± 0,3). Parte vem do erro
+   amostral de c̄ (0,4% nesse caso); o resto é compatível com o passo discreto, mas a
+   causa não foi isolada.
 6. **Contagens inteiras**: proporções como V(0) = ε·p₀·(N − I₀) são arredondadas.
 7. **Núcleo triangular**: muda quem transmite para quem, mas a calibração
    compensa a média.
+
+Configuração dos números dos itens 1 e 2: parâmetros padrão, r = 2, núcleo degrau,
+turn_sd = 2, calibrado, 100 réplicas no SIR e 200 no SEIR (mistura homogênea), medidos
+com `docs/revisao/harness_espacial.gd`.
 
 Validação (testes 6 e 7, `tests/test_abm_validation.gd`): com mistura homogênea
 e modo calibrado, o pico da curva média de 100 réplicas do SIR padrão fica a
 −4,9% (altura) e +5% (tempo) da EDO; a extinção precoce observada com R₀ = 2 é
 0,500 (I₀ = 1) e 0,240 (I₀ = 2), contra 0,5 e 0,25 teóricos.
+
+### 6.6 Referência estocástica sem espaço
+
+Implementação: `core/abm/mean_field_reference.gd`. Um ABM correto em mistura homogênea
+não reproduz a EDO, e sim a versão estocástica dela: com os padrões (I₀ = 5), o pico da
+curva média fica ~7% abaixo da EDO e a média dos picos, ~3% acima. Para separar essa
+parte do efeito do espaço, 200 rodadas de uma cadeia binomial com os mesmos fluxos da
+EDO acompanham as réplicas:
+
+- em cada subpasso h, Bin(X_s, Σ taxas·h) indivíduos deixam o estado s, repartidos em
+  proporção às taxas; cada subestágio Erlang é um estado;
+- P = taxa·h, e não 1 − e^(−taxa·h), dá permanência média exata de 1/taxa;
+- h ≤ 0,1 dia e taxa·h ≤ 0,1. A binomial é exata para n·p ≤ 20 e usa a aproximação
+  normal acima disso.
+
+Não vale no modo livre (β diferente) nem com superespalhadores (indivíduos desiguais), e
+nesses casos não é exibida. Validação (`test_mean_field_reference.gd`): contra o
+Gillespie independente da revisão, 281,9 × 280,9 (curva média) e 311,8 × 311,3 (picos).
+O ABM fica dentro de 1,5% + 2 erros-padrão da referência no SIR, no SEIR com Erlang e
+com duas espécies, e o mesmo teste acusa um erro de calibração de 5%, que o teste 6
+(±10% em torno da EDO) deixaria passar.
 
 ## 7. Várias espécies (multi-hospedeiro, WAIFW)
 
@@ -451,7 +520,7 @@ R₀ = (K₁₁ + K₂₂)/2 + √[((K₁₁ − K₂₂)/2)² + K₁₂K₂₁]
 
 Fórmulas válidas só com uma espécie (R₀ analítico, tamanho final, limiar de
 imunidade de rebanho 1 − 1/R₀, cobertura crítica, extinção precoce) aparecem como
-"só com uma espécie". O equilíbrio numérico troca uma equação por espécie pela
+"só com uma espécie". O equilíbrio numérico (§4.4) troca uma equação por espécie pela
 restrição Σ X_g = N_g.
 
 ### 7.3 ABM com várias espécies
@@ -528,10 +597,12 @@ sem heterogeneidade, 0,5).
 
 Continuação da lista da §6.5:
 
-8. **Superespalhadores**: mais extinções precoces; as epidemias que escapam tendem a
-   crescer mais rápido no início que na EDO ("mais raras, porém mais explosivas";
-   Lloyd-Smith et al., 2005), porque a média R₀ inclui as cadeias extintas. A média
-   de todas as réplicas, extintas incluídas, fica abaixo da EDO.
+8. **Superespalhadores**: mais extinções precoces. O ritmo das epidemias que escapam
+   depende de I₀. Com I₀ = 1 elas tendem a começar mais rápido que a EDO ("mais raras,
+   porém mais explosivas"; Lloyd-Smith et al., 2005), porque a média R₀ inclui as
+   cadeias extintas. Com I₀ = 5 e k = 0,5, sobrevivem menos cadeias e o pico típico
+   atrasa (35 dias, contra 30 na EDO), com a mesma altura. A média de todas as
+   réplicas, extintas incluídas, fica abaixo da EDO.
 9. **Voos de Lévy**: reduzem o efeito 1 (agrupamento espacial); o ABM fica mais
    perto da EDO que com passeio aleatório de mesma velocidade.
 10. **Espécies com mobilidade diferente**: o agrupamento espacial pode afetar uma

@@ -172,3 +172,17 @@ func test_waifw_edit_recomputes() -> void:
 		await scene.get_tree().process_frame
 		assert_near(scene.summary["r0_species"][0], 0.45 / 0.15, 1e-9, "γ dos cães editado")
 	)
+
+
+## Revisão A4/A7: o quadro e os indicadores mostram a referência sem espaço.
+func test_reference_without_space_is_shown() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		scene.abm.finish_ensemble_now()
+		scene._refresh_abm_views()
+		assert_true(scene.abm.ensemble_result.has("reference"), "referência calculada com as réplicas")
+		assert_true(scene._abm_report.text.contains("Mesmo sem espaço"), "quadro: " + scene._abm_report.text)
+		assert_true(scene.indicator_text("IND_ABM_R0").contains("a EDO prevê 2,6"), scene.indicator_text("IND_ABM_R0"))
+		scene._abm_panel.config.profile(0).dispersion_k = 0.5
+		scene.recompute()
+		scene.abm.finish_ensemble_now()
+		assert_true(not scene.abm.ensemble_result.has("reference"), "não vale com superespalhadores"))
