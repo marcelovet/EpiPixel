@@ -1,7 +1,8 @@
-# Fase 3b — Lugares, rotinas e animais (proposta de design)
+# Fase 3b — Lugares, rotinas e animais (design)
 
-**Situação: proposta revisada, ainda não aprovada.** Nada foi implementado. As seções 3, 4 e 6
-incorporam a consulta ao revisor independente (`docs/revisao/06-treplica.md`, §4 e §5).
+**Situação: aprovado pelo usuário em 2026-12-22.** Implementação em duas entregas (seção 7);
+decisões de detalhe da primeira em `docs/superpowers/plans/2026-12-22-fase-3b-1-lugares.md`. As
+seções 3, 4 e 6 incorporam a consulta ao revisor independente (`docs/revisao/06-treplica.md`, §4 e §5).
 
 ## Intenção
 
@@ -20,8 +21,8 @@ autoisolamento, aglomerações, viajantes e trânsito de animais. A arte definit
 
 ## 1. Lugares
 
-`data/mapas/*.json`: uma lista de zonas retangulares em tiles, cada uma com tipo (`casa`,
-`trabalho`, `escola`, `mercado`, `pasto`, `baia`, `refugio`), capacidade e espécies que a
+`data/mapas/*.json`: uma lista de zonas retangulares em tiles, cada uma com tipo (`home`,
+`work`, `school`, `market`, `pasture`, `pen`, `refuge`), capacidade e espécies que a
 usam. A população aponta para um mapa. **Sem mapa, tudo continua como hoje**, com
 resultados idênticos bit a bit.
 
