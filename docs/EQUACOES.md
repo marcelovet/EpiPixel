@@ -246,7 +246,12 @@ espécies, o equilíbrio é calculado numericamente (derivação própria):
 3. o ponto só é exibido se max |dx/dt| ≤ 10⁻¹⁰·N; senão a interface diz que o cálculo
    não convergiu.
 
-O resultado não depende da trajetória nem de t_max. Verificação: nos modelos em que a
+O resultado não depende da trajetória nem de t_max. **Hipótese sobre o modelo:** a
+prevalência estacionária cresce com a pressão, e a razão prevalência/pressão decresce
+(menos suscetíveis). Então o ponto fixo com infecção é único. Isso vale para todos os
+modelos atuais, segundo a revisão independente (`docs/revisao/04-replica.md`, pedido 1).
+Um modelo com bifurcação para trás teria vários equilíbrios positivos, e o exibido seria
+só o maior. Verificação: nos modelos em que a
 infecção é proporcional a S, S* = N/R₀ vale também com Erlang
 (`test_review_findings.gd`).
 
@@ -312,18 +317,30 @@ bordas refletoras. Passo fixo Δt (o mesmo da EDO), desacoplado do quadro.
 
 ### 6.1 Transmissão local
 
-Implementação: `core/abm/abm_sim.gd` (`_compute_pressure`, `step`). Para cada
-agente i num compartimento com saídas por contato (taxas b_t):
+Implementação: `core/abm/abm_sim.gd` (`_compute_pressure`, `_infect_half_step`,
+`step`). Para cada agente i num compartimento com saídas por contato (taxas b_t):
 
   pᵢ = Σⱼ κⱼ · w(dᵢⱼ)   (soma sobre os vizinhos j a distância dᵢⱼ ≤ r)
   λᵢ = (Σ_t b_t) · pᵢ
-  P(infecção no passo) = 1 − exp(−λᵢ·Δt)
+  P(infecção em meio passo) = 1 − exp(−λᵢ·Δt/2)
 
 κⱼ é a infectividade do compartimento de j (a mesma da EDO). A conversão risco →
-probabilidade supõe risco constante durante o passo (processo de Poisson). A
-atualização é síncrona: pᵢ usa o estado do início do passo. A infecção é datada
-no meio do passo, e o destino entre várias saídas por contato é sorteado com
-probabilidade b_t/Σb.
+probabilidade supõe risco constante durante o meio passo (processo de Poisson). O
+destino entre várias saídas por contato é sorteado com probabilidade b_t/Σb.
+
+**Ordem do passo** (de t a t + Δt): meia infecção com a pressão medida em t; movimento;
+relógios vencidos; nova medida de pressão em t + Δt; meia infecção com ela. Assim, cada
+medida vale para o intervalo de duração Δt centrado nela, e as infecções são datadas no
+instante da medida. Quem se infectou nesse intervalo e já é infeccioso entra na medida
+seguinte com peso 1,5: o passo inteiro mais o meio passo em que ainda não contava. No
+SIR, um infectado de duração T soma em média T de infecciosidade, e a k-ésima
+contribuição tem idade k·Δt, o que reproduz a integral ∫β·e^(−(r+γ)a) da equação de
+Euler–Lotka com erro O(Δt²) (derivação própria).
+
+Com uma só infecção por passo, a pressão do início valia para infecções datadas no meio:
+cada geração atrasava Δt/2, como uma latência artificial, e o erro era O(Δt). Sem acaso,
+o pico do SIR ficava a −0,5% da EDO com as taxas padrão, −1,5% com o triplo e −2,5% com
+o quíntuplo; agora fica a −0,01%, −0,1% e −0,3%.
 
 **Núcleo de distância** (`AbmConfig.weight`): degrau, w(d) = 1 se d ≤ r; ou
 triangular, w(d) = 1 − d/r para d ≤ r. É uma escolha de modelagem, não uma
@@ -421,26 +438,24 @@ Exigência da especificação (§15.4). Efeito esperado de cada um:
 
 1. **Agrupamento espacial** (passeio aleatório com velocidade baixa): um infeccioso
    encontra sempre os mesmos vizinhos e esgota os suscetíveis próximos. O ABM fica
-   **mais lento e menor** que a EDO. Com v = 1 tile/dia, a média dos picos cai 38% e o
-   pico da curva média, 47%. O R₀ emergente quase não muda (2,44, contra 2,51 em
-   mistura homogênea e 2,65 esperados pela EDO, §4.6): o espaço atua sobretudo nas
-   gerações seguintes.
+   **mais lento e menor** que a EDO. Com v = 1 tile/dia, a média dos picos cai 35% e o
+   pico da curva média, 46%. O R₀ emergente quase não muda (2,41, contra 2,44 em
+   mistura homogênea e 2,65 esperados pela EDO, §4.6; EP ≈ 0,12): o espaço atua
+   sobretudo nas gerações seguintes.
 2. **Estocasticidade e N finito**: cada rodada difere. O momento da epidemia varia
-   entre réplicas (desvio-padrão de 8,6 dias no SEIR padrão), e a **curva média
+   entre réplicas (desvio-padrão de 7,9 dias no SEIR padrão), e a **curva média
    é mais baixa e larga** que cada epidemia: no SEIR, a média dos picos fica a +5%
-   da EDO, mas o pico da curva média fica 9% abaixo. Por isso a interface mostra
+   da EDO, mas o pico da curva média fica 8% abaixo. Por isso a interface mostra
    os dois, ao lado do que um modelo estocástico sem espaço daria (§6.6).
 3. **Extinção precoce**: rodadas que terminam no início puxam a média para baixo;
    a EDO nunca se extingue.
 4. **Bordas do mapa**: agentes perto das bordas têm menos vizinhos (heterogeneidade
    de contatos); a calibração usa a média c̄, então o efeito médio é corrigido, mas
    não a heterogeneidade.
-5. **Discretização no tempo**: infecções acontecem em passos de Δt e são datadas no
-   meio do passo (erro O(Δt) no tempo); os relógios são contínuos. Com Δt = 0,1, a
-   média dos picos fica 1,4% abaixo da referência da §6.6 (SEIR com k_I = 3 e
-   μ = 0,002, 1000 réplicas: 256,3 ± 0,6 contra 259,9 ± 0,3). Parte vem do erro
-   amostral de c̄ (0,4% nesse caso); o resto é compatível com o passo discreto, mas a
-   causa não foi isolada.
+5. **Discretização no tempo**: a infecção ocorre em meios passos centrados nas medidas de
+   pressão (§6.1), com erro O(Δt²); os relógios são contínuos. Contra a referência exata
+   da §6.6, com taxas de 3 a 5 vezes o padrão, a média dos picos do ABM fica entre 0,0% e
+   +0,4% (EP 0,3%).
 6. **Contagens inteiras**: proporções como V(0) = ε·p₀·(N − I₀) são arredondadas.
 7. **Núcleo triangular**: muda quem transmite para quem, mas a calibração
    compensa a média.
@@ -449,31 +464,49 @@ Configuração dos números dos itens 1 e 2: parâmetros padrão, r = 2, núcleo
 turn_sd = 2, calibrado, 100 réplicas no SIR e 200 no SEIR (mistura homogênea), medidos
 com `docs/revisao/harness_espacial.gd`.
 
-Validação (testes 6 e 7, `tests/test_abm_validation.gd`): com mistura homogênea
-e modo calibrado, o pico da curva média de 100 réplicas do SIR padrão fica a
-−4,9% (altura) e +5% (tempo) da EDO; a extinção precoce observada com R₀ = 2 é
-0,500 (I₀ = 1) e 0,240 (I₀ = 2), contra 0,5 e 0,25 teóricos.
+**Ruído da calibração.** c̄ é medido por amostragem (30 passos × 250 agentes): sem viés,
+mas com desvio-padrão de 0,4% em mistura homogênea e 0,8% em passeio aleatório, que passa
+para β e, em proporção parecida, para o pico.
+
+Validação (testes 6 e 7, `tests/test_abm_validation.gd`): com mistura homogênea e modo
+calibrado, o pico da curva média de 400 réplicas do SIR padrão fica a menos de 10% da
+EDO; a extinção precoce observada com R₀ = 2 é 0,507 (I₀ = 1) e 0,257 (I₀ = 2), contra
+0,5 e 0,25 teóricos.
 
 ### 6.6 Referência estocástica sem espaço
 
 Implementação: `core/abm/mean_field_reference.gd`. Um ABM correto em mistura homogênea
 não reproduz a EDO, e sim a versão estocástica dela: com os padrões (I₀ = 5), o pico da
 curva média fica ~7% abaixo da EDO e a média dos picos, ~3% acima. Para separar essa
-parte do efeito do espaço, 200 rodadas de uma cadeia binomial com os mesmos fluxos da
-EDO acompanham as réplicas:
+parte do efeito do espaço, 200 rodadas desse modelo acompanham as réplicas, simuladas
+evento a evento pelo método direto (Gillespie, 1977), com os mesmos fluxos da EDO:
 
-- em cada subpasso h, Bin(X_s, Σ taxas·h) indivíduos deixam o estado s, repartidos em
-  proporção às taxas; cada subestágio Erlang é um estado;
-- P = taxa·h, e não 1 − e^(−taxa·h), dá permanência média exata de 1/taxa;
-- h ≤ 0,1 dia e taxa·h ≤ 0,1. A binomial é exata para n·p ≤ 20 e usa a aproximação
-  normal acima disso.
+- cada fluxo é um evento com taxa a_e = r·X_origem (ou r·X_origem·Σκ·X_h/N_h, nos
+  contatos), e cada subestágio Erlang é um estado;
+- o próximo evento ocorre após um tempo exponencial de taxa Σa_e, e é o evento e com
+  probabilidade a_e/Σa_e;
+- o pico é lido na mesma grade Δt do ABM. A rodada termina quando não há infectados.
+
+É exato, sem passo de tempo. A versão anterior, uma cadeia binomial com P = taxa·h,
+superestimava o pico em 0,4 a 0,6% nas taxas padrão e em até 1,7% com taxas altas.
 
 Não vale no modo livre (β diferente) nem com superespalhadores (indivíduos desiguais), e
-nesses casos não é exibida. Validação (`test_mean_field_reference.gd`): contra o
-Gillespie independente da revisão, 281,9 × 280,9 (curva média) e 311,8 × 311,3 (picos).
-O ABM fica dentro de 1,5% + 2 erros-padrão da referência no SIR, no SEIR com Erlang e
-com duas espécies, e o mesmo teste acusa um erro de calibração de 5%, que o teste 6
-(±10% em torno da EDO) deixaria passar.
+nesses casos não é exibida. Lê as mesmas taxas da EDO e do ABM: não detecta um erro nas
+próprias taxas.
+
+**ABM contra a referência** (SIR padrão, c̄ exato, 1800 réplicas × 6000 rodadas):
+
+| | ABM | Referência |
+|---|---|---|
+| Média dos picos | 309,6 ± 0,8 | 309,9 ± 0,4 |
+| Tempo médio do pico (dias) | 31,17 ± 0,12 | 31,22 ± 0,06 |
+| Pico da curva média, lotes de 100 | 279,2 ± 1,3 | 280,4 ± 0,5 |
+
+O pico da curva média de 100 rodadas tem desvio-padrão de ~4,5. Como o valor esperado já
+está 7% abaixo da EDO, até o modelo exato sai da janela de ±10% em 3,5% das seeds; por isso
+o teste 6 usa 400 réplicas. `test_mean_field_reference.gd` compara o ABM com a referência
+no SIR, no SEIR com Erlang, com duas espécies e com taxas de 3 a 5 vezes o padrão, com
+tolerância de 0,5% (ruído de c̄) + 2 erros-padrão, e acusa um erro de calibração de 5%.
 
 ## 7. Várias espécies (multi-hospedeiro, WAIFW)
 
@@ -539,8 +572,8 @@ Implementação: `core/abm/abm_rules.gd`, `abm_sim.gd`, `abm_calibration.gd`.
 - Mortes reciclam o agente na mesma espécie: N_g fica exato.
 
 Validação (`test_abm_validation_species.gd`): duas espécies em mistura homogênea,
-100 réplicas — pico da curva média de I a −3,2% (espécie 1) e −2,3% (espécie 2) da
-EDO, tempo do pico a +0,5% e +6%.
+100 réplicas — pico da curva média de I a −2,7% (espécie 1) e −3,2% (espécie 2) da
+EDO, tempo do pico a +2% e +3%.
 
 ---
 
@@ -590,7 +623,7 @@ partir de q = 0 (G(q) − q é convexa). Casos-limite:
 
 Validação (`test_abm_validation_species.gd`, `test_offspring.gd`): com k = 0,5,
 R₀ = 2 e m = 1, a variância observada dos casos secundários de 2000 casos-índice foi
-25,2 (teoria 22,0) e a extinção precoce em 300 réplicas foi 0,757 (teoria 0,768;
+25,2 (teoria 22,0) e a extinção precoce em 300 réplicas foi 0,770 (teoria 0,768;
 sem heterogeneidade, 0,5).
 
 ### 8.3 ABM × EDO: comportamentos novos sem correspondência na EDO
@@ -601,7 +634,7 @@ Continuação da lista da §6.5:
    depende de I₀. Com I₀ = 1 elas tendem a começar mais rápido que a EDO ("mais raras,
    porém mais explosivas"; Lloyd-Smith et al., 2005), porque a média R₀ inclui as
    cadeias extintas. Com I₀ = 5 e k = 0,5, sobrevivem menos cadeias e o pico típico
-   atrasa (35 dias, contra 30 na EDO), com a mesma altura. A média de todas as
+   atrasa (34 dias, contra 30 na EDO), com a mesma altura. A média de todas as
    réplicas, extintas incluídas, fica abaixo da EDO.
 9. **Voos de Lévy**: reduzem o efeito 1 (agrupamento espacial); o ABM fica mais
    perto da EDO que com passeio aleatório de mesma velocidade.
@@ -618,6 +651,7 @@ Continuação da lista da §6.5:
 - Diekmann, O., Heesterbeek, H., & Britton, T. (2013). *Mathematical Tools for Understanding Infectious Disease Dynamics*. Princeton University Press.
 - Diekmann, O., Heesterbeek, J. A. P., & Roberts, M. G. (2010). The construction of next-generation matrices for compartmental epidemic models. *Journal of the Royal Society Interface*, 7(47), 873–885.
 - Fraser, C. (2007). Estimating individual and household reproduction numbers in an emerging epidemic. *PLoS ONE*, 2(8), e758.
+- Gillespie, D. T. (1977). Exact stochastic simulation of coupled chemical reactions. *The Journal of Physical Chemistry*, 81(25), 2340–2361. https://doi.org/10.1021/j100540a008
 - Halloran, M. E., Longini, I. M., & Struchiner, C. J. (2010). *Design and Analysis of Vaccine Studies*. Springer.
 - Haydon, D. T., Cleaveland, S., Taylor, L. H., & Laurenson, M. K. (2002). Identifying reservoirs of infection: a conceptual and practical challenge. *Emerging Infectious Diseases*, 8(12), 1468–1473. https://doi.org/10.3201/eid0812.010317
 - Hethcote, H. W. (2000). The mathematics of infectious diseases. *SIAM Review*, 42(4), 599–653.

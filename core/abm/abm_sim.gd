@@ -1,16 +1,24 @@
 class_name AbmSim
 extends RefCounted
 ## Simulação baseada em agentes de um modelo compartimental (ver docs/EQUACOES.md,
-## seções 6 e 8). Estrutura de arrays, passo fixo Δt:
-##   1. movimento, pelo `MovementBehavior` do perfil de cada espécie;
-##   2. pressão local por espécie-fonte h: p_{i,h} = Σ_{j∈h} κⱼ·νⱼ·w(dᵢⱼ) (hash espacial);
-##   3. relógios vencidos (tempo sorteado na entrada do compartimento);
-##   4. infecção com P = 1 − exp(−Σ_h Σ_t b_{t,gh}·p_{i,h}·Δt) e atribuição do infectante.
-## O passo 2 usa o estado do início do passo (atualização síncrona).
+## seções 6 e 8). Estrutura de arrays, passo fixo Δt, de t a t + Δt:
+##   1. meia infecção com a pressão medida em t;
+##   2. movimento, pelo `MovementBehavior` do perfil de cada espécie;
+##   3. relógios vencidos até t + Δt (tempo sorteado na entrada do compartimento);
+##   4. pressão local em t + Δt, por espécie-fonte h: p_{i,h} = Σ_{j∈h} κⱼ·νⱼ·w(dᵢⱼ)
+##      (hash espacial);
+##   5. meia infecção com essa pressão.
+## Meia infecção: P = 1 − exp(−Σ_h Σ_t b_{t,gh}·p_{i,h}·Δt/2) e atribuição do infectante.
+## Cada pressão vale para o intervalo centrado no instante em que foi medida, e quem se
+## infectou nesse intervalo entra na medida seguinte com peso FRESH_WEIGHT. Com uma só
+## infecção por passo, cada geração atrasaria Δt/2 e o pico cairia com as taxas (§6.1).
 ## `comp[i]` guarda o slot (espécie g, compartimento c → g·C + c).
 
 ## Janela da incidência registrada (novas infecções por dia, média móvel).
 const INCIDENCE_WINDOW := 1.0
+## Peso de um recém-infectado já infeccioso na sua primeira medida de pressão: o passo
+## inteiro mais o meio passo desde a infecção, em que ainda não contava.
+const FRESH_WEIGHT := 1.5
 
 var rules: AbmRules
 var config: AbmConfig
@@ -72,8 +80,11 @@ var _receives := PackedByteArray()
 var _species_count: int = 1
 var _hash: SpatialHash
 var _pressure := PackedFloat64Array()
-var _comp_start := PackedInt32Array()
-var _id_start := PackedInt32Array()
+## Há infecciosos na última medida de pressão (−1 = ainda não medida).
+var _pressure_state: int = -1
+## Por agente, na última medida: κ·ν (com FRESH_WEIGHT); e 1 se infectado depois dela.
+var _strength := PackedFloat64Array()
+var _fresh := PackedByteArray()
 var _stride: int = 1
 var _window_start: int = 0
 var _next_clock: float = INF
@@ -99,6 +110,8 @@ func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: flo
 	for arr in [px, py, heading, flight_left, nu, species, comp, exit_time, exit_dest, agent_id]:
 		arr.resize(n)
 	_pressure.resize(n * _species_count)
+	_strength.resize(n)
+	_fresh.resize(n)
 	for g in _species_count:
 		members.append(PackedInt32Array())
 		movers.append(MovementBehavior.for_profile(config.profile(g)))
@@ -122,8 +135,8 @@ func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: flo
 		if rules.infected[comp[a]] == 1:
 			index_ids.append(a)
 	next_id = n
-	prev_x = px
-	prev_y = py
+	prev_x = px.duplicate()
+	prev_y = py.duplicate()
 	_record()
 
 
@@ -195,34 +208,24 @@ func step() -> void:
 	if done():
 		return
 	var t_next := t + dt
-	prev_x = px
-	prev_y = py
+	if _pressure_state < 0:
+		_measure_pressure()
+	_infect_half_step(t)
+	# Cópia explícita: atribuir um Packed*Array só cria outra referência ao mesmo array.
+	prev_x = px.duplicate()
+	prev_y = py.duplicate()
 	if not idle_skip or rules.has_infection(counts):
 		move_agents()
-	var infectious := false
-	for s in rules.slots:
-		infectious = infectious or (rules.infectivity[s] > 0.0 and counts[s] > 0)
-	if infectious:
-		_compute_pressure()
-	if infectious or _next_clock < t_next:
-		var t_mid := t + 0.5 * dt
+	if _next_clock < t_next:
 		var next_clock := INF
-		var g_count := _species_count
 		for i in n:
-			if exit_time[i] < t_next:
-				while exit_time[i] < t_next:
-					_move_to(i, exit_dest[i], exit_time[i])
-			elif infectious and _receives[comp[i]] == 1:
-				var hazard := 0.0
-				var base := comp[i] * g_count
-				var pi := i * g_count
-				for h in g_count:
-					hazard += _contact_total[base + h] * _pressure[pi + h]
-				if hazard > 0.0 and rng.randf() < 1.0 - exp(-hazard * dt):
-					_infect(i, t_mid, hazard)
+			while exit_time[i] < t_next:
+				_move_to(i, exit_dest[i], exit_time[i])
 			if exit_time[i] < next_clock:
 				next_clock = exit_time[i]
 		_next_clock = next_clock
+	_measure_pressure()
+	_infect_half_step(t_next)
 	steps_done += 1
 	t = steps_done * dt
 	if steps_done % _stride == 0 or steps_done == total_steps or done():
@@ -249,9 +252,35 @@ func contact_sums(i: int) -> PackedFloat64Array:
 	return out
 
 
+func _measure_pressure() -> void:
+	_pressure_state = 0
+	for s in rules.slots:
+		if rules.infectivity[s] > 0.0 and counts[s] > 0:
+			_pressure_state = 1
+	if _pressure_state == 1:
+		_compute_pressure()
+
+
+## Infecções de meio passo com a última pressão medida, datadas em `time` (o instante da
+## medida).
+func _infect_half_step(time: float) -> void:
+	if _pressure_state != 1:
+		return
+	var g_count := _species_count
+	var half := 0.5 * dt
+	for i in n:
+		if _receives[comp[i]] == 0:
+			continue
+		var hazard := 0.0
+		var base := comp[i] * g_count
+		var pi := i * g_count
+		for h in g_count:
+			hazard += _contact_total[base + h] * _pressure[pi + h]
+		if hazard > 0.0 and rng.randf() < 1.0 - exp(-hazard * half):
+			_infect(i, time, hazard)
+
+
 func _compute_pressure() -> void:
-	_comp_start = comp
-	_id_start = agent_id
 	_hash.build(px, py)
 	_pressure.fill(0.0)
 	var g_count := _species_count
@@ -268,6 +297,10 @@ func _compute_pressure() -> void:
 	var ys := py
 	for j in n:
 		var kj := kappa[comp[j]] * nu[j]
+		if _fresh[j] == 1:
+			kj *= FRESH_WEIGHT
+			_fresh[j] = 0
+		_strength[j] = kj
 		if kj <= 0.0:
 			continue
 		var hj := species[j]
@@ -313,25 +346,27 @@ func _infect(i: int, time: float, hazard: float) -> void:
 	var source := _pick_infector(i, h)
 	ev_t.append(time)
 	ev_infectee.append(agent_id[i])
-	ev_infector.append(_id_start[source] if source >= 0 else -1)
+	ev_infector.append(agent_id[source] if source >= 0 else -1)
 	ev_x.append(px[i])
 	ev_y.append(py[i])
 	ev_species.append(species[i])
 	ev_source_species.append(h)
 	_move_to(i, rules.contact_dest[s][pick / g_count], time)
+	_fresh[i] = 1 if rules.infectivity[comp[i]] > 0.0 else 0
 
 
-## Sorteia o infectante entre os vizinhos infecciosos da espécie h (no início do
-## passo), com probabilidade proporcional à contribuição κⱼ·νⱼ·w(dᵢⱼ).
+## Sorteia o infectante entre os vizinhos infecciosos da espécie h na última medida de
+## pressão, com probabilidade proporcional à contribuição de cada um. Ninguém se move,
+## sai do compartimento por relógio ou morre entre a medida e o sorteio.
 func _pick_infector(i: int, h: int) -> int:
 	var near := _hash.query(px[i], py[i], config.radius, px, py)
 	var weights := PackedFloat64Array()
 	var total := 0.0
 	for j in near:
 		var w := 0.0
-		if j != i and species[j] == h and agent_id[j] == _id_start[j]:
+		if j != i and species[j] == h and _strength[j] > 0.0:
 			var d := Vector2(px[j] - px[i], py[j] - py[i]).length()
-			w = rules.infectivity[_comp_start[j]] * nu[j] * config.weight(d)
+			w = _strength[j] * config.weight(d)
 		weights.append(w)
 		total += w
 	if total <= 0.0:

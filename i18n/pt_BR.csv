@@ -8,7 +8,7 @@ MODEL_SIRS_NAME,SIRS
 MODEL_SIRS_DESC,"SIR com perda de imunidade a taxa ω (R → S). A reposição de suscetíveis permite equilíbrio endêmico, alcançado por oscilações amortecidas."
 MODEL_SEIR_NAME,SEIR
 MODEL_SEIR_DESC,"SIR com período latente: infectados passam por E (infectado, ainda não infeccioso) antes de I. Sem dinâmica vital, a latência atrasa a epidemia mas não altera R₀ nem o tamanho final."
-MODEL_SIRV_AON_NAME,SIRV — vacina tudo-ou-nada
+MODEL_SIRV_AON_NAME,SIRV — vacina tudo-ou-nada (por dose)
 MODEL_SIRV_AON_DESC,"SIR com vacinação de suscetíveis. Vacina tudo-ou-nada: cada dose protege totalmente (V) com probabilidade ε; quem não responde continua plenamente suscetível e pode ser revacinado. Para comparar com a vacina leaky, use ν = 0 e a cobertura inicial p₀."
 MODEL_SIRV_LEAKY_NAME,SIRV — vacina leaky
 MODEL_SIRV_LEAKY_DESC,"SIR com vacinação de suscetíveis. Vacina leaky (parcial): todo vacinado vai para V, mas continua suscetível com risco reduzido a (1 − ε) do risco de um não vacinado."

@@ -181,14 +181,14 @@ do Godot também falham a suíte. Testes da especificação:
 | 3 | Tamanho final do SIR | `test_metrics.gd::test_sir_final_size_matches_ode` |
 | 4 | Equilíbrios SIS e SIRS | `test_metrics.gd::test_endemic_sis_sirs` |
 | 5 | R₀ por NGM = analítico | `test_metrics.gd::test_r0_ngm_matches_analytic` |
-| 6 | ABM → EDO (pico da curva média de 100 réplicas < 10%) | `test_abm_validation.gd::test_6_abm_converges_to_ode` |
+| 6 | ABM → EDO (pico da curva média de 400 réplicas < 10%) | `test_abm_validation.gd::test_6_abm_converges_to_ode` |
 | 7 | Extinção precoce ≈ (1/R₀)^I₀ | `test_abm_validation.gd::test_7_early_extinction_probability` |
 | 8 | Mesma seed → séries idênticas; paralelo = sequencial | `test_abm_sim.gd::test_same_seed_same_series`, `test_abm_ensemble.gd::test_parallel_equals_sequential` |
 
 Regressões da revisão independente ([`revisao/00-parecer.md`](revisao/00-parecer.md)):
 `test_review_findings.gd` (extinção com imunes, equilíbrio, R₀ emergente) e
-`test_mean_field_reference.gd` (ABM contra a referência estocástica; detecta 5% de erro
-de calibração, que o teste 6 não detecta).
+`test_mean_field_reference.gd` (ABM contra a referência estocástica exata, inclusive com
+taxas altas; detecta 5% de erro de calibração, que o teste 6 não detecta).
 
 Critérios da Fase 3a:
 
@@ -202,12 +202,12 @@ Critérios da Fase 3a:
 | 2000 agentes, 2 espécies, Lévy e k: passo < 10 ms | `test_abm_performance.gd::test_step_time_2000_agents_two_species` |
 
 A validação estatística (`test_abm_validation*.gd`, `test_mean_field_reference.gd`)
-ocupa a maior parte dos ~8 minutos da suíte numa máquina de 24 núcleos; para pular: `tests/run.sh` com um filtro (ex.: `tests/run.sh ode`).
+ocupa a maior parte dos ~14 minutos da suíte numa máquina de 24 núcleos; para pular: `tests/run.sh` com um filtro (ex.: `tests/run.sh ode`).
 
 ## Desempenho
 
 **ABM** (`test_abm_performance.gd`): com 2000 agentes em passeio aleatório e ~1/3
-infecciosos, um passo leva ~5,5 ms (5,8 ms com duas espécies, voos de Lévy e
+infecciosos, um passo leva ~5,7 ms (6,1 ms com duas espécies, voos de Lévy e
 superespalhadores). Na velocidade 1× (5 dias/s, Δt = 0,1 → 50 passos/s) isso dá
 60 fps numa janela real, também com as réplicas em segundo plano (medido: 60 fps na
 média, com quadros isolados de até ~65 ms enquanto as réplicas rodam ou terminam).

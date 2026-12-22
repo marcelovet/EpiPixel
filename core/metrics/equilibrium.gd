@@ -6,6 +6,10 @@ extends RefCounted
 ## Parte-se de cima (todos infecciosos), com algumas iterações diretas e depois Newton
 ## em p (uma variável por espécie). O resultado não depende da trajetória nem de t_max,
 ## e só é devolvido se o resíduo das EDOs for desprezível.
+## Hipótese sobre o modelo: a prevalência estacionária cresce com p, e a razão
+## prevalência/p decresce. Então o ponto fixo com infecção é único. Vale para todos os
+## modelos atuais; um modelo com bifurcação para trás (ex.: reinfecção mais fácil que a
+## primeira infecção) teria vários equilíbrios, e este seria só o maior deles.
 
 enum Status {
 	FOUND,  ## "x" é um equilíbrio com infecção

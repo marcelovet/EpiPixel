@@ -40,10 +40,12 @@ func _check_against_ode(model_id: String, overrides: Dictionary, density: bool, 
 	assert_rel(abm_peak.x, ode_peak.x, tol, label + ": tempo do pico")
 
 
-## Teste 6: modo calibrado, mistura homogênea, média de 100 réplicas reproduz o
-## pico da EDO com erro relativo < 10%.
+## Teste 6: modo calibrado, mistura homogênea, a curva média reproduz o pico da EDO com
+## erro relativo < 10%. A especificação fala em 100 réplicas; usamos 400 porque o valor
+## esperado de um modelo exato já fica 7% abaixo da EDO e, com 100, até ele reprova em
+## 3,5% das seeds (EQUACOES.md §6.6).
 func test_6_abm_converges_to_ode() -> void:
-	_check_against_ode("sir", {}, false, 100, 200.0, 0.10, "SIR padrão", true)
+	_check_against_ode("sir", {}, false, 400, 80.0, 0.10, "SIR padrão", true)
 
 
 ## Review Focus 1: Erlang no período latente com mortes competindo.
@@ -53,7 +55,7 @@ func test_seir_erlang_with_vital_dynamics() -> void:
 
 ## Review Focus 5: transmissão dependente de densidade (b = β·N/c̄).
 func test_density_dependent_transmission() -> void:
-	_check_against_ode("sir", {"beta": 0.3 / 1000.0}, true, 40, 200.0, 0.10, "SIR densidade")
+	_check_against_ode("sir", {"beta": 0.3 / 1000.0}, true, 150, 80.0, 0.10, "SIR densidade")
 
 
 ## Teste 7: extinção precoce ≈ (1/R₀)^I₀ (SIR, período exponencial, I₀ pequeno).

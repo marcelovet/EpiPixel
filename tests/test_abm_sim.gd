@@ -73,13 +73,18 @@ func test_infection_events_are_local() -> void:
 	var ok := true
 	while not sim.done():
 		var before := sim.ev_t.size()
+		var start := sim.t
 		sim.step()
 		for e in range(before, sim.ev_t.size()):
 			var target := sim.agent_id.find(sim.ev_infectee[e])
 			var source := sim.agent_id.find(sim.ev_infector[e])
 			ok = ok and target >= 0 and source >= 0 and target != source
 			if source >= 0 and target >= 0:
-				var d := Vector2(sim.px[source] - sim.px[target], sim.py[source] - sim.py[target]).length()
+				# Meia infecção no início do passo (antes do movimento) e meia no fim.
+				var early := sim.ev_t[e] == start
+				var xs := sim.prev_x if early else sim.px
+				var ys := sim.prev_y if early else sim.py
+				var d := Vector2(xs[source] - xs[target], ys[source] - ys[target]).length()
 				ok = ok and d <= sim.config.radius + 1e-4
 			checked += 1
 	assert_true(checked > 20, "houve infecções (%d)" % checked)
@@ -126,3 +131,17 @@ func test_index_cases_and_stop_rule() -> void:
 	sim.run()
 	assert_true(sim.ev_t.size() >= 15 or not rules.has_infection(sim.counts), "parou no limiar ou na extinção")
 	assert_true(sim.t < 200.0, "parou antes do horizonte")
+
+
+## O mapa interpola entre `prev` e a posição atual: precisam ser arrays distintos.
+func test_previous_positions_are_kept_for_interpolation() -> void:
+	for movement: AbmConfig.Movement in [AbmConfig.Movement.RANDOM_WALK, AbmConfig.Movement.LEVY]:
+		var rules := rules_for("sir", {"N": 50})
+		var c := AbmConfig.new()
+		c.movement = movement
+		c.speed = 5.0
+		var sim := AbmSim.new(rules, c, 0.1, 10.0, 4, PackedFloat64Array([expected_contacts(50, c)]))
+		var before := sim.px.duplicate()
+		sim.step()
+		assert_eq(sim.prev_x, before, "prev_x = posição antes do passo (movimento %d)" % movement)
+		assert_true(sim.px != before, "os agentes andaram")

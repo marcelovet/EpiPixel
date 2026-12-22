@@ -70,6 +70,12 @@ func test_endemic_equilibrium_near_threshold_and_absent() -> void:
 func test_expected_secondary_cases_of_index_cases() -> void:
 	assert_near(_summary(_model("sir", {}), 200.0)["index_cases_expected"], 2.649, 0.002, "SIR padrão")
 	assert_near(_summary(_model("seir", {}), 200.0)["index_cases_expected"], 2.880, 0.002, "SEIR padrão")
+	# Valores do oráculo da réplica (docs/revisao/04-replica.md): Erlang, mortes, espécies.
+	assert_near(_summary(_model("sir", {"k_I": 3}), 200.0)["index_cases_expected"], 2.7861, 5e-4, "SIR k_I = 3")
+	assert_near(_summary(_model("seir", {"k_E": 3, "k_I": 3, "mu": 1.0 / 730.0}), 200.0)["index_cases_expected"], 2.9152,
+		5e-4, "SEIR k = 3/3 com mortes")
+	var dogs := Population.load_file("res://data/populacoes/caes_humanos.json")
+	assert_near(_summary(_model("sir", {"mu": 0.001}, dogs), 200.0)["index_cases_expected"], 2.3417, 5e-4, "duas espécies")
 	# Quase sem infectados, S ≈ N durante todo o período infeccioso: volta ao R₀.
 	var rare := _model("sir", {"N": 100000, "I0": 1, "beta": 0.12, "k_I": 4})
 	assert_near(_summary(rare, 300.0)["index_cases_expected"], 1.2, 0.002, "população grande, um caso")

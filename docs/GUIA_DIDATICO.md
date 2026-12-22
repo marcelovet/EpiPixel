@@ -70,3 +70,8 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
 20. **Período Erlang e extinção.** Sem superespalhadores, mude k_I de 1 para 5: a
     extinção precoce teórica cai abaixo de (1/R₀)^I₀, porque a duração da infecção
     varia menos e os casos secundários ficam menos dispersos.
+21. **Dois tipos de vacina.** Nos dois SIRV, ponha ν = 0, p₀ = 0,5 e ε = 0,9. O R efetivo
+    inicial é igual, mas o tamanho final não: qual vacina deixa mais casos, e por quê?
+    (Na *leaky*, cada vacinado continua exposto a cada contato.) Agora ponha ν = 0,01: na
+    tudo-ou-nada, quem não respondeu é vacinado de novo e a proteção passa de ε. Por que a
+    comparação entre as vacinas deixa de ser justa?
