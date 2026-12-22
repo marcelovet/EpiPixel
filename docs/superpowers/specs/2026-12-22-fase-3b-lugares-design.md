@@ -1,0 +1,126 @@
+# Fase 3b — Lugares, rotinas e animais (proposta de design)
+
+**Situação: proposta, ainda não aprovada.** Nada foi implementado.
+
+## Intenção
+
+Até aqui, os agentes andam num campo aberto. O estudante deve ver o que muda quando os
+contatos têm **estrutura**: gente que dorme na mesma casa e trabalha no mesmo lugar, um
+rebanho que anda junto num pasto, cães com território, animais confinados e fauna que só
+circula à noite. As perguntas didáticas são três:
+
+1. Com o mesmo número médio de contatos, por que a epidemia muda quando eles se repetem
+   com as mesmas pessoas?
+2. Quando duas espécies quase não se encontram, o que uma WAIFW significa?
+3. Onde e a que horas ocorre a transmissão?
+
+**Fora do escopo.** Ficam para a 3c: intervenções, adesão e fadiga, percepção de risco,
+autoisolamento, aglomerações, viajantes e trânsito de animais. A arte definitiva é da Fase 4.
+
+## 1. Lugares
+
+`data/mapas/*.json`: uma lista de zonas retangulares em tiles, cada uma com tipo (`casa`,
+`trabalho`, `escola`, `mercado`, `pasto`, `baia`, `refugio`), capacidade e espécies que a
+usam. A população aponta para um mapa. **Sem mapa, tudo continua como hoje**, com
+resultados idênticos bit a bit.
+
+Um mapa inválido (zona fora do mundo, sem capacidade, espécie sem lugar) dá erro legível,
+como os modelos e as populações.
+
+## 2. Comportamentos
+
+São novas subclasses de `MovementBehavior`, atribuídas por espécie, com liga/desliga e
+intensidade no painel:
+
+| Comportamento | Para quem | Como funciona | Parâmetros |
+|---|---|---|---|
+| Rotina | humanos | casa → trabalho ou escola → (mercado) → casa; dentro da zona, passeio aleatório | horários, ruído do horário, probabilidade de desvio |
+| Rebanho | bovinos, ovinos | *boids* (Reynolds, 1987): coesão, alinhamento e separação, dentro do pasto | três pesos, raio de percepção |
+| Território | cães | passeio atraído pelo centro do território, com saídas exploratórias | raio da área de vida, taxa e duração das saídas |
+| Noturno | fauna silvestre | no refúgio de dia, circula à noite | horários, alcance |
+| Confinado | baias, galpões | passeio aleatório restrito à baia | velocidade |
+
+**Hora do dia.** É a parte fracionária de t. Com Δt = 0,1 dia, o passo dura 2,4 h: basta
+para "em casa", "no trabalho" e "à noite", mas não para um trajeto. O ruído individual do
+horário faz a fração média do dia em cada lugar ficar certa, mesmo com passo grosso.
+Deslocamentos entre zonas são rápidos (cabem em um passo). O Δt não muda.
+
+## 3. Calibração com lugares (a decisão mais importante)
+
+Hoje, b_gh = r_gh·C_h/c̄_gh: a taxa por contato é ajustada para que o ABM tenha, em média,
+a força de infecção da EDO. Com lugares, isso traz dois problemas:
+
+- **Espécies que quase não se encontram.** Se c̄_gh → 0, b_gh → ∞: a calibração "compensa" a
+  separação e faz de um único encontro uma infecção quase certa. O efeito que o estudante
+  deveria ver, a separação como proteção, some.
+- **Contatos que variam com a hora.** c̄ precisa ser a média de dias inteiros, não de 30
+  passos quaisquer.
+
+**Proposta:** oferecer duas perguntas, com nomes claros na tela.
+
+| Modo | O que fixa | Pergunta que responde |
+|---|---|---|
+| **Mesmos contatos médios** (o atual) | c̄_gh medido no mapa | O que muda só pela *estrutura* dos contatos? |
+| **Mesma transmissão por contato** (novo) | b_gh da mistura homogênea, com c̄_gh de campo aberto | O que muda quando os lugares *alteram a quantidade* de contatos? |
+
+- Com lugares e mais de uma espécie, o padrão é o segundo. Com uma espécie, o primeiro.
+- No primeiro modo, se c̄_gh for menor que 5% do valor de campo aberto, a tela avisa que a
+  taxa por contato ficou irreal.
+- No segundo modo, a tela mostra o β equivalente de cada par (já existe no modo livre).
+- c̄ passa a ser medido em dias completos e com mais amostras: o ruído atual (0,8% no
+  passeio aleatório) seria maior com contatos desiguais.
+
+A referência sem espaço (EQUACOES §6.6) continua valendo no primeiro modo. No segundo, usa os
+β equivalentes.
+
+## 4. Interface
+
+- Seletor de mapa; zonas desenhadas sob os agentes, com cor e letra (não só cor).
+- Relógio com a hora do dia e escurecimento à noite.
+- Painel do ABM: comportamento e parâmetros por espécie.
+- Quadro "Por que diferem?": linhas para contatos repetidos, separação entre espécies e
+  confinamento.
+- Indicador novo: fração das infecções por tipo de lugar. As infecções já guardam a posição.
+
+## 5. Exemplos
+
+1. **Vila:** uma espécie, com casas, trabalho, escola e mercado.
+2. **Cães e humanos na vila:** territórios que cruzam as ruas.
+3. **Fazenda:** bovinos em rebanho e tratadores com rotina.
+4. **Granja confinada:** transmissão por densidade em baias.
+5. **Fauna e rebanho:** transbordamento noturno para bovinos.
+
+Cada um ganha um roteiro no guia. Os roteiros serão **executados na interface** antes da
+entrega, o que não foi feito com os de número 14 a 21.
+
+## 6. Critério de aceite (testes headless)
+
+1. Sem mapa: resultados idênticos aos atuais, bit a bit.
+2. Uma só zona do tamanho do mundo, com mistura homogênea: igual à referência estocástica.
+3. No modo "mesmos contatos médios", com casos iniciais ao acaso, a incidência inicial média
+   é β·I₀·S/N, com qualquer mapa.
+4. Rotina: a fração do tempo em cada lugar bate com os horários (erro < 2%); com ruído zero,
+   todos trocam no mesmo passo.
+5. Território: a distância ao centro segue a distribuição estacionária teórica do modelo de
+   movimento escolhido.
+6. Rebanho: a distância ao vizinho mais próximo é menor que a de pontos ao acaso, e ninguém
+   sai do pasto.
+7. Noturno: nenhum animal fora do refúgio de dia.
+8. Zonas sem interseção dentro do raio de contato: nenhuma infecção entre elas.
+9. Metade do Δt muda a média dos picos em menos de 1%, além do erro-padrão.
+10. 2000 agentes com rotina e rebanho: passo < 10 ms, 60 fps na janela **com as réplicas
+    rodando** e movimento que escala com as threads.
+
+## 7. Riscos
+
+- **Desempenho dos *boids*.** Precisam de vizinhos a cada passo, como a transmissão.
+  Reaproveitar o hash espacial, com limite de vizinhos.
+- **Fração de tempo com Δt = 2,4 h.** Se o critério 9 falhar, a saída é subdividir o passo
+  só quando há rotina.
+- **Tamanho.** Implementar em duas entregas, cada uma com testes: (i) lugares, calibração,
+  rotina e confinamento; (ii) rebanho, território e fauna noturna.
+
+## Referência
+
+- Reynolds, C. W. (1987). Flocks, herds and schools: A distributed behavioral model. *ACM
+  SIGGRAPH Computer Graphics*, 21(4), 25–34. https://doi.org/10.1145/37402.37406
