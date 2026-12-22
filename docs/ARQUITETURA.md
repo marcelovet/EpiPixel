@@ -201,8 +201,8 @@ Critérios da Fase 3a:
 | Extinção precoce com superespalhadores | `test_abm_validation_species.gd::test_early_extinction_with_superspreaders` |
 | 2000 agentes, 2 espécies, Lévy e k: passo < 10 ms | `test_abm_performance.gd::test_step_time_2000_agents_two_species` |
 
-A validação estatística (`test_abm_validation*.gd`) leva cerca de 3 minutos numa
-máquina de 24 núcleos; para pular: `tests/run.sh` com um filtro (ex.: `tests/run.sh ode`).
+A validação estatística (`test_abm_validation*.gd`, `test_mean_field_reference.gd`)
+ocupa a maior parte dos ~8 minutos da suíte numa máquina de 24 núcleos; para pular: `tests/run.sh` com um filtro (ex.: `tests/run.sh ode`).
 
 ## Desempenho
 

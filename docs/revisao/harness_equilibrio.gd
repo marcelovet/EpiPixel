@@ -12,7 +12,7 @@ func _initialize() -> void:
 			var rec := OdeRK4.integrate(m, t_max, 0.1)
 			var s := Summary.compute(m, rec)
 			var eq: Dictionary = s["endemic"]
-			var x := Equilibrium.find(m, rec.states[rec.t.size() - 1])
+			var x: PackedFloat64Array = Equilibrium.find(m)["x"]
 			var d := m.derivatives(x)
 			var res := 0.0
 			for i in m.accumulator_index:

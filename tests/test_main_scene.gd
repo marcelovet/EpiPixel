@@ -186,3 +186,16 @@ func test_reference_without_space_is_shown() -> void:
 		scene.recompute()
 		scene.abm.finish_ensemble_now()
 		assert_true(not scene.abm.ensemble_result.has("reference"), "não vale com superespalhadores"))
+
+
+## Nada pode ultrapassar a janela mínima (1280 × 720), com qualquer modelo e população.
+func test_layout_fits_the_window() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		for i in scene.population_count():
+			scene.select_population(i)
+			for m in scene.model_count():
+				scene.select_model(m)
+				await (Engine.get_main_loop() as SceneTree).process_frame
+				await (Engine.get_main_loop() as SceneTree).process_frame
+				var needed: float = scene._root.get_combined_minimum_size().x
+				assert_true(needed <= 1280.0 - 16.0, "largura mínima %d com população %d e modelo %d" % [needed, i, m]))

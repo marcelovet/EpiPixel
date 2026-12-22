@@ -1,6 +1,6 @@
 class_name Equilibrium
 extends RefCounted
-## Equilíbrio endêmico numérico (EQUACOES.md §4.6). Com a pressão de infecção p_h de
+## Equilíbrio endêmico numérico (EQUACOES.md §4.4). Com a pressão de infecção p_h de
 ## cada espécie fixa, o sistema é linear no estado e tem um só regime estacionário
 ## x(p); o equilíbrio endêmico é o maior ponto fixo de p = pressão(x(p)).
 ## Parte-se de cima (todos infecciosos), com algumas iterações diretas e depois Newton

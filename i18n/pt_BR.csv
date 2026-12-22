@@ -249,4 +249,4 @@ REPORT_SUPERSPREADERS,"Superespalhadores (k = %s): muitos casos não transmitem 
 REPORT_SPECIES,Várias espécies: cada uma se move e se infecta à sua maneira; a calibração mede os contatos entre cada par de espécies (c̄_gh).
 IND_NOT_CONVERGED,o cálculo numérico não convergiu
 IND_ABM_R0_EXPECTED,"sem espaço, a EDO prevê %s"
-REPORT_REFERENCE,"Mesmo sem espaço, um modelo estocástico correto ficaria em %s (curva média) e %s (média dos picos), com N = %s e I₀ = %s. Essa parte vem do acaso e da população finita; só o que passar disso vem do espaço ou do comportamento."
+REPORT_REFERENCE,"Mesmo sem espaço, um modelo estocástico correto ficaria em %s (curva média) e %s (média dos picos), com N = %s e I₀ = %s. Essa parte vem do acaso e da população finita, não do espaço. Uma diferença de poucos pontos em relação a esses valores ainda pode ser acaso das réplicas: aumente o número delas antes de atribuí-la ao espaço ou ao comportamento."

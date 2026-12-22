@@ -1,6 +1,6 @@
 class_name IndexCases
 extends RefCounted
-## Casos secundários esperados dos casos iniciais, segundo a EDO (EQUACOES.md §4.7).
+## Casos secundários esperados dos casos iniciais, segundo a EDO (EQUACOES.md §4.6).
 ## É a referência certa para o R₀ emergente do ABM: enquanto os casos iniciais ainda
 ## transmitem, a epidemia já esgota suscetíveis em toda a população, então o valor fica
 ## abaixo de R₀ mesmo sem nenhum efeito espacial.

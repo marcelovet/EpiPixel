@@ -43,7 +43,7 @@ func _add_row(key: String) -> Array[Control]:
 	value.add_theme_font_size_override("font_size", 13)
 	value.add_theme_color_override("font_color", Color(0.98, 0.84, 0.45))
 	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	value.custom_minimum_size.x = 190
+	value.custom_minimum_size.x = 170
 	add_child(title)
 	add_child(value)
 	_values[key] = value

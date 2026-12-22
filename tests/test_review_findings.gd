@@ -77,12 +77,12 @@ func test_expected_secondary_cases_of_index_cases() -> void:
 
 func test_expected_secondary_cases_match_well_mixed_abm() -> void:
 	var m := _model("sir", {})
-	var expected: float = _summary(m, 200.0)["index_cases_expected"]
+	var expected: float = _summary(m, 80.0)["index_cases_expected"]
 	var rules := AbmRules.new(m)
 	var c := AbmConfig.new()
 	c.movement = AbmConfig.Movement.WELL_MIXED
 	c.seed = 31
-	var e := Ensemble.new(rules, c, 0.1, 200.0, AbmCalibration.measure(rules, c, 0.1, c.seed), 200)
+	var e := Ensemble.new(rules, c, 0.1, 80.0, AbmCalibration.measure(rules, c, 0.1, c.seed), 200)
 	e.start()
 	e.wait()
 	var ci := IndicatorsPanel._mean_ci(e.result["r0_emergent"])

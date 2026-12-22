@@ -42,6 +42,7 @@ var population: Population = null
 var _paths := PackedStringArray()
 var _pop_paths := PackedStringArray()
 var _pop_select: OptionButton
+var _root: VBoxContainer
 var _flux_scale: float = 1.0
 var _dirty: bool = false
 var _model_select: OptionButton
@@ -560,9 +561,11 @@ func _build_ui() -> void:
 	add_child(margin)
 	var root := VBoxContainer.new()
 	margin.add_child(root)
+	_root = root
 
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 14)
+	# Quebra em mais linhas quando não cabe na janela.
+	var top := HFlowContainer.new()
+	top.add_theme_constant_override("h_separation", 14)
 	root.add_child(top)
 	var title := Label.new()
 	title.text = tr("APP_TITLE")
@@ -682,7 +685,7 @@ func _build_ui() -> void:
 	_time.speed_changed.connect(func(s: float) -> void: speed = s)
 	_time.scrubbed.connect(set_cursor)
 
-	var right := _panel(410)
+	var right := _panel(390)
 	body.add_child(right)
 	var right_scroll := ScrollContainer.new()
 	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -692,7 +695,7 @@ func _build_ui() -> void:
 	right_scroll.add_child(right_box)
 	right_box.add_child(_header("PANEL_DIAGRAM"))
 	_diagram = CompartmentDiagram.new()
-	_diagram.custom_minimum_size = Vector2(390, 200)
+	_diagram.custom_minimum_size = Vector2(370, 200)
 	_diagram.tooltip_text = tr("DIAGRAM_TIP")
 	right_box.add_child(_diagram)
 	right_box.add_child(_header("PANEL_EQUATIONS"))

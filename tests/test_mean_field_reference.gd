@@ -23,7 +23,7 @@ func _ensemble(rules: AbmRules, seed: int, replicas: int, reference_runs: int, c
 	var c_bar := AbmCalibration.measure(rules, c, 0.1, seed)
 	for i in c_bar.size():
 		c_bar[i] *= contact_error
-	var e := Ensemble.new(rules, c, 0.1, 200.0, c_bar, replicas)
+	var e := Ensemble.new(rules, c, 0.1, T_MAX, c_bar, replicas)
 	e.reference_runs = reference_runs
 	e.start()
 	e.wait()
@@ -72,6 +72,8 @@ func test_reference_matches_independent_gillespie() -> void:
 
 ## Viés conhecido do ABM no pico (EQUACOES.md §6.5, item 5): −1,4% com Δt = 0,1.
 const KNOWN_BIAS := 0.015
+## Horizonte: além dos picos (≤ ~50 dias em média), sem a cauda da epidemia.
+const T_MAX := 100.0
 
 
 ## Diferença tolerada entre as médias dos picos: viés conhecido + 2 EP.
@@ -96,7 +98,7 @@ func test_abm_matches_stochastic_reference() -> void:
 ## A janela de ±10% em torno da EDO (teste 6) aceita um erro de calibração de 5%; esta não.
 func test_reference_detects_calibration_error() -> void:
 	for error in [0.95, 1.05]:
-		var result := _ensemble(_rules("sir"), 77, 300, 1000, error)
+		var result := _ensemble(_rules("sir"), 77, 150, 1000, error)
 		var abm := _stats(result["peaks"])
 		var ref := _stats(result["reference"]["peaks"])
 		print("    c̄ × %.2f: picos do ABM %.1f; referência %.1f (tolerância %.1f)" % [error, abm.x, ref.x, _tolerance(abm, ref)])
