@@ -200,12 +200,19 @@ máquina de 24 núcleos; para pular: `tests/run.sh` com um filtro (ex.: `tests/r
 ## Desempenho
 
 **ABM** (`test_abm_performance.gd`): com 2000 agentes em passeio aleatório e ~1/3
-infecciosos, um passo leva ~6,4 ms (6,8 ms com duas espécies, voos de Lévy e
-superespalhadores). Na velocidade 1× (5 dias/s, Δt = 0,1 → 50
-passos/s) isso dá 60 fps numa janela real (medido: 59,9 fps, pior quadro 18 ms).
+infecciosos, um passo leva ~5,5 ms (5,8 ms com duas espécies, voos de Lévy e
+superespalhadores). Na velocidade 1× (5 dias/s, Δt = 0,1 → 50 passos/s) isso dá
+60 fps numa janela real, também com as réplicas em segundo plano (medido: 60 fps na
+média, com quadros isolados de até ~65 ms enquanto as réplicas rodam ou terminam).
 A partir de ~4× a simulação não acompanha e roda o máximo que cabe em 8 ms por
 quadro. Cada réplica com N = 1000 e 200 dias leva alguns segundos; o conjunto roda
 em paralelo em segundo plano.
+
+**Laços por agente** (`abm/behaviors/`, `AbmSim`): copie os arrays para variáveis
+locais, percorra num laço só e devolva-os no fim. Acessar `sim.px[i]` ou chamar uma
+função por agente faz as threads das réplicas disputarem recursos do interpretador:
+o movimento chegou a ficar 10× mais lento em paralelo e derrubou a janela para 33 fps.
+`test_movement_scales_with_threads` protege contra isso.
 
 **EDO:**
 

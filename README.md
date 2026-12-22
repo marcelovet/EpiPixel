@@ -47,7 +47,7 @@ tests/run.sh
 O script importa o projeto, roda `res://tests/run_tests.gd` e sai com código ≠ 0
 se algum teste falhar ou se houver erro de script. Para outro binário do Godot,
 defina `GODOT=/caminho/do/godot`. Para rodar só alguns testes: `tests/run.sh ode`.
-A suíte completa leva cerca de 5 minutos, quase todo o tempo na validação estatística do
+A suíte completa leva cerca de 3 minutos, quase todo o tempo na validação estatística do
 ABM (`tests/run.sh abm_validation`).
 
 ## Estrutura

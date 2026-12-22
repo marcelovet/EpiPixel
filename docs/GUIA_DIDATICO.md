@@ -61,8 +61,9 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
     EDO. Aumente α para 3 e compare.
 19. **Superespalhadores.** No SIR com I₀ = 1, β = 0,2, γ = 0,1 (R₀ = 2), mistura
     homogênea e 100 réplicas, ligue *Superespalhadores* com k = 0,5. A extinção
-    precoce teórica sobe de 50% para 77%, mas as epidemias que escapam têm o pico da
-    EDO. Por que a média de casos secundários continua 2? Reduza k para 0,1.
+    precoce teórica sobe de 50% para 77%, e as epidemias que escapam tendem a começar
+    mais rápido que na EDO. Por que isso é compatível com uma média de casos
+    secundários que continua 2? Reduza k para 0,1.
 20. **Período Erlang e extinção.** Sem superespalhadores, mude k_I de 1 para 5: a
     extinção precoce teórica cai abaixo de (1/R₀)^I₀, porque a duração da infecção
     varia menos e os casos secundários ficam menos dispersos.

@@ -245,5 +245,5 @@ ABM_SUPERSPREADERS_TIP,"Cada indivíduo sorteia, ao nascer, uma infecciosidade �
 ABM_DISPERSION_K,Dispersão
 ABM_DISPERSION_K_DESC,"Parâmetro k da Gama da infecciosidade individual (variância 1/k). k = 0,1: superespalhamento extremo. k = 5: quase todos iguais."
 REPORT_LEVY,Voos de Lévy: deslocamentos longos e raros levam a infecção a regiões distantes e aproximam o ABM da mistura homogênea.
-REPORT_SUPERSPREADERS,"Superespalhadores (k = %s): a maioria dos casos não transmite e poucos transmitem muito. Mais cadeias se extinguem no início, e as que escapam crescem como na EDO. A extinção teórica usa a teoria de ramificação com k."
+REPORT_SUPERSPREADERS,"Superespalhadores (k = %s): muitos casos não transmitem e poucos transmitem muito. Mais cadeias se extinguem no início, e as que escapam tendem a crescer mais rápido no começo que na EDO. A extinção teórica usa a teoria de ramificação com k."
 REPORT_SPECIES,Várias espécies: cada uma se move e se infecta à sua maneira; a calibração mede os contatos entre cada par de espécies (c̄_gh).

@@ -35,8 +35,8 @@ func interpolates() -> bool:
 
 ## Avança cada agente members[k] uma distância `dist` na direção angles[k], refletindo
 ## nas bordas. Um laço só, com arrays locais: acessar `sim.px[i]` ou chamar uma função
-## por agente disputa contadores de referência entre as threads das réplicas e deixa o
-## movimento ~10× mais lento em paralelo (test_movement_scales_with_threads).
+## por agente faz as threads das réplicas disputarem recursos do interpretador e deixa
+## o movimento ~10× mais lento em paralelo (test_movement_scales_with_threads).
 func _advance_all(sim: AbmSim, members: PackedInt32Array, angles: PackedFloat64Array, dist: float) -> void:
 	var w := sim.config.world_w
 	var h := sim.config.world_h

@@ -490,8 +490,9 @@ L ~ Pareto(ℓ_min, α), com densidade ∝ L^(−α) para L ≥ ℓ_min = 0,5 ti
 (amostragem pela inversa da distribuição acumulada), limitado a 2·max(W, H).
 Terminado o voo, sorteia direção uniforme e novo L; reflete nas bordas. Para
 1 < α ≤ 2 a média de L diverge sem o limite: há voos muito longos, e o deslocamento
-quadrático médio cresce mais rápido que linearmente (superdifusão; Viswanathan et
-al., 1999). Efeito esperado no ABM: os voos levam a infecção a regiões distantes,
+quadrático médio cresce mais rápido que linearmente (superdifusão). Voos com cauda
+em lei de potência foram propostos para animais em busca de alimento, com α ≈ 2
+ótimo para alvos esparsos (Viswanathan et al., 1999). Efeito esperado no ABM: os voos levam a infecção a regiões distantes,
 desfazem o agrupamento espacial e aproximam o ABM da mistura homogênea (e da EDO).
 Sem equivalente na EDO, que já supõe mistura perfeita.
 
@@ -527,9 +528,10 @@ sem heterogeneidade, 0,5).
 
 Continuação da lista da §6.5:
 
-8. **Superespalhadores**: mais extinções precoces; as epidemias que escapam crescem
-   como na EDO, então a média das réplicas fica abaixo da EDO (efeito parecido com
-   o da estocasticidade, mas maior).
+8. **Superespalhadores**: mais extinções precoces; as epidemias que escapam tendem a
+   crescer mais rápido no início que na EDO ("mais raras, porém mais explosivas";
+   Lloyd-Smith et al., 2005), porque a média R₀ inclui as cadeias extintas. A média
+   de todas as réplicas, extintas incluídas, fica abaixo da EDO.
 9. **Voos de Lévy**: reduzem o efeito 1 (agrupamento espacial); o ABM fica mais
    perto da EDO que com passeio aleatório de mesma velocidade.
 10. **Espécies com mobilidade diferente**: o agrupamento espacial pode afetar uma
@@ -545,17 +547,17 @@ Continuação da lista da §6.5:
 - Diekmann, O., Heesterbeek, H., & Britton, T. (2013). *Mathematical Tools for Understanding Infectious Disease Dynamics*. Princeton University Press.
 - Diekmann, O., Heesterbeek, J. A. P., & Roberts, M. G. (2010). The construction of next-generation matrices for compartmental epidemic models. *Journal of the Royal Society Interface*, 7(47), 873–885.
 - Fraser, C. (2007). Estimating individual and household reproduction numbers in an emerging epidemic. *PLoS ONE*, 2(8), e758.
-- Haydon, D. T., Cleaveland, S., Taylor, L. H., & Laurenson, M. K. (2002). Identifying reservoirs of infection: a conceptual and practical challenge. *Emerging Infectious Diseases*, 8(12), 1468–1473.
 - Halloran, M. E., Longini, I. M., & Struchiner, C. J. (2010). *Design and Analysis of Vaccine Studies*. Springer.
+- Haydon, D. T., Cleaveland, S., Taylor, L. H., & Laurenson, M. K. (2002). Identifying reservoirs of infection: a conceptual and practical challenge. *Emerging Infectious Diseases*, 8(12), 1468–1473. https://doi.org/10.3201/eid0812.010317
 - Hethcote, H. W. (2000). The mathematics of infectious diseases. *SIAM Review*, 42(4), 599–653.
 - Hyndman, R. J., & Fan, Y. (1996). Sample quantiles in statistical packages. *The American Statistician*, 50(4), 361–365.
 - Keeling, M. J., & Rohani, P. (2008). *Modeling Infectious Diseases in Humans and Animals*. Princeton University Press.
 - Kermack, W. O., & McKendrick, A. G. (1927). A contribution to the mathematical theory of epidemics. *Proceedings of the Royal Society of London A*, 115(772), 700–721.
-- Lloyd-Smith, J. O., Schreiber, S. J., Kopp, P. E., & Getz, W. M. (2005). Superspreading and the effect of individual variation on disease emergence. *Nature*, 438(7066), 355–359.
+- Lloyd-Smith, J. O., Schreiber, S. J., Kopp, P. E., & Getz, W. M. (2005). Superspreading and the effect of individual variation on disease emergence. *Nature*, 438(7066), 355–359. https://doi.org/10.1038/nature04153
 - Ma, J., & Earn, D. J. D. (2006). Generality of the final size formula for an epidemic of a newly invading infectious disease. *Bulletin of Mathematical Biology*, 68(3), 679–702.
-- Marsaglia, G., & Tsang, W. W. (2000). A simple method for generating gamma variables. *ACM Transactions on Mathematical Software*, 26(3), 363–372.
+- Marsaglia, G., & Tsang, W. W. (2000). A simple method for generating gamma variables. *ACM Transactions on Mathematical Software*, 26(3), 363–372. https://doi.org/10.1145/358407.358414
 - van den Driessche, P., & Watmough, J. (2002). Reproduction numbers and sub-threshold endemic equilibria for compartmental models of disease transmission. *Mathematical Biosciences*, 180(1–2), 29–48.
-- Viswanathan, G. M., Buldyrev, S. V., Havlin, S., da Luz, M. G. E., Raposo, E. P., & Stanley, H. E. (1999). Optimizing the success of random searches. *Nature*, 401(6756), 911–914.
+- Viswanathan, G. M., Buldyrev, S. V., Havlin, S., da Luz, M. G. E., Raposo, E. P., & Stanley, H. E. (1999). Optimizing the success of random searches. *Nature*, 401(6756), 911–914. https://doi.org/10.1038/44831
 - Vynnycky, E., & White, R. G. (2010). *An Introduction to Infectious Disease Modelling*. Oxford University Press.
 - Wearing, H. J., Rohani, P., & Keeling, M. J. (2005). Appropriate models for the management of infectious diseases. *PLoS Medicine*, 2(7), e174.
 - Whittle, P. (1955). The outcome of a stochastic epidemic — a note on Bailey's paper. *Biometrika*, 42(1/2), 116–122.
