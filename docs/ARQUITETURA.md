@@ -188,7 +188,9 @@ do Godot também falham a suíte. Testes da especificação:
 Regressões da revisão independente ([`revisao/00-parecer.md`](revisao/00-parecer.md)):
 `test_review_findings.gd` (extinção com imunes, equilíbrio, R₀ emergente) e
 `test_mean_field_reference.gd` (ABM contra a referência estocástica exata, inclusive com
-taxas altas; detecta 5% de erro de calibração, que o teste 6 não detecta).
+taxas altas; detecta 5% de erro de calibração, que o teste 6 não detecta) e
+`test_abm_substeps.gd` (subpassos no limite dos controles; tamanho final exato em grupos
+fechados).
 
 Critérios da Fase 3a:
 
@@ -202,7 +204,7 @@ Critérios da Fase 3a:
 | 2000 agentes, 2 espécies, Lévy e k: passo < 10 ms | `test_abm_performance.gd::test_step_time_2000_agents_two_species` |
 
 A validação estatística (`test_abm_validation*.gd`, `test_mean_field_reference.gd`)
-ocupa a maior parte dos ~14 minutos da suíte numa máquina de 24 núcleos; para pular: `tests/run.sh` com um filtro (ex.: `tests/run.sh ode`).
+ocupa a maior parte dos ~16 minutos da suíte numa máquina de 24 núcleos; para pular: `tests/run.sh` com um filtro (ex.: `tests/run.sh ode`).
 
 ## Desempenho
 
@@ -214,6 +216,10 @@ média, com quadros isolados de até ~65 ms enquanto as réplicas rodam ou termi
 A partir de ~4× a simulação não acompanha e roda o máximo que cabe em 8 ms por
 quadro. Cada réplica com N = 1000 e 200 dias leva alguns segundos; o conjunto roda
 em paralelo em segundo plano.
+
+**Subpassos.** Com taxas acima de 0,5/dia (ou Δt maior), `AbmSim` divide o passo
+(`substeps`, EQUACOES §6.1) e o custo cresce na mesma proporção. A janela avança um subpasso
+por vez, então o quadro não trava: a simulação é que atrasa.
 
 **Laços por agente** (`abm/behaviors/`, `AbmSim`): copie os arrays para variáveis
 locais, percorra num laço só e devolva-os no fim. Acessar `sim.px[i]` ou chamar uma

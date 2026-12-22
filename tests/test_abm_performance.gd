@@ -77,7 +77,7 @@ func _movement_ms(movement: AbmConfig.Movement, threads: int) -> float:
 		var sim := sims[i]
 		var start := Time.get_ticks_usec()
 		for k in steps:
-			sim.move_agents()
+			sim.move_agents(0.1)
 		var ms := (Time.get_ticks_usec() - start) / 1000.0 / steps
 		mutex.lock()
 		times[i] = ms

@@ -22,7 +22,7 @@ static func measure(rules: AbmRules, config: AbmConfig, dt: float, seed: int) ->
 	var sim := AbmSim.new(rules, config, dt, (steps + 1) * dt, seed + SEED_OFFSET, ones)
 	var pick := Rng.new(seed + 2 * SEED_OFFSET)
 	for s in steps:
-		sim.move_agents()
+		sim.move_agents(dt)
 		sim.rebuild_hash()
 		for g in g_count:
 			var group := sim.members[g]

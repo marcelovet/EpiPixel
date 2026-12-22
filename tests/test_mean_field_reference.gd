@@ -37,15 +37,16 @@ func _stats(values: PackedFloat64Array) -> Vector2:
 	return Vector2(ci.x, (ci.z - ci.x) / 1.96)
 
 
-## Contra o Gillespie do oráculo da revisão (docs/revisao/01-derivacao.md §7.3, N = 1000,
-## I₀ = 5, 4000 réplicas): curva média 280,9; média de todos os picos 311,3.
+## Contra o Gillespie independente da revisão, N = 1000, I₀ = 5: curva média 280,9
+## (01-derivacao.md §7.3); média dos picos lidos na grade de 0,1 dia, 309,8 ± 0,2
+## (06-treplica.md §2.4). O máximo contínuo, de 01, fica 1,0 acima do pico na grade.
 func test_reference_matches_independent_gillespie() -> void:
 	var ref: Dictionary = _ensemble(_rules("sir"), 11, 0, 2000)["reference"]
 	var peaks := _stats(ref["peaks"])
-	print("    referência: curva média %.1f (Gillespie 280,9); picos %.1f ± %.1f (Gillespie 311,3)" % [
+	print("    referência: curva média %.1f (Gillespie 280,9); picos %.1f ± %.1f (Gillespie 309,8)" % [
 		ref["curve_peak"].y, peaks.x, peaks.y])
 	assert_rel(ref["curve_peak"].y, 280.9, 0.01, "pico da curva média")
-	assert_near(peaks.x, 311.3, 3.0 * sqrt(peaks.y * peaks.y + 0.4 * 0.4), "média dos picos")
+	assert_near(peaks.x, 309.8, 3.0 * sqrt(peaks.y * peaks.y + 0.2 * 0.2), "média dos picos")
 
 
 ## Margem além do acaso: erro amostral de c̄ (DP 0,4% em mistura homogênea, que move o pico

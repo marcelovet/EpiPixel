@@ -93,14 +93,15 @@ func advance(days: float, real_delta: float) -> void:
 	_acc += days
 	var start := Time.get_ticks_usec()
 	var simulated := 0.0
-	while _acc >= dt and not sim.done():
-		sim.step()
-		_acc -= dt
-		simulated += dt
+	# Um subpasso por vez, para que um passo muito subdividido não trave o quadro.
+	while _acc >= sim.sub_dt and not sim.done():
+		sim.substep()
+		_acc -= sim.sub_dt
+		simulated += sim.sub_dt
 		if (Time.get_ticks_usec() - start) / 1000.0 > FRAME_BUDGET_MS:
-			_acc = minf(_acc, dt)
+			_acc = minf(_acc, sim.sub_dt)
 			break
-	alpha = clampf(_acc / dt, 0.0, 1.0)
+	alpha = clampf(_acc / sim.sub_dt, 0.0, 1.0)
 	effective_rate = simulated / real_delta if real_delta > 0.0 else 0.0
 
 

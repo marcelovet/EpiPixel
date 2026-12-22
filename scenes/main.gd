@@ -237,7 +237,7 @@ func set_cursor(time: float) -> void:
 func _seek(budget_ms: float) -> void:
 	var start := Time.get_ticks_usec()
 	while abm.sim.t < _seek_target - 1e-9 and not abm.sim.done():
-		abm.sim.step()
+		abm.sim.substep()
 		if (Time.get_ticks_usec() - start) / 1000.0 > budget_ms:
 			break
 	if abm.sim.t >= _seek_target - 1e-9 or abm.sim.done():

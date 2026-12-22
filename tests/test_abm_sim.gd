@@ -74,13 +74,13 @@ func test_infection_events_are_local() -> void:
 	while not sim.done():
 		var before := sim.ev_t.size()
 		var start := sim.t
-		sim.step()
+		sim.substep()
 		for e in range(before, sim.ev_t.size()):
 			var target := sim.agent_id.find(sim.ev_infectee[e])
 			var source := sim.agent_id.find(sim.ev_infector[e])
 			ok = ok and target >= 0 and source >= 0 and target != source
 			if source >= 0 and target >= 0:
-				# Meia infecção no início do passo (antes do movimento) e meia no fim.
+				# Meia infecção no início do subpasso (antes do movimento) e meia no fim.
 				var early := sim.ev_t[e] == start
 				var xs := sim.prev_x if early else sim.px
 				var ys := sim.prev_y if early else sim.py

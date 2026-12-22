@@ -143,7 +143,7 @@ func test_levy_flights_spread_farther_than_random_walk() -> void:
 		var x0 := sim.px.duplicate()
 		var y0 := sim.py.duplicate()
 		for s in 200:
-			sim.move_agents()
+			sim.move_agents(0.1)
 		var total := 0.0
 		for i in sim.n:
 			total += Vector2(sim.px[i] - x0[i], sim.py[i] - y0[i]).length_squared()

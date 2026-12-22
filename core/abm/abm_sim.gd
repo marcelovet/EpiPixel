@@ -12,6 +12,8 @@ extends RefCounted
 ## Cada pressão vale para o intervalo centrado no instante em que foi medida, e quem se
 ## infectou nesse intervalo entra na medida seguinte com peso FRESH_WEIGHT. Com uma só
 ## infecção por passo, cada geração atrasaria Δt/2 e o pico cairia com as taxas (§6.1).
+## Com taxas altas ou Δt grande, o passo é dividido em `substeps` iguais (`sub_dt`), e
+## a sequência acima vale para cada um; só o fim do passo é registrado.
 ## `comp[i]` guarda o slot (espécie g, compartimento c → g·C + c).
 
 ## Janela da incidência registrada (novas infecções por dia, média móvel).
@@ -19,6 +21,9 @@ const INCIDENCE_WINDOW := 1.0
 ## Peso de um recém-infectado já infeccioso na sua primeira medida de pressão: o passo
 ## inteiro mais o meio passo desde a infecção, em que ainda não contava.
 const FRESH_WEIGHT := 1.5
+## Máximo de (taxa mais rápida)·sub_dt. O erro do esquema é quadrático: com este limite, o pico fica a
+## no máximo 0,3% do esperado na varredura da faixa dos controles (§6.1).
+const MAX_RATE_STEP := 0.05
 
 var rules: AbmRules
 var config: AbmConfig
@@ -29,6 +34,10 @@ var c_bar := PackedFloat64Array()
 var rng: Rng
 var t: float = 0.0
 var steps_done: int = 0
+var substeps: int = 1
+## Duração de um subpasso (dias).
+var sub_dt: float = 0.0
+var _substep_done: int = 0
 var total_steps: int = 0
 ## Sem infectados, não move os agentes (posições deixam de importar). Para réplicas.
 var idle_skip: bool = false
@@ -106,6 +115,8 @@ func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: flo
 	total_steps = int(ceil(t_max / dt - 1e-9))
 	_stride = Recorder.stride_for(total_steps, OdeRK4.MAX_POINTS)
 	_setup_rates()
+	substeps = maxi(1, ceili(_fastest_rate() * dt / MAX_RATE_STEP - 1e-9))
+	sub_dt = dt / substeps
 	_hash = SpatialHash.new(config.world_w, config.world_h, config.radius)
 	for arr in [px, py, heading, flight_left, nu, species, comp, exit_time, exit_dest, agent_id]:
 		arr.resize(n)
@@ -166,6 +177,24 @@ func _setup_rates() -> void:
 		_receives.append(receives)
 
 
+## Maior taxa média de saída de um slot: relógio (média do período, não a de cada estágio
+## Erlang) ou força de infecção com todos infecciosos (β equivalente × κ).
+func _fastest_rate() -> float:
+	var out := 0.0
+	for s in rules.slots:
+		for rate in rules.clock_rate[s]:
+			out = maxf(out, rate)
+		var g := s / rules.compartments
+		var force := 0.0
+		for source in _species_count:
+			var kappa := 0.0
+			for c in rules.compartments:
+				kappa = maxf(kappa, rules.infectivity[source * rules.compartments + c])
+			force += _contact_total[s * _species_count + source] * c_bar[g * _species_count + source] * kappa
+		out = maxf(out, force)
+	return out
+
+
 ## Taxa por contato b (por dia, por unidade de pressão) da k-ésima saída por contato
 ## do slot s, com fonte na espécie h.
 func per_contact_rate(s: int, k: int, h: int = 0) -> float:
@@ -204,10 +233,20 @@ func run() -> void:
 		step()
 
 
+## Um passo de duração dt (todos os subpassos).
 func step() -> void:
 	if done():
 		return
-	var t_next := t + dt
+	substep()
+	while _substep_done > 0:
+		substep()
+
+
+## Um subpasso; o último de cada passo registra.
+func substep() -> void:
+	if _substep_done == 0 and done():
+		return
+	var t_next := steps_done * dt + (_substep_done + 1) * sub_dt
 	if _pressure_state < 0:
 		_measure_pressure()
 	_infect_half_step(t)
@@ -215,7 +254,7 @@ func step() -> void:
 	prev_x = px.duplicate()
 	prev_y = py.duplicate()
 	if not idle_skip or rules.has_infection(counts):
-		move_agents()
+		move_agents(sub_dt)
 	if _next_clock < t_next:
 		var next_clock := INF
 		for i in n:
@@ -226,15 +265,20 @@ func step() -> void:
 		_next_clock = next_clock
 	_measure_pressure()
 	_infect_half_step(t_next)
+	_substep_done += 1
+	if _substep_done < substeps:
+		t = t_next
+		return
+	_substep_done = 0
 	steps_done += 1
 	t = steps_done * dt
 	if steps_done % _stride == 0 or steps_done == total_steps or done():
 		_record()
 
 
-func move_agents() -> void:
+func move_agents(duration: float) -> void:
 	for g in _species_count:
-		movers[g].move(self, members[g], dt)
+		movers[g].move(self, members[g], duration)
 
 
 func rebuild_hash() -> void:
@@ -267,7 +311,7 @@ func _infect_half_step(time: float) -> void:
 	if _pressure_state != 1:
 		return
 	var g_count := _species_count
-	var half := 0.5 * dt
+	var half := 0.5 * sub_dt
 	for i in n:
 		if _receives[comp[i]] == 0:
 			continue

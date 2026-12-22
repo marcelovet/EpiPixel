@@ -334,13 +334,25 @@ medida vale para o intervalo de duração Δt centrado nela, e as infecções s�
 instante da medida. Quem se infectou nesse intervalo e já é infeccioso entra na medida
 seguinte com peso 1,5: o passo inteiro mais o meio passo em que ainda não contava. No
 SIR, um infectado de duração T soma em média T de infecciosidade, e a k-ésima
-contribuição tem idade k·Δt, o que reproduz a integral ∫β·e^(−(r+γ)a) da equação de
-Euler–Lotka com erro O(Δt²) (derivação própria).
+contribuição tem idade k·Δt, contada a partir da data da infecção. Isso reproduz a
+integral ∫β·e^(−(r+γ)a) da equação de Euler–Lotka com erro relativo 5z²/12, em que
+z = (r + γ)·Δt (derivação própria, conferida pela revisão independente:
+`docs/revisao/06-treplica.md`, §2.1). Quem se torna infeccioso por relógio (E → I) não
+recebe o peso: a primeira medida que o inclui já cobre, em média, desde a sua entrada.
 
 Com uma só infecção por passo, a pressão do início valia para infecções datadas no meio:
 cada geração atrasava Δt/2, como uma latência artificial, e o erro era O(Δt). Sem acaso,
 o pico do SIR ficava a −0,5% da EDO com as taxas padrão, −1,5% com o triplo e −2,5% com
 o quíntuplo; agora fica a −0,01%, −0,1% e −0,3%.
+
+**Subpassos.** O erro cresce com o quadrado de taxa·Δt. No limite dos controles (β = 2 e
+γ = 1 por dia) chegaria a −1,5% com Δt = 0,1, a −26% com Δt = 0,5 e a −64% com Δt = 1 dia.
+Por isso o ABM divide cada passo em n subpassos iguais, com n = ⌈(taxa mais rápida)·Δt/0,05⌉.
+A taxa mais rápida é a maior entre as saídas por relógio (média do período, não a de cada
+estágio Erlang) e a força de infecção com todos infecciosos (Σ_h β_gh, ou Σ_h β_gh·N_h na
+densidade). Movimento, relógios e infecção ocorrem em cada subpasso; os gráficos continuam na
+grade Δt. Numa varredura da faixa dos controles (SIR e SEIR com R₀ ≥ 1,3), o pior erro é de
+−0,26%. Com as taxas padrão, n = 1.
 
 **Núcleo de distância** (`AbmConfig.weight`): degrau, w(d) = 1 se d ≤ r; ou
 triangular, w(d) = 1 − d/r para d ≤ r. É uma escolha de modelagem, não uma
@@ -454,8 +466,9 @@ Exigência da especificação (§15.4). Efeito esperado de cada um:
    não a heterogeneidade.
 5. **Discretização no tempo**: a infecção ocorre em meios passos centrados nas medidas de
    pressão (§6.1), com erro O(Δt²); os relógios são contínuos. Contra a referência exata
-   da §6.6, com taxas de 3 a 5 vezes o padrão, a média dos picos do ABM fica entre 0,0% e
-   +0,4% (EP 0,3%).
+   da §6.6, com c̄ exato, 2000 réplicas e taxas de 3 e 5 vezes o padrão (SIR, k_I = 3), a
+   média dos picos do ABM fica a −0,05% e −0,10% (EP 0,14%); no limite dos controles (β = 2, γ = 1), a +0,3% (EP 0,5%), com Δt de 0,1
+   e de 0,5 dia. O custo cresce com o número de subpassos: β = 2 exige 4 por passo.
 6. **Contagens inteiras**: proporções como V(0) = ε·p₀·(N − I₀) são arredondadas.
 7. **Núcleo triangular**: muda quem transmite para quem, mas a calibração
    compensa a média.
@@ -507,6 +520,13 @@ está 7% abaixo da EDO, até o modelo exato sai da janela de ±10% em 3,5% das s
 o teste 6 usa 400 réplicas. `test_mean_field_reference.gd` compara o ABM com a referência
 no SIR, no SEIR com Erlang, com duas espécies e com taxas de 3 a 5 vezes o padrão, com
 tolerância de 0,5% (ruído de c̄) + 2 erros-padrão, e acusa um erro de calibração de 5%.
+
+**Tamanho final exato num grupo fechado** (`test_abm_substeps.gd`). Com todos ao alcance de
+todos, o número de infectados tem distribuição exata: na cadeia de eventos, o próximo é uma
+infecção com probabilidade R₀·s/(R₀·s + n). Em 4000 rodadas por caso, o ABM é compatível com
+ela (χ² = 4,0 e 2,5 com n = 5 e R₀ = 1,5 e 3, crítico 18,5; χ² = 6,5 com n = 10 e R₀ = 3,
+crítico 27,9; p = 0,001). O teste não depende da calibração e acusa um erro de 25% nos
+contatos. Proposto pela revisão independente (`docs/revisao/06-treplica.md`, §5).
 
 ## 7. Várias espécies (multi-hospedeiro, WAIFW)
 
