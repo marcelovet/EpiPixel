@@ -1,0 +1,2 @@
+{"id": "abate", "name": "SCENARIO_CULLING", "actions": [
+  {"kind": "culling", "start": 15, "rate": 0.3, "duration": 1000}]}

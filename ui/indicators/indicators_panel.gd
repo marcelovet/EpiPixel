@@ -8,7 +8,10 @@ const ROWS := ["IND_R0_NGM", "IND_R0_SPECIES", "IND_R0_ANALYTIC", "IND_RV", "IND
 
 ## Linhas do ABM (visíveis só com o ABM ligado).
 const ABM_ROWS := ["IND_ABM_CBAR", "IND_ABM_BETA", "IND_ABM_R0", "IND_ABM_PEAKS", "IND_ABM_MEAN_CURVE",
-	"IND_ABM_EXTINCT", "IND_ABM_PLACES", "IND_ABM_FACTORS", "IND_ABM_CV2"]
+	"IND_ABM_EXTINCT", "IND_ABM_PLACES", "IND_ABM_FACTORS", "IND_ABM_CV2",
+	"IND_ACT_CASES", "IND_ACT_PEAK", "IND_ACT_COSTS"]
+## Linhas que só existem com medidas de controle.
+const ACTION_ROWS := ["IND_ACT_CASES", "IND_ACT_PEAK", "IND_ACT_COSTS"]
 ## Linhas que só existem num mapa com lugares.
 const NOISY := 0.02
 const MAP_ROWS := ["IND_ABM_PLACES", "IND_ABM_FACTORS", "IND_ABM_CV2"]
@@ -112,6 +115,34 @@ func _set_row_visible(key: String, on: bool) -> void:
 func set_abm_visible(on: bool) -> void:
 	for c in _abm_controls:
 		c.visible = on
+
+
+## Efeito das medidas: `s` = resumo da EDO; `pairs` = Ensemble.result["baseline"].
+func show_actions(s: Dictionary, pairs: Dictionary) -> void:
+	for key in ACTION_ROWS:
+		_set_row_visible(key, s.has("averted"))
+	if not s.has("averted"):
+		return
+	var abm_cases := "—"
+	var abm_peak := "—"
+	var costs := "—"
+	if not pairs.is_empty():
+		var averted := _mean_ci(pairs["averted"])
+		var reduction := _mean_ci(pairs["peak_reduction"])
+		var free := maxf(1.0, _mean_ci(pairs["cases"]).x)
+		var free_peak := maxf(1.0, _mean_ci(pairs["peaks"]).x)
+		abm_cases = tr("IND_ACT_CI") % [Fmt.pct(averted.x / free), Fmt.pct(averted.y / free), Fmt.pct(averted.z / free)]
+		abm_peak = tr("IND_ACT_CI") % [Fmt.pct(reduction.x / free_peak), Fmt.pct(reduction.y / free_peak),
+			Fmt.pct(reduction.z / free_peak)]
+		var c: PackedFloat64Array = pairs["costs"]
+		var parts := PackedStringArray()
+		for k in c.size():
+			if c[k] > 0.0:
+				parts.append(tr(["COST_DOSES", "COST_ISOLATED", "COST_HOME", "COST_CULLED"][k]) % Fmt.smart(c[k]))
+		costs = ", ".join(parts) if not parts.is_empty() else "—"
+	_set_value("IND_ACT_CASES", tr("IND_ACT_VALUE") % [Fmt.pct(s["averted"] / maxf(1.0, s["free_cases"])), abm_cases])
+	_set_value("IND_ACT_PEAK", tr("IND_ACT_VALUE") % [Fmt.pct(1.0 - s["peak_value"] / maxf(1e-9, s["free_peak"])), abm_peak])
+	_set_value("IND_ACT_COSTS", costs)
 
 
 ## Linhas dos lugares. `places`: infecções por tipo (vazio = campo aberto); `factors`:

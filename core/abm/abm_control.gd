@@ -19,6 +19,7 @@ var _active := PackedByteArray()
 ## Por ação: quem adere (máscara), eficácia do isolamento de cada um e doses fracionárias.
 var _wearing: Array[PackedByteArray] = []
 var _isolation := PackedFloat32Array()
+var _isolated_count: int = 0
 var _credit := PackedFloat64Array()
 var _left := PackedInt32Array()
 
@@ -63,9 +64,7 @@ func update(sim: AbmSim, t: float, step: float) -> void:
 		_close_places(sim)
 	if masks_changed:
 		_apply_masks(sim)
-	for v in isolated:
-		if v == 1:
-			isolated_days += step
+	isolated_days += _isolated_count * step
 	for mover in sim.movers:
 		home_days += mover.kept_home * step
 
@@ -112,9 +111,13 @@ func _vaccinate(sim: AbmSim, k: int, a: Intervention, t: float, step: float) -> 
 	var from := model.definition.compartment_index(model.definition.transitions[ti].from_id)
 	var to := model.definition.compartment_index(model.definition.transitions[ti].to_id)
 	var candidates := PackedInt32Array()
-	for i in sim.n:
-		if a.targets(sim.species[i]) and sim.comp[i] == model.slot(sim.species[i], from):
-			candidates.append(i)
+	var comps := sim.comp
+	for g in sim.rules.species:
+		if a.targets(g):
+			var slot := model.slot(g, from)
+			for i in sim.members[g]:
+				if comps[i] == slot:
+					candidates.append(i)
 	for d in available:
 		if candidates.is_empty():
 			break
@@ -131,18 +134,28 @@ func _vaccinate(sim: AbmSim, k: int, a: Intervention, t: float, step: float) -> 
 
 func _detect(sim: AbmSim, a: Intervention, step: float, cull: bool) -> void:
 	var p := 1.0 - exp(-a.rate * step)
-	var kappa := sim.rules.infectivity
-	for i in sim.n:
-		if sim.comp[i] >= sim.rules.slots or kappa[sim.comp[i]] <= 0.0 or not a.targets(sim.species[i]):
+	# Arrays locais no laço por agente: ver MovementBehavior._advance_all.
+	var kappa := sim.rules.infectivity.duplicate()
+	kappa.append(0.0)
+	var comps := sim.comp
+	var kinds := sim.species
+	var held := isolated
+	var only := a.species
+	var rng := sim.rng
+	var found := PackedInt32Array()
+	for i in comps.size():
+		if kappa[comps[i]] <= 0.0 or (only >= 0 and kinds[i] != only) or (not cull and held[i] == 1):
 			continue
-		if not cull and isolated[i] == 1:
-			continue
-		if sim.rng.randf() >= p:
-			continue
+		if rng.randf() < p:
+			found.append(i)
+	for i in found:
+		if cull and sim.comp[i] >= sim.rules.slots:
+			continue  # já abatido com o grupo de outro caso
 		if cull:
 			_cull_group(sim, i)
 		else:
 			isolated[i] = 1
+			_isolated_count += 1
 			_isolation[i] = a.efficacy
 			source[i] = target[i] * (1.0 - a.efficacy)
 
@@ -166,5 +179,6 @@ func _cull_group(sim: AbmSim, i: int) -> void:
 func on_move(sim: AbmSim, i: int) -> void:
 	if isolated[i] == 1 and (sim.comp[i] >= sim.rules.slots or sim.rules.infectivity[sim.comp[i]] <= 0.0):
 		isolated[i] = 0
+		_isolated_count -= 1
 		_isolation[i] = 0.0
 		source[i] = target[i]

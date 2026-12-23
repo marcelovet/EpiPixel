@@ -35,6 +35,9 @@ Especificação completa: [`instructions.md`](instructions.md).
   contatos.
 - **Fase 3b, 2ª entrega — Animais**: rebanho (*boids*), território com saídas exploratórias e fauna
   noturna, com as populações *Fauna silvestre e bovinos* e *Cães e pessoas na vila*.
+- **Fase 3c, 1ª entrega — Medidas de controle**: vacinação com estoque, máscara, isolamento, fechamento de
+  lugares e abate sanitário, na EDO e no ABM, com o efeito medido réplica a réplica e os custos. Faltam
+  adesão com fadiga, percepção de risco e eventos (2ª entrega).
 
 ## Como executar
 

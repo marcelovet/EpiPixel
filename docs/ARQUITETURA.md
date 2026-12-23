@@ -54,6 +54,10 @@ scenes/main.gd (orquestra) ◄────────────────�
   `market`, `pasture`, `pen`, `refuge`), `x`, `y`, `w`, `h`, `capacity` (peso na distribuição dos
   moradores), `species` (ids; ausente = todas) e, para uma grade, `repeat` (`cols`, `rows`, `dx`,
   `dy`). `radius` é o raio de contato do mapa. Uma população escolhe o seu com `"map"`.
+- **`data/cenarios/`**: exemplos de medidas de controle (`actions`: `kind`, `start`, `delay`,
+  `duration`, `coverage`, `efficacy`, `rate`, `stock`, `place`, `species`).
+- **Medidas**: `ActionsPanel` edita as `Intervention`; `AbmController.plan` monta a `Timeline`, que a EDO e a
+  referência integram por trechos; `AbmControl` as aplica aos agentes.
 - **Calibração com lugares**: `AbmController.prepare` mede c̄ e devolve o modelo com os β do mapa
   (`ContactBasis`); a cena integra a EDO com ele, e o ABM usa o mesmo modelo.
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o

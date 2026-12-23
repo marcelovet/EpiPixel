@@ -768,6 +768,49 @@ medida.
 
 ---
 
+## 10. Medidas de controle
+
+Implementação: `core/model/intervention.gd`, `timeline.gd`, `model_modifiers.gd` e
+`core/abm/abm_control.gd`. Cada medida vale de t = dia da decisão + atraso até o fim da duração. A EDO é
+integrada por trechos em que as medidas não mudam; um passo que contém uma mudança é dividido nela. A
+referência estocástica usa os mesmos trechos (o processo não tem memória, então o sorteio recomeça em cada
+mudança). As correspondências abaixo são derivações próprias.
+
+| Medida | EDO e referência | ABM |
+|---|---|---|
+| Vacinação | S → V a D·ρ indivíduos/dia (ρ = ε na tudo-ou-nada, 1 na *leaky*), até acabar o estoque | D doses/dia a suscetíveis sorteados |
+| Máscara | β_gh × (1 − e·a) por espécie que adere, de cada lado; com uma espécie, (1 − e·a)² | Quem adere (probabilidade a) tem infecciosidade e suscetibilidade × (1 − e) |
+| Isolamento | Cada estágio infeccioso se divide em "circulando" e "isolado" (taxa δ), este com infectividade × (1 − e) | Detecção à taxa δ |
+| Fechamento | β_eq × c̄(fechado)/c̄(aberto), com c̄ medido no mapa | Quem iria ao lugar fica em casa |
+| Abate | Infecciosos saem a δ; todos os estados, a δ·(m − 1)·X·I/N, com m = tamanho médio do grupo | O grupo do caso detectado é retirado |
+
+- **Máscara:** o fator é exato no início. Depois, quem não adere se esgota antes, e a EDO deixa de ser exata
+  se 0 < a < 1.
+- **Isolamento com e = 1:** R = β/(γ + δ).
+- **Abate:** a pressão passa a ser dividida pelo N inicial, porque menos animais no mesmo espaço têm menos
+  contatos. A EDO não sabe quem mora com quem, e a referência não o representa (não é exibida).
+- O R₀, o tamanho final teórico, o equilíbrio e a extinção exibidos são os da epidemia **sem** medidas. Rₜ,
+  pico e casos são os observados.
+
+**Efeito no ABM.** Cada réplica roda com e sem as medidas, com a mesma seed. As duas são idênticas até a
+primeira medida. Os casos evitados e a redução do pico são médias das diferenças, com IC 95%.
+
+**ABM × EDO** (padrões, 60 réplicas):
+
+| Situação | Casos evitados na EDO | No ABM |
+|---|---|---|
+| Máscara (dia 12) e isolamento (dia 15) | 81% | 81% (79 a 83) |
+| As mesmas, 15 dias depois | 26% | 34% (30 a 38) |
+| Trabalho fechado do dia 15 em diante, vila | 16% | 43% (42 a 44) |
+| Abate do grupo, granja | 84% | 72% (58 a 85) |
+
+18. **Medida tardia:** as epidemias do ABM estão em momentos diferentes no dia da medida, e as atrasadas
+    ainda ganham com ela.
+19. **Fechamento:** com o trabalho fechado, os contatos que restam se repetem em casa e se esgotam. A EDO só
+    vê a queda no número de contatos.
+
+---
+
 ## Referências
 
 - Anderson, R. M., & May, R. M. (1991). *Infectious Diseases of Humans: Dynamics and Control*. Oxford University Press.

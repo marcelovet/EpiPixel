@@ -247,3 +247,37 @@ func test_erlang_stages_are_explained_in_the_equations() -> void:
 		scene.values["k_I"] = 5
 		scene.recompute()
 		assert_true(scene._equations.text.contains("k = 5 — 5 subestágios I₁…I_k"), scene._equations.text))
+
+
+func test_actions_change_the_epidemic_and_show_their_effect() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		var free: float = scene.summary["peak_value"]
+		scene._actions_panel.load_scenario("mascara_isolamento")
+		scene.recompute()
+		assert_true(scene.summary["peak_value"] < 0.7 * free, "pico menor")
+		assert_near(scene.summary["r0_ngm"], 3.0, 1e-9, "R₀ é o da epidemia sem medidas")
+		assert_true(scene.recorder.rt[1999] < scene.recorder.rt[0], "Rₜ cai")
+		scene.abm.finish_ensemble_now()
+		scene._refresh_abm_views()
+		assert_true(scene.indicator_text("IND_ACT_CASES").contains("ABM"), scene.indicator_text("IND_ACT_CASES"))
+		assert_true(scene.indicator_text("IND_ACT_COSTS").contains("isoladas"), scene.indicator_text("IND_ACT_COSTS"))
+		scene._actions_panel.clear_actions()
+		scene.recompute()
+		assert_near(scene.summary["peak_value"], free, 0.0, "sem medidas, tudo volta")
+		scene._refresh_abm_views()
+		assert_true(not scene._indicators._values["IND_ACT_CASES"].visible))
+
+
+## Fechar lugares leva à EDO o β medido com eles fechados; sem mapa, a medida não se aplica.
+func test_closure_reaches_the_ode() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		scene._actions_panel.load_scenario("escola")
+		scene.recompute()
+		assert_true(scene._abm_panel.config.actions.is_empty(), "sem mapa, sem efeito")
+		for i in scene.map_count():
+			if scene.map_id(i) == "village":
+				scene.select_map(i)
+		assert_eq(scene._abm_panel.config.actions.size(), 1)
+		var closed: float = R0Ngm.r0(scene.timeline.at(20.0))
+		assert_true(closed < 2.8 and closed > 1.0, "R com a escola fechada: %.2f" % closed)
+		assert_near(R0Ngm.r0(scene.timeline.at(60.0)), 3.0, 1e-9, "reaberta"))

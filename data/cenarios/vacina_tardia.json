@@ -1,0 +1,2 @@
+{"id": "vacina_tardia", "name": "SCENARIO_LATE_VACCINE", "actions": [
+  {"kind": "vaccination", "start": 15, "delay": 10, "rate": 30, "stock": 500, "duration": 1000}]}

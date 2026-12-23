@@ -1,0 +1,3 @@
+{"id": "mascara_isolamento", "name": "SCENARIO_MASK_ISOLATION", "actions": [
+  {"kind": "mask", "start": 12, "coverage": 0.7, "efficacy": 0.4, "duration": 1000},
+  {"kind": "isolation", "start": 15, "rate": 0.15, "efficacy": 0.9, "duration": 1000}]}

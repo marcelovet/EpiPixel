@@ -34,6 +34,9 @@ var alpha: float = 1.0
 var effective_rate: float = 0.0
 var ensemble_result: Dictionary = {}
 var ensemble: Ensemble
+## Linha do tempo das medidas (null = nenhuma) e cache dos contatos com lugares fechados.
+var timeline: Timeline = null
+var _closure_cache: Dictionary = {}
 
 var _acc: float = 0.0
 var _calibration_key: String = ""
@@ -51,6 +54,35 @@ func prepare(model: CompiledModel, abm_config: AbmConfig, step: float) -> Compil
 	_calibrate(r, abm_config, step)
 	factors = ContactBasis.factors(r, abm_config, c_bar)
 	return ContactBasis.equivalent_model(model, factors)
+
+
+## Linha do tempo para `model` (o devolvido por `prepare`). Mede os contatos com cada
+## combinação de lugares fechados, e o tamanho do grupo que o abate atinge.
+func plan(model: CompiledModel, abm_config: AbmConfig, step: float, horizon: float) -> Timeline:
+	var r := AbmRules.new(model)
+	var usable := r.error == "" and MovementBehavior.problem(abm_config, r) == "" and not c_bar.is_empty()
+	model.cull_group_size = _group_size(r, abm_config) if usable else 1.0
+	return Timeline.build(model, abm_config.actions, horizon, func(kinds: Array) -> PackedFloat64Array:
+		if not usable or abm_config.map == null:
+			return PackedFloat64Array()
+		var key := "%s|%s" % [_calibration_key, kinds]
+		if not _closure_cache.has(key):
+			var closed := abm_config.copy()
+			closed.actions.clear()
+			closed.closed_kinds = kinds
+			var measured := AbmCalibration.measure(r, closed, step, abm_config.seed)
+			for k in measured.size():
+				measured[k] = measured[k] / c_bar[k] if c_bar[k] > 0.0 else 1.0
+			_closure_cache[key] = measured
+		return _closure_cache[key])
+
+
+## Moradores por baia, pasto ou casa; sem moradia, o animal e quem está ao alcance dele.
+func _group_size(r: AbmRules, abm_config: AbmConfig) -> float:
+	var kind := MovementBehavior.residence(abm_config.profile(0).movement)
+	if kind >= 0 and abm_config.map != null:
+		return float(r.species_agents[0]) / maxi(1, abm_config.map.zones_for(kind, r.species_id(0)).size())
+	return 1.0 + c_bar[0]
 
 
 func _calibrate(r: AbmRules, abm_config: AbmConfig, step: float) -> void:
@@ -103,6 +135,9 @@ static func _mean_contacts(r: AbmRules, matrix: PackedFloat64Array) -> float:
 ## A referência sem espaço usa os β da EDO e indivíduos iguais: não vale no modo livre
 ## nem com superespalhadores.
 func _reference_applies() -> bool:
+	for a in config.actions:
+		if a.kind == Intervention.Kind.CULLING:
+			return false
 	for g in rules.species:
 		if config.profile(g).dispersion_k > 0.0:
 			return false
@@ -157,6 +192,8 @@ func _process(delta: float) -> void:
 		if _pending_delay < 0.0 and sim != null:
 			ensemble = Ensemble.new(rules, config, dt, t_max, c_bar, config.replicas)
 			ensemble.reference_runs = REFERENCE_RUNS if _reference_applies() else 0
+			ensemble.timeline = timeline if not config.actions.is_empty() else null
+			ensemble.paired = not config.actions.is_empty()
 			ensemble.start()
 	if ensemble != null and ensemble.is_done():
 		ensemble.wait()

@@ -1,6 +1,6 @@
 # Fase 3c — Intervenções e eventos (proposta de design)
 
-**Situação: proposta, ainda não aprovada.** Nada foi implementado.
+**Situação: aprovado pelo usuário em 2026-12-23.** Implementação em duas entregas (seção 6).
 
 ## Intenção
 

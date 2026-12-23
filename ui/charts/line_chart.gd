@@ -20,6 +20,9 @@ var x_label: String = ""
 var y_label: String = ""
 var cursor_t: float = -1.0
 
+## Medidas de controle: {"t": início, "end": fim, "label": texto}; faixa e linha vertical.
+var marks: Array[Dictionary] = []
+
 var _t := PackedFloat64Array()
 var _series: Array[Dictionary] = []
 var _refs: Array[Dictionary] = []
@@ -184,6 +187,17 @@ func _draw() -> void:
 		draw_string(font, Vector2(lx + 14, PAD_TOP - 7), s["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, s["color"])
 		lx += 24.0 + font.get_string_size(s["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
+	for k in marks.size():
+		var span: float = _t[_t.size() - 1] if not _t.is_empty() else 0.0
+		if marks[k]["t"] > span:
+			continue
+		var x0: float = to_px.call(marks[k]["t"], 0.0).x
+		var x1: float = to_px.call(minf(marks[k]["end"], span), 0.0).x
+		var row_y := plot.end.y - 5.0 - 6.0 * k
+		draw_line(Vector2(x0, plot.position.y), Vector2(x0, plot.end.y), Color(0.98, 0.84, 0.45, 0.5), 1.0)
+		draw_line(Vector2(x0, row_y), Vector2(x1, row_y), Color(0.98, 0.84, 0.45, 0.8), 3.0)
+		draw_string(font, Vector2(x0 + 3.0, plot.position.y + 10.0 + 11.0 * k), marks[k]["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, 10,
+			Color(0.98, 0.84, 0.45))
 	# Cursor de tempo com valores
 	if cursor_t >= 0.0:
 		var cx: float = to_px.call(cursor_t, 0.0).x

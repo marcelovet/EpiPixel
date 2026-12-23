@@ -1,0 +1,2 @@
+{"id": "escola", "name": "SCENARIO_SCHOOL", "actions": [
+  {"kind": "closure", "place": "school", "start": 15, "duration": 40}]}

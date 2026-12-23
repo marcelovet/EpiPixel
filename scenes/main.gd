@@ -31,6 +31,9 @@ var reparam: bool = false
 var chart_mode: int = 0
 var model: CompiledModel
 var recorder: Recorder
+## Trajetória da EDO sem as medidas de controle (null = não há medidas).
+var free_recorder: Recorder = null
+var timeline: Timeline
 var summary: Dictionary = {}
 var effective_dt: float = 0.1
 var cursor_t: float = 0.0
@@ -63,6 +66,7 @@ var _diagram: CompartmentDiagram
 var _equations: EquationView
 var _indicators: IndicatorsPanel
 var _abm_panel: AbmPanel
+var _actions_panel: ActionsPanel
 var _world: WorldView
 var _style_legend: Label
 var _abm_report: AbmReport
@@ -336,12 +340,22 @@ func recompute() -> void:
 	if abm_enabled:
 		model = abm.prepare(model, _abm_panel.config, effective_dt)
 		p.merge(model.params, true)
+	_setup_actions()
+	timeline = abm.plan(model, _abm_panel.config, effective_dt, t_max)
+	abm.timeline = timeline
 	recorder = OdeRK4.integrate(model, t_max, effective_dt)
-	Summary.fill_rt(model, recorder)
 	summary = Summary.compute(model, recorder)
+	free_recorder = null
+	if not _abm_panel.config.actions.is_empty():
+		free_recorder = recorder
+		recorder = timeline.integrate(t_max, effective_dt)
+		_summarize_actions()
+	recorder.rt.resize(recorder.t.size())
 	_flux_scale = 0.0
-	for x in recorder.states:
-		for f in model.transition_fluxes(x):
+	for i in recorder.t.size():
+		var current := timeline.at(recorder.t[i])
+		recorder.rt[i] = R0Ngm.compute(current, recorder.states[i])
+		for f in current.transition_fluxes(recorder.states[i]):
 			_flux_scale = maxf(_flux_scale, f)
 	var r0: float = summary["r0_ngm"]
 	if r0 < 1.0:
@@ -366,6 +380,35 @@ func recompute() -> void:
 	else:
 		cursor_t = minf(cursor_t, _t_end())
 		_update_cursor()
+
+
+## Medidas com efeito no modelo e no mapa atuais, para a EDO e o ABM.
+func _setup_actions() -> void:
+	var config := _abm_panel.config
+	var with_places := abm_enabled and config.map != null
+	var routine := false
+	for g in model.species:
+		routine = routine or config.profile(g).movement == AbmConfig.Movement.ROUTINE
+	var available := [CompiledModel.vaccine_transition(definition) >= 0, true, true, with_places and routine, true]
+	var names := population.species_names if population != null and population.count() > 1 else PackedStringArray()
+	if _actions_panel.needs_setup(names, available):
+		_actions_panel.setup(names, available)
+	config.actions = _actions_panel.effective()
+
+
+## Pico e casos com as medidas; as demais grandezas (R₀, tamanho final teórico...) são as da
+## epidemia sem elas.
+func _summarize_actions() -> void:
+	var infectious := Summary.infectious_series(model, recorder)
+	var peak := AbmMetrics.peak(infectious, recorder.t)
+	var last := recorder.t.size() - 1
+	var free_last := free_recorder.t.size() - 1
+	summary["free_peak"] = summary["peak_value"]
+	summary["averted"] = free_recorder.cumulative[free_last] - recorder.cumulative[last]
+	summary["free_cases"] = free_recorder.cumulative[free_last]
+	summary["peak_t"] = peak.x
+	summary["peak_value"] = peak.y
+	summary["final_size_obs"] = (recorder.cumulative[last] + summary["infected_initial"]) / float(model.expression_vars()["N"])
 
 
 func _restart_abm(warnings: PackedStringArray) -> void:
@@ -455,6 +498,10 @@ func _update_chart() -> void:
 				if population == null and endemic.has(c.id) and c.is_infectious():
 					refs.append({"value": endemic[c.id], "color": c.color.lightened(0.3),
 						"label": tr("CHART_ENDEMIC_REF") % c.id})
+			if free_recorder != null:
+				var c := _first_infectious()
+				series.append({"name": tr("CHART_FREE") % c.id, "color": Color(0.75, 0.75, 0.8), "shape": c.shape,
+					"values": Summary.infectious_series(model, free_recorder), "width": 1.0, "markers": false})
 			y_label = tr("CHART_Y_INDIVIDUALS")
 		1:
 			var c := _first_infectious()
@@ -474,6 +521,7 @@ func _update_chart() -> void:
 					"markers": false})
 			refs.append({"value": 1.0, "color": Color(0.9, 0.4, 0.4), "label": tr("CHART_RT_THRESHOLD")})
 			y_label = tr("CHART_Y_RT")
+	_chart.marks = _action_marks()
 	_chart.set_data(recorder.t, series, refs, tr("CHART_X"), y_label)
 	_chart.tooltip_text = tr(CHART_KEYS[chart_mode] + "_TIP")
 	_style_legend.visible = run != null
@@ -493,6 +541,14 @@ func _mean_series(color: Color, shape: String, label: String, mean: PackedFloat6
 		"band_lo": lo, "band_hi": hi, "dashed": true, "width": 1.5, "legend": false, "markers": false}
 
 
+## Início de cada medida, para o gráfico.
+func _action_marks() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for a in _abm_panel.config.actions:
+		out.append({"t": a.begin(), "end": a.end(), "label": tr(ActionsPanel.KIND_KEYS[a.kind])})
+	return out
+
+
 func _first_infectious() -> CompartmentDef:
 	for c in definition.compartments:
 		if c.is_infectious():
@@ -505,7 +561,7 @@ func _update_cursor() -> void:
 		return
 	var idx := recorder.index_at(cursor_t)
 	var x := recorder.states[idx]
-	_diagram.set_state(model.transition_fluxes(x), _flux_scale, _by_compartment(model.compartment_totals(x)))
+	_diagram.set_state(timeline.at(cursor_t).transition_fluxes(x), _flux_scale, _by_compartment(model.compartment_totals(x)))
 	_chart.set_cursor(cursor_t)
 	_time.set_time(cursor_t, _t_end(), _abm_active() and abm.config.map != null)
 	var names := population.species_names if population != null else PackedStringArray()
@@ -573,9 +629,10 @@ func _update_abm_info() -> void:
 		"cbar": abm.contacts_mean, "beta_c": beta_c, "beta_implied": sim.implied_beta(),
 		"r0_run": AbmMetrics.emergent_r0(sim), "result": abm.ensemble_result, "progress": abm.ensemble_progress(),
 		"replicas": abm.config.replicas, "ode_peak": ode_peak, "extinction_theory": extinction,
-		"r0_expected": summary["index_cases_expected"] if abm.config.calibrated else NAN,
+		"r0_expected": summary["index_cases_expected"] if abm.config.calibrated and abm.config.actions.is_empty() else NAN,
 	}
 	_indicators.show_abm(info)
+	_indicators.show_actions(summary, abm.ensemble_result.get("baseline", {}))
 	var names := population.species_names if population != null and population.count() > 1 else PackedStringArray()
 	_indicators.show_places(abm.ensemble_result.get("places", AbmMetrics.infections_by_place(sim)), abm.factors, abm.cv2,
 		names, true, abm.contacts_error)
@@ -610,7 +667,7 @@ func _update_abm_info() -> void:
 ## mais de um compartimento infeccioso.
 func _extinction_theory() -> float:
 	var stages: int = summary.get("offspring_m", 0)
-	if model.species > 1 or stages <= 0:
+	if model.species > 1 or stages <= 0 or not abm.config.actions.is_empty():
 		return NAN
 	var k := abm.config.profile(0).dispersion_k
 	if k <= 0.0:
@@ -720,6 +777,10 @@ func _build_ui() -> void:
 	_params.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_params.values_changed.connect(func() -> void: _dirty = true)
 	left_inner.add_child(_params)
+	_actions_panel = ActionsPanel.new()
+	_actions_panel.changed.connect(func() -> void: _dirty = true)
+	left_inner.add_child(_actions_panel)
+	left_inner.add_child(HSeparator.new())
 	_abm_panel = AbmPanel.new()
 	_abm_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_abm_panel.p_provider = _free_mode_p

@@ -104,3 +104,17 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
 28. **Cães com território.** Escolha *Cães e pessoas na vila* e zere as saídas: a infecção fica entre
     vizinhos e o pico cai mais da metade. Aumente para 1 saída por dia: o ABM quase coincide com a EDO.
     Que medida de controle isso sugere para cães errantes?
+
+## Experimentos sugeridos com medidas de controle (Fase 3c)
+
+29. **Quinze dias.** No SIR padrão, escolha o exemplo *Máscara e isolamento*. As medidas evitam cerca de 80%
+    dos casos. Adie as duas em 15 dias: sobra cerca de um terço desse efeito. Veja o Rₜ no dia em que cada
+    medida começa.
+30. **O que fechar?** No mapa *Vila*, compare o fechamento da escola e do trabalho por 40 dias: casos
+    evitados e pessoas-dia em casa. Depois, feche o trabalho por 1000 dias. Por que o ABM evita muito mais
+    casos do que a EDO?
+31. **Vacina que chega tarde.** No SIRV *leaky*, ponha ν = 0 e escolha *Vacina que chega tarde*. Mude a decisão
+    e o atraso para 0. Por que as mesmas doses evitam o dobro dos casos? E por que, com atraso, nem todo o
+    estoque é usado?
+32. **Abate ou isolamento?** No mapa *Granja*, compare *Abate sanitário* com só o isolamento: casos evitados e
+    custo. Quantos animais foram abatidos para cada caso evitado?
