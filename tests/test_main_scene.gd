@@ -240,3 +240,10 @@ func test_layout_fits_the_window_on_every_map() -> void:
 					await (Engine.get_main_loop() as SceneTree).process_frame
 				var needed: float = scene._root.get_combined_minimum_size().x
 				assert_true(needed <= 1280.0 - 16.0, "largura mínima %d com população %d e mapa %d" % [needed, i, m]))
+
+
+func test_erlang_stages_are_explained_in_the_equations() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		scene.values["k_I"] = 5
+		scene.recompute()
+		assert_true(scene._equations.text.contains("k = 5 — 5 subestágios I₁…I_k"), scene._equations.text))

@@ -50,6 +50,12 @@ scenes/main.gd (orquestra) ◄────────────────�
   - `rng.gd`: gerador com seed central; toda aleatoriedade passa por ele.
   - `recorder.gd`: séries temporais (a mesma grade de tempo na EDO e no ABM).
 - **`data/populacoes/`**: populações com várias espécies (ver abaixo).
+- **`data/mapas/`**: mapas com lugares (`WorldMap`). Cada zona tem `kind` (`home`, `work`, `school`,
+  `market`, `pasture`, `pen`, `refuge`), `x`, `y`, `w`, `h`, `capacity` (peso na distribuição dos
+  moradores), `species` (ids; ausente = todas) e, para uma grade, `repeat` (`cols`, `rows`, `dx`,
+  `dy`). `radius` é o raio de contato do mapa. Uma população escolhe o seu com `"map"`.
+- **Calibração com lugares**: `AbmController.prepare` mede c̄ e devolve o modelo com os β do mapa
+  (`ContactBasis`); a cena integra a EDO com ele, e o ABM usa o mesmo modelo.
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o
   diagrama são desenhados com `_draw()`.
 - **`scenes/main.gd`**: único ponto que liga núcleo e interface. Constrói a

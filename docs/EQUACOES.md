@@ -664,6 +664,74 @@ Continuação da lista da §6.5:
 
 ---
 
+## 9. Lugares e rotinas
+
+Implementação: `core/abm/world_map.gd`, `core/abm/contact_basis.gd`,
+`core/abm/behaviors/place_behavior.gd`, `confined_walk.gd` e `daily_routine.gd`. Dados:
+`data/mapas/*.json`. São escolhas de modelagem, sem equivalente na EDO.
+
+### 9.1 Movimento
+
+- **Dentro de um lugar:** passeio aleatório com reflexão exata nas paredes. A distribuição
+  estacionária é uniforme. Entre lugares, a pessoa aparece num ponto ao acaso do destino.
+  Paredes não bloqueiam contatos: só a distância conta.
+- **Confinado:** cada animal fica na sua baia.
+- **Rotina diária:** a cada dia, a pessoa sorteia a hora de sair, H₁ ~ Normal(h₁, s), e de voltar,
+  H₂ ~ Normal(h₂, s). Entre elas, está no trabalho ou na escola; com probabilidade d, num lugar
+  qualquer do mapa. Depois, com probabilidade m, passa 2 h no mercado. Em t, está onde o plano diz.
+- **Passo de 2,4 h:** sem ruído, a fração de tempo no trabalho é a da grade (0,4, e não 9/24). Com
+  s ≥ 1 h, o ruído corrige a média: o teste exige erro < 2%. O passo do ABM não passa de 0,1 dia.
+- Quem morre é reposto na mesma casa e no mesmo trabalho.
+
+### 9.2 Calibração
+
+c̄_gh(mapa) é a média de 8 dias inteiros com todos os agentes. Cada par (g, h) segue uma regra:
+
+| Regra | Pares "contatos do mapa" | Pares "campo aberto" |
+|---|---|---|
+| Mesmos contatos médios | todos | nenhum |
+| Misto (padrão com várias espécies) | g = h | g ≠ h |
+| Mesma transmissão por contato | nenhum | todos |
+
+- Contatos do mapa: b = β·C/c̄(mapa). O β digitado vale no mapa.
+- Campo aberto: b = β·C/c̄(ref), com c̄(ref) = (N_h − δ_gh)·P(d ≤ r) da fórmula do retângulo
+  (§6.2), sempre no mundo e no raio padrão (32 × 18, r = 2). No mapa, isso equivale a
+  **β_eq = β·c̄(mapa)/c̄(ref)**.
+
+β_eq substitui β na EDO, no R₀, no equilíbrio e na referência estocástica, e o ABM é calibrado como
+antes, pois β_eq·C/c̄(mapa) = β·C/c̄(ref). Em campo aberto, o tamanho dos lugares e o raio mudam o R₀,
+mesmo com transmissão por frequência. No núcleo triangular,
+E[(1 − d/r)⁺] = (1/r)∫₀ʳ P(d ≤ s) ds (derivação própria).
+
+**Saturação.** Se um contato infecta com probabilidade P em meio subpasso, a força entregue é
+P/(−ln(1 − P)) da pedida: 90% com P = 0,2. A interface avisa acima disso.
+
+### 9.3 Desigualdade e repetição de contatos
+
+CV² é a variância dos contatos médios por indivíduo (com a própria espécie) sobre a média ao
+quadrado. É medido pela covariância entre dois blocos de 4 dias, que exclui o ruído de amostragem.
+Com contatos ao acaso, R₀ cresce por 1 + CV² (Anderson & May, 1991; Keeling & Rohani, 2008, p. 66,
+citada pela revisão independente). Com contatos repetidos, os vizinhos se esgotam, e o fator é só um
+limite superior.
+
+### 9.4 ABM × EDO: comportamentos novos sem correspondência na EDO
+
+11. **Contatos repetidos.** Efeito pequeno se os grupos se ligam: na vila, a média dos picos fica 5%
+    abaixo da EDO (no campo aberto, 2% acima), porque o trabalho mistura as casas.
+12. **Compartimentação.** Na granja, a infecção só passa entre baias vizinhas: o pico cai 90% com o
+    mesmo β e os mesmos contatos médios. Com r = 1,5, que alcança mais longe, cai 61%.
+13. **Separação entre espécies.** Na fazenda, a transmissão entre bovinos e pessoas fica em 3% da
+    digitada.
+14. **Hora do dia.** O contato varia ao longo do dia; a calibração usa a média diária.
+
+Valores com os parâmetros padrão e 100 réplicas. Verificação: 819 baias isoladas de 5 animais
+seguem a distribuição exata do tamanho final (χ² = 0,9, crítico 18,5); a incidência no primeiro dia é
+a da EDO equivalente nas regras "mesmos contatos" e "mesma transmissão por contato"; a fração das
+infecções em cada lugar segue tempo × contatos (0,752 contra 0,746); metade do Δt não muda o pico nem
+os lugares. O ruído de c̄ (desvio-padrão entre seeds) é de 0,5% na vila e 0,25% na granja.
+
+---
+
 ## Referências
 
 - Anderson, R. M., & May, R. M. (1991). *Infectious Diseases of Humans: Dynamics and Control*. Oxford University Press.

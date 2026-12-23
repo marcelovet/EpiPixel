@@ -29,6 +29,10 @@ Especificação completa: [`instructions.md`](instructions.md).
   (passeio aleatório, mistura homogênea, voos de Lévy) e superespalhadores
   (infecciosidade individual Gama, com a teoria da extinção precoce de
   Lloyd-Smith et al. generalizada para período Erlang).
+- **Fase 3b, 1ª entrega — Lugares e rotinas**: mapas com casas, trabalho, escola, mercado e baias
+  (`data/mapas/`: *Vila*, *Granja*, *Fazenda*), rotina diária e confinamento, três regras de
+  calibração que levam o β do mapa à EDO e ao R₀, onde ocorrem as infecções e desigualdade de
+  contatos. Faltam o rebanho, o território dos cães e a fauna noturna (2ª entrega).
 
 ## Como executar
 
@@ -56,7 +60,7 @@ ABM (`tests/run.sh abm_validation`).
 core/      núcleo de simulação, sem dependência de cenas (testável headless)
   abm/     simulação baseada em agentes (behaviors/: movimento e infecciosidade por perfil)
 models/    definições de modelos em JSON (um arquivo por modelo)
-data/      populações com várias espécies (data/populacoes/*.json)
+data/      populações com várias espécies (populacoes/) e mapas com lugares (mapas/)
 ui/        componentes de interface
 scenes/    cenas
 i18n/      traduções (chaves → texto)

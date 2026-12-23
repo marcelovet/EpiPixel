@@ -34,5 +34,5 @@ func show_model(def: ModelDefinition, params: Dictionary, density: bool, model: 
 		var ci := def.compartment_index(t.from_id)
 		var k := model.stage_count[ci]
 		if k > 1:
-			lines.append(tr("EQ_ERLANG") % [t.from_id, k, k, t.from_id, k, EquationText.rate_symbol(def, t)])
+			lines.append(tr("EQ_ERLANG") % [t.from_id, k, k, t.from_id, t.from_id, k, EquationText.rate_symbol(def, t)])
 	text = "\n".join(lines)

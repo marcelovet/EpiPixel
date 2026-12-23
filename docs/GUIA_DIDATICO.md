@@ -75,3 +75,19 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
     (Na *leaky*, cada vacinado continua exposto a cada contato.) Agora ponha ν = 0,01: na
     tudo-ou-nada, quem não respondeu é vacinado de novo e a proteção passa de ε. Por que a
     comparação entre as vacinas deixa de ser justa?
+
+## Experimentos sugeridos com lugares (Fase 3b)
+
+22. **Vila: contatos que se repetem.** No SIR padrão, escolha o mapa *Vila*. O número médio de
+    contatos é o mesmo que a EDO supõe, mas em casa e no trabalho eles são sempre com os mesmos. O
+    pico cai pouco (cerca de 5%). Por que o trabalho e a escola quase desfazem o efeito das casas?
+    Veja em que lugares ocorrem as infecções.
+23. **Quantos contatos há na vila?** Mude a calibração para *Mesma transmissão por contato*. O R₀ cai
+    para cerca de 0,8, também na EDO. O que mudou: o patógeno ou o ambiente?
+24. **Granja: barreiras.** Escolha o mapa *Granja*. O β e os contatos médios são os mesmos, mas o pico
+    cai 90%. Aumente o raio de contato de 1 para 1,5: a cerca deixa de proteger. Reduza para 0,5: em
+    mais da metade das rodadas, a infecção some logo.
+25. **Fazenda: separação entre espécies.** Escolha a população *Fazenda*. No modo *Misto*, a EDO já
+    mostra poucos casos humanos, porque só parte das pessoas entra nas baias. Mude para *Mesmos
+    contatos médios*: os casos humanos disparam. Que erro essa calibração comete quando duas espécies
+    quase não se encontram?
