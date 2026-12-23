@@ -91,3 +91,16 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
     mostra poucos casos humanos, porque só parte das pessoas entra nas baias. Mude para *Mesmos
     contatos médios*: os casos humanos disparam. Que erro essa calibração comete quando duas espécies
     quase não se encontram?
+
+## Experimentos sugeridos com animais (Fase 3b)
+
+26. **Fauna e bovinos: transbordamento.** Escolha a população *Fauna silvestre e bovinos*. Quantos dias a
+    infecção demora para passar aos bovinos? Reduza o alcance noturno de 12 para 6: a epidemia nos
+    bovinos quase some no ABM, mas não na EDO. Por que a EDO não enxerga a chance de o transbordamento
+    não acontecer?
+27. **Rebanho.** Com *Uma espécie*, N = 400 e o mapa *Campo e mata*, escolha a calibração *Mesma
+    transmissão por contato* e β = 1,5. Anote o R₀. Zere coesão e alinhamento: o R₀ cai para pouco mais da
+    metade. Repita com *Mesmos contatos médios*: por que agora o rebanho quase não faz diferença?
+28. **Cães com território.** Escolha *Cães e pessoas na vila* e zere as saídas: a infecção fica entre
+    vizinhos e o pico cai mais da metade. Aumente para 1 saída por dia: o ABM quase coincide com a EDO.
+    Que medida de controle isso sugere para cães errantes?

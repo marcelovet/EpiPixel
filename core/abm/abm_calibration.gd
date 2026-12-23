@@ -10,6 +10,8 @@ const SEED_OFFSET := 7919
 ## Com mapa: dois blocos de dias inteiros, com todos os agentes, no máximo a cada MIN_STEP.
 const BLOCK_DAYS := 4
 const MIN_STEP := 0.05
+## Rodadas independentes, em paralelo: rebanho e pares raros variam muito entre rodadas.
+const RUNS := 8
 
 
 static func measure(rules: AbmRules, config: AbmConfig, dt: float, seed: int) -> PackedFloat64Array:
@@ -46,7 +48,29 @@ static func measure(rules: AbmRules, config: AbmConfig, dt: float, seed: int) ->
 ##   contacts: matriz c̄_gh, média de dias inteiros;
 ##   cv2: por espécie g, variância/média² dos contatos de cada um com a própria espécie. É
 ##   a covariância entre dois blocos de dias, que ignora o ruído de amostragem.
+## Média de RUNS rodadas em paralelo; chame da thread principal.
 static func measure_places(rules: AbmRules, config: AbmConfig, dt: float, seed: int) -> Dictionary:
+	var runs: Array[Dictionary] = []
+	runs.resize(RUNS)
+	var mutex := Mutex.new()
+	var task := WorkerThreadPool.add_group_task(func(k: int) -> void:
+		var one := _measure_run(rules, config, dt, hash([seed, "lugares", k]))
+		mutex.lock()
+		runs[k] = one
+		mutex.unlock(), RUNS)
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	var out := {}
+	for key: String in ["contacts", "cv2"]:
+		var mean := PackedFloat64Array()
+		mean.resize(runs[0][key].size())
+		for one in runs:
+			for i in mean.size():
+				mean[i] += one[key][i] / RUNS
+		out[key] = mean
+	return out
+
+
+static func _measure_run(rules: AbmRules, config: AbmConfig, dt: float, seed: int) -> Dictionary:
 	var g_count := rules.species
 	var ones := PackedFloat64Array()
 	ones.resize(g_count * g_count)

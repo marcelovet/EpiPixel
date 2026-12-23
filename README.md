@@ -32,7 +32,9 @@ Especificação completa: [`instructions.md`](instructions.md).
 - **Fase 3b, 1ª entrega — Lugares e rotinas**: mapas com casas, trabalho, escola, mercado e baias
   (`data/mapas/`: *Vila*, *Granja*, *Fazenda*), rotina diária e confinamento, três regras de
   calibração que levam o β do mapa à EDO e ao R₀, onde ocorrem as infecções e desigualdade de
-  contatos. Faltam o rebanho, o território dos cães e a fauna noturna (2ª entrega).
+  contatos.
+- **Fase 3b, 2ª entrega — Animais**: rebanho (*boids*), território com saídas exploratórias e fauna
+  noturna, com as populações *Fauna silvestre e bovinos* e *Cães e pessoas na vila*.
 
 ## Como executar
 

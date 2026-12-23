@@ -681,11 +681,23 @@ Implementação: `core/abm/world_map.gd`, `core/abm/contact_basis.gd`,
   qualquer do mapa. Depois, com probabilidade m, passa 2 h no mercado. Em t, está onde o plano diz.
 - **Passo de 2,4 h:** sem ruído, a fração de tempo no trabalho é a da grade (0,4, e não 9/24). Com
   s ≥ 1 h, o ruído corrige a média: o teste exige erro < 2%. O passo do ABM não passa de 0,1 dia.
-- Quem morre é reposto na mesma casa e no mesmo trabalho.
+- Quem morre é reposto na mesma casa e no mesmo trabalho (ou baia, território ou refúgio).
+- **Rebanho** (`herd.gd`, *boids*; Reynolds, 1987): a direção de cada animal é a da soma da sua
+  direção atual, da coesão (rumo ao centro dos vizinhos), do alinhamento e da separação, mais o
+  ruído do passeio aleatório. A velocidade é constante. A coesão diminui com o número n de vizinhos,
+  por 1 − n/14, e cessa em 14: sem esse limite (escolha nossa), os grupos se fundem sem parar e os
+  contatos não chegam a um regime. Cada animal olha os vizinhos a cada dois passos. O rebanho se
+  forma por 15 dias antes de t = 0.
+- **Território** (`territory.gd`): processo de Ornstein–Uhlenbeck em torno de um centro próprio, com a
+  solução exata a cada passo, x' = c + (x − c)e^(−θΔt) + σ√(1 − e^(−2θΔt))·ξ, e θ = v/σ. Em regime, cada
+  coordenada é Normal(c, σ) (Uhlenbeck & Ornstein, 1930). As saídas começam com taxa u, têm duração
+  exponencial de média τ e levam a um ponto qualquer do mundo.
+- **Fauna noturna** (`nocturnal.gd`): das 5 h às 19 h, no refúgio; à noite, o mesmo processo em torno
+  do centro do refúgio, com desvio-padrão igual ao alcance noturno. t = 0 é meia-noite.
 
 ### 9.2 Calibração
 
-c̄_gh(mapa) é a média de 8 dias inteiros com todos os agentes. Cada par (g, h) segue uma regra:
+c̄_gh(mapa) é a média de 8 rodadas independentes, de 8 dias inteiros cada, com todos os agentes. Cada par (g, h) segue uma regra:
 
 | Regra | Pares "contatos do mapa" | Pares "campo aberto" |
 |---|---|---|
@@ -728,7 +740,20 @@ Valores com os parâmetros padrão e 100 réplicas. Verificação: 819 baias iso
 seguem a distribuição exata do tamanho final (χ² = 0,9, crítico 18,5); a incidência no primeiro dia é
 a da EDO equivalente nas regras "mesmos contatos" e "mesma transmissão por contato"; a fração das
 infecções em cada lugar segue tempo × contatos (0,752 contra 0,746); metade do Δt não muda o pico nem
-os lugares. O ruído de c̄ (desvio-padrão entre seeds) é de 0,5% na vila e 0,25% na granja.
+os lugares. No modo misto, com fauna e bovinos, a incidência do primeiro dia também é a da EDO, dentro
+do erro, nos dois pares (`test_abm_animals.gd`).
+
+15. **Rebanho.** Com os mesmos contatos médios, quase não muda a epidemia (pico a −12% da EDO, com ou
+    sem coesão). O que ele muda é a **quantidade** de contatos, que quase dobra.
+16. **Território.** Sem saídas, a infecção fica entre vizinhos: o pico cai 55%. Com uma saída por dia,
+    cai 3%.
+17. **Fauna noturna.** O transbordamento só ocorre à noite. A EDO usa a média do dia e não vê a hora.
+    O pico nos bovinos depende de quando ocorre o primeiro transbordamento, e a curva média fica bem
+    abaixo da EDO, que o supõe contínuo.
+
+**Ruído de c̄** (desvio-padrão entre seeds): 0,1 a 0,9% em geral e 7% no par raro fauna–bovinos. Nos
+pares em campo aberto, ele só afeta o β_eq mostrado e a EDO: no ABM, b = β·C/c̄(ref) não depende da
+medida.
 
 ---
 
@@ -749,6 +774,8 @@ os lugares. O ruído de c̄ (desvio-padrão entre seeds) é de 0,5% na vila e 0,
 - Lloyd-Smith, J. O., Schreiber, S. J., Kopp, P. E., & Getz, W. M. (2005). Superspreading and the effect of individual variation on disease emergence. *Nature*, 438(7066), 355–359. https://doi.org/10.1038/nature04153
 - Ma, J., & Earn, D. J. D. (2006). Generality of the final size formula for an epidemic of a newly invading infectious disease. *Bulletin of Mathematical Biology*, 68(3), 679–702.
 - Marsaglia, G., & Tsang, W. W. (2000). A simple method for generating gamma variables. *ACM Transactions on Mathematical Software*, 26(3), 363–372. https://doi.org/10.1145/358407.358414
+- Reynolds, C. W. (1987). Flocks, herds and schools: A distributed behavioral model. *ACM SIGGRAPH Computer Graphics*, 21(4), 25–34. https://doi.org/10.1145/37402.37406
+- Uhlenbeck, G. E., & Ornstein, L. S. (1930). On the theory of the Brownian motion. *Physical Review*, 36(5), 823–841. https://doi.org/10.1103/PhysRev.36.823
 - van den Driessche, P., & Watmough, J. (2002). Reproduction numbers and sub-threshold endemic equilibria for compartmental models of disease transmission. *Mathematical Biosciences*, 180(1–2), 29–48.
 - Viswanathan, G. M., Buldyrev, S. V., Havlin, S., da Luz, M. G. E., Raposo, E. P., & Stanley, H. E. (1999). Optimizing the success of random searches. *Nature*, 401(6756), 911–914. https://doi.org/10.1038/44831
 - Vynnycky, E., & White, R. G. (2010). *An Introduction to Infectious Disease Modelling*. Oxford University Press.
