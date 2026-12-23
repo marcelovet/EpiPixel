@@ -36,9 +36,9 @@ func prepare(sim: AbmSim, g: int) -> void:
 	var order := PackedInt32Array(range(count))
 	for i in range(count - 1, 0, -1):
 		var j := sim.rng.randi_range(0, i)
-		var held := order[i]
+		var swapped := order[i]
 		order[i] = order[j]
-		order[j] = held
+		order[j] = swapped
 	var students := roundi(count * profile.school_share)
 	for k in count:
 		_homes.append(home[sim.members[g][k]])
@@ -66,6 +66,7 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var market_end := _market_end
 	var kinds := sim.config.map.kind
 	var shut := closed
+	var sick := held
 	kept_home = 0
 	for k in members.size():
 		var z := homes[k]
@@ -77,6 +78,8 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 			if not shut.is_empty() and z != homes[k] and shut[kinds[z]] == 1:
 				z = homes[k]
 				kept_home += 1
+			if not sick.is_empty() and sick[members[k]] == 1:
+				z = homes[k]
 		targets[k] = z
 	_targets = targets
 	_walk(sim, members, targets, dt)
@@ -87,11 +90,15 @@ func max_step() -> float:
 	return 0.1
 
 
+func can_stay_home() -> bool:
+	return true
+
+
 func _plan_day(rng: Rng) -> void:
 	var sd := profile.schedule_sd
 	for k in _homes.size():
 		_destination[k] = _workplace[k]
-		if rng.randf() < profile.deviation:
+		if rng.randf() < profile.deviation * (1.0 - barrier):
 			_destination[k] = _anywhere[rng.randi_range(0, _anywhere.size() - 1)]
 		_leave[k] = clampf(profile.work_start + sd * rng.randfn(), 0.0, 24.0)
 		_back[k] = clampf(profile.work_end + sd * rng.randfn(), _leave[k], 24.0)

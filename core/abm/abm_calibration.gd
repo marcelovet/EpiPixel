@@ -116,3 +116,45 @@ static func _measure_run(rules: AbmRules, config: AbmConfig, dt: float, seed: in
 		var product := mean_a * mean_c
 		cv2.append(maxf(0.0, cross / product - 1.0) if product > 0.0 else 0.0)
 	return {"contacts": contacts, "cv2": cv2}
+
+
+## Contatos (com a própria espécie) de quem fica em casa, divididos pelos dos demais: a parte da
+## transmissão que o autoisolamento não evita num mapa com rotina.
+static func stay_home_ratio(rules: AbmRules, config: AbmConfig, dt: float, seed: int, g: int) -> float:
+	var ones := PackedFloat64Array()
+	ones.resize(rules.species * rules.species)
+	ones.fill(1.0)
+	var totals: Array[Vector2] = []
+	totals.resize(RUNS)
+	var mutex := Mutex.new()
+	var task := WorkerThreadPool.add_group_task(func(k: int) -> void:
+		var sim := AbmSim.new(rules, config, dt, dt, hash([seed, "em casa", k]), ones)
+		var held := PackedByteArray()
+		held.resize(sim.n)
+		for pos in range(0, sim.members[g].size(), 20):
+			held[sim.members[g][pos]] = 1
+		sim.movers[g].held = held
+		var step := maxf(sim.sub_dt, MIN_STEP)
+		var sums := PackedFloat64Array()
+		sums.resize(sim.n * rules.species)
+		for s in roundi(BLOCK_DAYS / step):
+			sim.move_agents(step)
+			sim.rebuild_hash()
+			sim.add_contacts(sums)
+		var home := 0.0
+		var others := 0.0
+		var count := 0
+		for i in sim.members[g]:
+			if held[i] == 1:
+				home += sums[i * rules.species + g]
+				count += 1
+			else:
+				others += sums[i * rules.species + g]
+		mutex.lock()
+		totals[k] = Vector2(home / maxi(1, count), others / maxi(1, sim.members[g].size() - count))
+		mutex.unlock(), RUNS)
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	var sum := Vector2.ZERO
+	for v in totals:
+		sum += v
+	return sum.x / sum.y if sum.y > 0.0 else 0.0

@@ -70,7 +70,7 @@ var counts := PackedInt32Array()
 var index_ids := PackedInt32Array()
 
 ## Eventos de infecção: tempo, infectado, infectante (ids), local, espécie do
-## infectado e espécie-fonte.
+## infectado e espécie-fonte (infectante e fonte −1: caso trazido de fora).
 var ev_t := PackedFloat64Array()
 var ev_infectee := PackedInt32Array()
 var ev_infector := PackedInt32Array()
@@ -142,6 +142,7 @@ func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: flo
 			members[species[i]].append(i)
 			i += 1
 	for g in _species_count:
+		movers[g].barrier = config.barrier
 		movers[g].prepare(self, g)
 	for a in n:
 		px[a] = rng.randf() * config.world_w
@@ -296,7 +297,11 @@ func substep() -> void:
 	prev_y = py.duplicate()
 	if not idle_skip or rules.has_infection(counts):
 		move_clock = t_next - sub_dt
+		if control != null:
+			control.before_move(self)
 		move_agents(sub_dt)
+		if control != null:
+			control.after_move(self)
 	if _next_clock < t_next:
 		var next_clock := INF
 		for i in n:
@@ -388,6 +393,10 @@ func _infect_half_step(time: float) -> void:
 		return
 	var g_count := _species_count
 	var half := 0.5 * sub_dt
+	# Arrays locais no laço por agente: ver MovementBehavior._advance_all.
+	var controlled := control != null
+	var reach := control.target if controlled else PackedFloat32Array()
+	var caution := control.caution if controlled else PackedFloat64Array()
 	for i in n:
 		if _receives[comp[i]] == 0:
 			continue
@@ -396,9 +405,10 @@ func _infect_half_step(time: float) -> void:
 		var pi := i * g_count
 		for h in g_count:
 			hazard += _contact_total[base + h] * _pressure[pi + h]
-		if control != null:
-			hazard *= control.target[i]
-		if hazard > 0.0 and rng.randf() < 1.0 - exp(-hazard * half):
+		var reduced := hazard
+		if controlled:
+			reduced *= reach[i] * caution[species[i]]
+		if reduced > 0.0 and rng.randf() < 1.0 - exp(-reduced * half):
 			_infect(i, time, hazard)
 
 
@@ -478,6 +488,19 @@ func _infect(i: int, time: float, hazard: float) -> void:
 	ev_species.append(species[i])
 	ev_source_species.append(h)
 	_move_to(i, rules.contact_dest[s][pick / g_count], time)
+	_fresh[i] = 1 if rules.infectivity[comp[i]] > 0.0 else 0
+
+
+## Infecção trazida de fora (viajante): um caso sem infectante local.
+func import_case(i: int, dest: int, time: float) -> void:
+	ev_t.append(time)
+	ev_infectee.append(agent_id[i])
+	ev_infector.append(-1)
+	ev_x.append(px[i])
+	ev_y.append(py[i])
+	ev_species.append(species[i])
+	ev_source_species.append(-1)
+	_move_to(i, dest, time)
 	_fresh[i] = 1 if rules.infectivity[comp[i]] > 0.0 else 0
 
 

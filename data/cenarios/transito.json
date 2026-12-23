@@ -1,0 +1,2 @@
+{"id": "transito", "name": "SCENARIO_TRANSIT", "actions": [
+  {"kind": "transit", "start": 0, "rate": 0.05, "duration": 1000}]}

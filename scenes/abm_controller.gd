@@ -57,23 +57,69 @@ func prepare(model: CompiledModel, abm_config: AbmConfig, step: float) -> Compil
 
 
 ## Linha do tempo para `model` (o devolvido por `prepare`). Mede os contatos com cada
-## combinação de lugares fechados.
+## combinação de lugares fechados e barreira, e o que o autoisolamento em casa evita.
 func plan(model: CompiledModel, abm_config: AbmConfig, step: float, horizon: float) -> Timeline:
 	var r := AbmRules.new(model)
 	var usable := r.error == "" and MovementBehavior.problem(abm_config, r) == "" and not c_bar.is_empty()
-	return Timeline.build(model, abm_config.actions, horizon, func(kinds: Array) -> PackedFloat64Array:
-		if not usable or abm_config.map == null:
+	var actions := _ode_actions(r, abm_config, step) if usable else abm_config.actions
+	return Timeline.build(model, actions, horizon, func(kinds: Array, barrier: float) -> PackedFloat64Array:
+		if not usable or not _contacts_change(r, abm_config, kinds):
 			return PackedFloat64Array()
-		var key := "%s|%s" % [_calibration_key, kinds]
+		var key := "%s|%s|%.4f" % [_calibration_key, kinds, barrier]
 		if not _closure_cache.has(key):
 			var closed := abm_config.copy()
 			closed.actions.clear()
 			closed.closed_kinds = kinds
+			closed.barrier = barrier
 			var measured := AbmCalibration.measure(r, closed, step, abm_config.seed)
 			for k in measured.size():
 				measured[k] = measured[k] / c_bar[k] if c_bar[k] > 0.0 else 1.0
 			_closure_cache[key] = measured
 		return _closure_cache[key])
+
+
+## Sem lugares fechados nem saídas incomuns, uma barreira não muda os contatos.
+static func _contacts_change(r: AbmRules, abm_config: AbmConfig, kinds: Array) -> bool:
+	if abm_config.map != null and not kinds.is_empty():
+		return true
+	for g in r.species:
+		var p := abm_config.profile(g)
+		if p.movement == AbmConfig.Movement.TERRITORY and p.trip_rate > 0.0 \
+				or abm_config.map != null and p.movement == AbmConfig.Movement.ROUTINE and p.deviation > 0.0:
+			return true
+	return false
+
+
+## As ações como a EDO as vê: num mapa com rotina, a eficácia do autoisolamento é a parte dos
+## contatos que se perde ficando em casa; e a aglomeração tem no máximo todos ao alcance.
+func _ode_actions(r: AbmRules, abm_config: AbmConfig, step: float) -> Array[Intervention]:
+	var out: Array[Intervention] = []
+	for a in abm_config.actions:
+		if a.kind == Intervention.Kind.GATHERING:
+			var g := maxi(0, a.species)
+			var c := a.copy()
+			c.rate = minf(a.rate, a.coverage * r.species_agents[g] / maxf(1e-9, c_bar[g * r.species + g]))
+			out.append(c)
+		elif a.kind == Intervention.Kind.SELF_ISOLATION and abm_config.map != null:
+			for g in r.species:
+				if a.targets(g):
+					var c := a.copy()
+					c.species = g if r.species > 1 else a.species
+					if abm_config.profile(g).movement == AbmConfig.Movement.ROUTINE:
+						c.efficacy = 1.0 - minf(1.0, _home_ratio(r, abm_config, step, g))
+					out.append(c)
+		else:
+			out.append(a)
+	return out
+
+
+func _home_ratio(r: AbmRules, abm_config: AbmConfig, step: float, g: int) -> float:
+	var key := "%s|em casa %d" % [_calibration_key, g]
+	if not _closure_cache.has(key):
+		var free := abm_config.copy()
+		free.actions.clear()
+		_closure_cache[key] = AbmCalibration.stay_home_ratio(r, free, step, abm_config.seed, g)
+	return _closure_cache[key]
 
 
 func _calibrate(r: AbmRules, abm_config: AbmConfig, step: float) -> void:

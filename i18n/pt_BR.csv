@@ -336,9 +336,9 @@ ABM_NIGHT_RANGE,Alcance noturno
 ABM_NIGHT_RANGE_DESC,Desvio-padrão da distância ao refúgio durante a noite (19 h às 5 h). Maior alcance: mais encontros com o rebanho.
 WARN_CLOSE_HOMES,Há casas a menos de um raio de contato: a infecção passa através das paredes.
 WARN_SCHEDULE,"Com variação de horário abaixo de 1 h, o passo de 2,4 h distorce a fração do dia em cada lugar (até 7% no trabalho)."
-PANEL_ACTIONS,Medidas de controle
+PANEL_ACTIONS,"Medidas, comportamento e eventos"
 PANEL_ACTIONS_TIP,"O que você faz contra a epidemia, e quando. As medidas valem na EDO (menos o abate) e no ABM; cada réplica do ABM também roda sem elas, com a mesma seed, para medir o efeito."
-ACTION_ADD,+ Acrescentar medida…
+ACTION_ADD,+ Acrescentar…
 ACTION_EXAMPLES,Exemplos
 ACTION_REMOVE,Retirar a medida
 ACTION_NO_EFFECT,(sem efeito aqui)
@@ -369,7 +369,7 @@ SCENARIO_CULLING,Abate sanitário
 SCENARIO_LATE_VACCINE,Vacina que chega tarde
 CHART_FREE,%s sem medidas
 IND_ACT_CASES,Casos evitados
-IND_ACT_CASES_TIP,"Fração dos casos que as medidas evitam. No ABM, cada réplica é comparada com ela mesma sem medidas (mesma seed); entre parênteses, o IC 95% da razão das médias. Com abate, só o ABM."
+IND_ACT_CASES_TIP,"Fração dos casos que as medidas evitam. No ABM, cada réplica é comparada com ela mesma sem medidas (mesma seed); entre parênteses, o IC 95% da razão das médias. Com abate, só o ABM. Negativo: há mais casos (eventos)."
 IND_ACT_PEAK,Redução do pico
 IND_ACT_PEAK_TIP,"Quanto o pico de infecciosos diminui com as medidas, na EDO e no ABM."
 IND_ACT_COSTS,Custos (média por rodada)
@@ -381,3 +381,33 @@ COST_DOSES,%s doses
 COST_ISOLATED,%s pessoas-dia isoladas
 COST_HOME,%s pessoas-dia em casa
 COST_CULLED,%s abatidos
+ACTION_GROUP_CONTROL,"Medidas"
+ACTION_GROUP_BEHAVIOR,"Comportamento"
+ACTION_GROUP_EVENTS,"Eventos"
+ACTION_SELF_ISOLATION,"Autoisolamento"
+ACTION_SELF_ISOLATION_TIP,"Uma parte das pessoas, quando adoece, se isola por conta própria. No mapa com rotina, ela fica em casa e só transmite a quem está lá: a eficácia vem do mapa, e o campo não é usado. Sem rotina, vale a eficácia digitada."
+ACTION_FEAR,"Medo da doença"
+ACTION_FEAR_TIP,"Quanto maior a prevalência percebida, menos contatos: × (1 − redução × P/(P + h)). Com atraso, as pessoas reagem à epidemia de dias atrás e relaxam cedo demais: podem surgir novas ondas."
+ACTION_BARRIER,"Barreira sanitária"
+ACTION_BARRIER_TIP,"Impede uma fração dos viajantes infectados, do trânsito entre baias, das saídas do território e dos desvios de rotina. Não muda os contatos do dia a dia."
+ACTION_TRAVELLERS,"Viajantes infectados"
+ACTION_TRAVELLERS_TIP,"Infecções trazidas de fora, ao acaso, tantas por dia em média. Contam como casos, mas não mudam o R₀: só importam se a infecção ainda não está espalhada."
+ACTION_GATHERING,"Aglomeração"
+ACTION_GATHERING_TIP,"Durante o evento, uma parte das pessoas se junta num só lugar e tem várias vezes os contatos normais, entre si. Acaba, e cada um volta para onde estaria."
+ACTION_TRANSIT,"Trânsito entre baias"
+ACTION_TRANSIT_TIP,"Animais sorteados mudam de baia. Os contatos médios não mudam, então a EDO não vê diferença; no ABM, a infecção passa a alcançar outras baias. Precisa de animais confinados."
+ACTION_FATIGUE,"Cansaço: dias até desistir (0 = nunca)"
+ACTION_WITHDRAWAL,"Rapidez em se isolar (por dia)"
+ACTION_REDUCTION,"Redução máxima (0–1)"
+ACTION_THRESHOLD,"Prevalência de meia redução h"
+ACTION_LAG,"Atraso da percepção (dias)"
+ACTION_ARRIVALS,"Infectados por dia"
+ACTION_SHARE,"Participantes (0–1)"
+ACTION_INTENSITY,"Contatos (× o normal)"
+ACTION_SWAPS,"Trocas por animal, por dia"
+SCENARIO_FATIGUE,"Máscara que cansa"
+SCENARIO_WAVES,"Medo com atraso: ondas"
+SCENARIO_GATHERING,"Aglomeração no dia 12"
+SCENARIO_BARRIER,"Viajantes e barreira"
+SCENARIO_TRANSIT,"Trânsito entre baias"
+COST_IMPORTED,"%s casos trazidos de fora"

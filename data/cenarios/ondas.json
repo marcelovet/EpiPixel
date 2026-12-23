@@ -1,0 +1,2 @@
+{"id": "ondas", "name": "SCENARIO_WAVES", "actions": [
+  {"kind": "fear", "start": 0, "efficacy": 0.9, "threshold": 0.01, "lag": 14, "duration": 1000}]}

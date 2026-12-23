@@ -138,7 +138,7 @@ func _run_replica(i: int) -> void:
 	}
 	if sim.control != null:
 		out["costs"] = PackedFloat64Array([sim.control.doses, sim.control.isolated_days, sim.control.home_days,
-			sim.control.culled])
+			sim.control.culled, sim.control.imported])
 	out["cases"] = float(sim.ev_t.size())
 	if paired and stop_fraction <= 0.0:
 		var free_config := config.copy()
@@ -189,7 +189,7 @@ func _aggregate_pairs() -> Dictionary:
 	var free_cases := PackedFloat64Array()
 	var peak_change := PackedFloat64Array()
 	var free_peaks := PackedFloat64Array()
-	var costs := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+	var costs := PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0])
 	for run: Dictionary in _runs:
 		var base: Vector3 = run["baseline"]
 		free_cases.append(base.x)

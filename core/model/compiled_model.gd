@@ -15,11 +15,12 @@ extends RefCounted
 ##   BIRTH:    r · N_g (nascimentos na própria espécie)
 ##   DOSE:     r (doses por dia), enquanto houver ao menos um indivíduo na origem;
 ##             repartidas entre as camadas da espécie na proporção dos que restam
-## Com medidas, cada compartimento pode ter camadas (uso de máscara) e, se infeccioso, uma
-## parte isolada: subestágios na ordem camada, parte, estágio.
+##   IMPORT:   como DOSE, mas a infecção veio de fora: conta como caso
+## Com medidas, cada compartimento pode ter camadas (quem adere) e, se infeccioso, partes
+## isoladas: subestágios na ordem camada, parte, estágio.
 ## Em todos os casos o fluxo sai de `src` (se ≥ 0) e entra em `dst` (se ≥ 0).
 
-enum EdgeKind { CONTACT, LINEAR, BIRTH, DOSE }
+enum EdgeKind { CONTACT, LINEAR, BIRTH, DOSE, IMPORT }
 
 var definition: ModelDefinition
 var params: Dictionary
@@ -48,8 +49,15 @@ var edge_dst := PackedInt32Array()
 var edge_rate := PackedFloat64Array()
 ## Transição de origem de cada aresta; -1 para progressão interna da cadeia Erlang.
 var edge_transition := PackedInt32Array()
-## Espécie da aresta: fonte (CONTACT), espécie que nasce (BIRTH) ou da origem (LINEAR).
+## Espécie da aresta: grupo-fonte (CONTACT; ver `pool_group`), espécie que nasce (BIRTH) ou da origem (LINEAR).
 var edge_group := PackedInt32Array()
+
+## Grupos-fonte de contato: primeiro um por espécie; depois, os participantes de cada
+## aglomeração (espécie e bit da camada; −1 = a espécie inteira).
+var pool_group := PackedInt32Array()
+var pool_bit := PackedInt32Array()
+## Fator dos contatos de cada espécie que se infecta (medo); vazio = 1. Ver Timeline.
+var contact_scale := PackedFloat64Array()
 
 ## Medidas ativas (null = nenhuma).
 var modifiers: ModelModifiers = null
@@ -141,7 +149,7 @@ func _build() -> String:
 			var c := definition.compartments[ci]
 			var k: int = erlang_k.get(c.id, 1)
 			stage_offset[slot(g, ci)] = offset
-			var parts := 2 if _is_split(ci) else 1
+			var parts := _parts(g, ci)
 			stage_count[slot(g, ci)] = k * parts * layer_count(g)
 			var w := 0.0
 			if typeof(c.infectivity) == TYPE_STRING:
@@ -151,7 +159,7 @@ func _build() -> String:
 			for l in layer_count(g):
 				var layer_w := w * _layer_factor(g, l)
 				for j in k * parts:
-					infectious_weight.append(layer_w if j < k else layer_w * (1.0 - modifiers.isolation_efficacy[g]))
+					infectious_weight.append(layer_w if j < k else layer_w * (1.0 - modifiers.isolations[g][j / k - 1].efficacy))
 					alive_mask.append(1.0 if c.alive else 0.0)
 					state_compartment.append(ci)
 					state_group.append(g)
@@ -164,6 +172,9 @@ func _build() -> String:
 	state_compartment.append(-1)
 	state_group.append(-1)
 	state_layer.append(-1)
+	for g in species:
+		pool_group.append(g)
+		pool_bit.append(-1)
 	for g in species:
 		var err := _build_group(g)
 		if err != "":
@@ -185,8 +196,15 @@ func contact_rate(g: int, ti: int, h: int, unit: bool = false) -> float:
 	return Expr.evaluate(definition.transitions[ti].rate_expr, vars)
 
 
-func _is_split(compartment: int) -> bool:
-	return modifiers != null and modifiers.split and definition.compartments[compartment].is_infectious()
+## 1 (circulando) + uma parte por ação de isolamento, nos compartimentos infecciosos.
+func _parts(g: int, compartment: int) -> int:
+	return 1 + modifiers.isolations[g].size() if modifiers != null and definition.compartments[compartment].is_infectious() else 1
+
+
+## O estado i pertence ao grupo-fonte p?
+func in_pool(i: int, p: int) -> bool:
+	return state_group[i] == pool_group[p] and (pool_bit[p] < 0 \
+		or modifiers.layer_bits[state_group[i]][state_layer[i]] & (1 << pool_bit[p]) != 0)
 
 
 func layer_count(g: int) -> int:
@@ -215,24 +233,65 @@ func spread_layers(x: PackedFloat64Array) -> void:
 ## Arestas das medidas ativas na espécie g.
 func _build_modifiers(g: int) -> void:
 	for ci in definition.compartments.size():
-		if _is_split(ci):
-			var k := stage_count[slot(g, ci)] / (2 * layer_count(g))
+		var parts := _parts(g, ci)
+		var k := stage_count[slot(g, ci)] / (parts * layer_count(g))
+		for p in parts - 1:
+			var isolation: ModelModifiers.Isolation = modifiers.isolations[g][p]
 			for l in layer_count(g):
 				var first := layer_offset(slot(g, ci), l)
 				for j in k:
-					_add_edge(EdgeKind.LINEAR, first + j, first + k + j, modifiers.detection[g], -1, g)
+					if isolation.rates[l] > 0.0:
+						_add_edge(EdgeKind.LINEAR, first + j, first + (p + 1) * k + j, isolation.rates[l], -1, g)
+		for quit: Array in modifiers.quits[g]:
+			for j in k * parts:
+				_add_edge(EdgeKind.LINEAR, layer_offset(slot(g, ci), quit[0]) + j, layer_offset(slot(g, ci), quit[1]) + j, quit[2], -1, g)
 	var ti := vaccine_transition(definition)
 	if ti >= 0 and modifiers.doses[g] > 0.0:
+		_add_flow(EdgeKind.DOSE, g, ti, modifiers.doses[g] * vaccine_response(g))
+	ti = exposure_transition(definition)
+	if ti >= 0 and modifiers.imports[g] > 0.0:
+		_add_flow(EdgeKind.IMPORT, g, ti, modifiers.imports[g])
+	for gathering: ModelModifiers.Gathering in modifiers.gatherings[g]:
+		_add_gathering(g, gathering)
+
+
+## Indivíduos por dia, repartidos entre as camadas, pelo caminho da transição ti.
+func _add_flow(kind: EdgeKind, g: int, ti: int, rate: float) -> void:
+	var t := definition.transitions[ti]
+	for l in layer_count(g):
+		_add_edge(kind, layer_offset(slot(g, definition.compartment_index(t.from_id)), l),
+			layer_offset(slot(g, definition.compartment_index(t.to_id)), l), rate, ti, g)
+
+
+## Contatos extras entre participantes, com o mesmo β do par (g, g).
+func _add_gathering(g: int, gathering: ModelModifiers.Gathering) -> void:
+	pool_group.append(g)
+	pool_bit.append(gathering.bit)
+	var pool := pool_group.size() - 1
+	for ti in definition.transitions.size():
 		var t := definition.transitions[ti]
-		for l in layer_count(g):
-			_add_edge(EdgeKind.DOSE, layer_offset(slot(g, definition.compartment_index(t.from_id)), l),
-				layer_offset(slot(g, definition.compartment_index(t.to_id)), l), modifiers.doses[g] * vaccine_response(g), ti, g)
+		if t.type != TransitionDef.Type.CONTACT:
+			continue
+		var from := slot(g, definition.compartment_index(t.from_id))
+		for l in modifiers.adherent(g, gathering.bit):
+			for j in stage_count[from] / layer_count(g):
+				_add_edge(EdgeKind.CONTACT, layer_offset(from, l) + j, layer_offset(slot(g, definition.compartment_index(t.to_id)), l),
+					contact_rate(g, ti, g) * _layer_factor(g, l) * gathering.extra, ti, pool)
 
 
 ## Índice da transição de vacinação do modelo (−1 se não houver).
 static func vaccine_transition(def: ModelDefinition) -> int:
 	for ti in def.transitions.size():
 		if def.transitions[ti].type == TransitionDef.Type.INTERVENTION:
+			return ti
+	return -1
+
+
+## Transição pela qual um suscetível se infecta (a primeira por contato que sai do
+## compartimento inicial); −1 se não houver.
+static func exposure_transition(def: ModelDefinition) -> int:
+	for ti in def.transitions.size():
+		if def.transitions[ti].type == TransitionDef.Type.CONTACT and def.transitions[ti].from_id == str(def.initial["remainder"]):
 			return ti
 	return -1
 
@@ -258,7 +317,7 @@ func _build_group(g: int) -> String:
 				to_state = layer_offset(slot(g, definition.compartment_index(t.to_id)), l)
 			match t.type:
 				TransitionDef.Type.BIRTH:
-					_add_edge(EdgeKind.BIRTH, -1, to_state, r if modifiers == null else r * modifiers.layer_share[g][l], ti, g)
+					_add_edge(EdgeKind.BIRTH, -1, to_state, r, ti, g)
 				TransitionDef.Type.CONTACT:
 					var fi := slot(g, definition.compartment_index(t.from_id))
 					for h in species:
@@ -270,7 +329,7 @@ func _build_group(g: int) -> String:
 				_:
 					var fi := slot(g, definition.compartment_index(t.from_id))
 					var first := layer_offset(fi, l)
-					var parts := 2 if _is_split(definition.compartment_index(t.from_id)) else 1
+					var parts := _parts(g, definition.compartment_index(t.from_id))
 					var k := stage_count[fi] / (parts * layer_count(g))
 					for part in parts:
 						if t.is_erlang():
@@ -349,7 +408,7 @@ func species_alive(x: PackedFloat64Array) -> PackedFloat64Array:
 	return out
 
 
-## Pressão de infecção de cada espécie-fonte h: Σ_{j∈h} w_j x_j / N_h (frequência)
+## Pressão de infecção de cada grupo-fonte (espécies e, depois, aglomerações) h: Σ_{j∈h} w_j x_j / N_h (frequência)
 ## ou Σ_{j∈h} w_j x_j (densidade).
 func infection_pressure(x: PackedFloat64Array) -> PackedFloat64Array:
 	var foi := PackedFloat64Array()
@@ -360,16 +419,40 @@ func infection_pressure(x: PackedFloat64Array) -> PackedFloat64Array:
 		var n := species_alive(x)
 		for h in species:
 			foi[h] = foi[h] / n[h] if n[h] > 0.0 else 0.0
+		for p in range(species, pool_group.size()):
+			foi.append(_pool_sum(p, x) / n[pool_group[p]] if n[pool_group[p]] > 0.0 else 0.0)
+	else:
+		for p in range(species, pool_group.size()):
+			foi.append(_pool_sum(p, x))
 	return foi
+
+
+func _pool_sum(p: int, x: PackedFloat64Array) -> float:
+	var total := 0.0
+	for i in accumulator_index:
+		if in_pool(i, p):
+			total += infectious_weight[i] * x[i]
+	return total
+
+
+func _scale(e: int) -> float:
+	return contact_scale[state_group[edge_src[e]]] if not contact_scale.is_empty() else 1.0
 
 
 func _edge_flux(e: int, x: PackedFloat64Array, pressure: PackedFloat64Array, n_alive: PackedFloat64Array) -> float:
 	match edge_kind[e]:
 		EdgeKind.CONTACT:
-			return edge_rate[e] * x[edge_src[e]] * pressure[edge_group[e]]
+			return edge_rate[e] * x[edge_src[e]] * pressure[edge_group[e]] * _scale(e)
 		EdgeKind.BIRTH:
-			return edge_rate[e] * n_alive[edge_group[e]]
-		EdgeKind.DOSE:
+			if edge_rate[e] == 0.0 or layer_count(edge_group[e]) == 1:
+				return edge_rate[e] * n_alive[edge_group[e]]
+			# Quem nasce repõe um indivíduo da mesma camada, como no ABM.
+			var alive := 0.0
+			for i in accumulator_index:
+				if state_group[i] == edge_group[e] and state_layer[i] == state_layer[edge_dst[e]]:
+					alive += alive_mask[i] * x[i]
+			return edge_rate[e] * alive
+		EdgeKind.DOSE, EdgeKind.IMPORT:
 			var pool := 0.0
 			for l in layer_count(edge_group[e]):
 				pool += x[layer_offset(slot(edge_group[e], state_compartment[edge_src[e]]), l)]
@@ -389,7 +472,7 @@ func derivatives(x: PackedFloat64Array) -> PackedFloat64Array:
 			dx[edge_src[e]] -= flux
 		if edge_dst[e] >= 0:
 			dx[edge_dst[e]] += flux
-		if edge_kind[e] == EdgeKind.CONTACT:
+		if edge_kind[e] == EdgeKind.CONTACT or edge_kind[e] == EdgeKind.IMPORT:
 			dx[accumulator_index] += flux
 	return dx
 
@@ -411,8 +494,8 @@ func incidence_rate(x: PackedFloat64Array) -> float:
 	var pressure := infection_pressure(x)
 	var total := 0.0
 	for e in edge_kind.size():
-		if edge_kind[e] == EdgeKind.CONTACT:
-			total += edge_rate[e] * x[edge_src[e]] * pressure[edge_group[e]]
+		if edge_kind[e] == EdgeKind.CONTACT or edge_kind[e] == EdgeKind.IMPORT:
+			total += _edge_flux(e, x, pressure, PackedFloat64Array())
 	return total
 
 

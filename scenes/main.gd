@@ -356,7 +356,7 @@ func recompute() -> void:
 	recorder.rt.resize(recorder.t.size())
 	_flux_scale = 0.0
 	for i in recorder.t.size():
-		var current := timeline.at(recorder.t[i])
+		var current := timeline.model_for(recorder.t[i], recorder.states[i])
 		recorder.rt[i] = R0Ngm.compute(current, recorder.states[i])
 		for f in current.transition_fluxes(recorder.states[i]):
 			_flux_scale = maxf(_flux_scale, f)
@@ -389,10 +389,14 @@ func recompute() -> void:
 func _setup_actions() -> void:
 	var config := _abm_panel.config
 	var with_places := abm_enabled and config.map != null
-	var routine := false
+	var moves := []
 	for g in model.species:
-		routine = routine or config.profile(g).movement == AbmConfig.Movement.ROUTINE
-	var available := [CompiledModel.vaccine_transition(definition) >= 0, true, true, with_places and routine, _can_cull(routine)]
+		moves.append(config.profile(g).movement)
+	var routine := moves.has(AbmConfig.Movement.ROUTINE)
+	var pens := with_places and moves.has(AbmConfig.Movement.CONFINED)
+	var exposure := CompiledModel.exposure_transition(definition) >= 0
+	var available := [CompiledModel.vaccine_transition(definition) >= 0, true, true, with_places and routine, _can_cull(routine),
+		true, true, true, exposure, exposure, pens]
 	var names := population.species_names if population != null and population.count() > 1 else PackedStringArray()
 	var cullable := population.cullable if population != null else PackedByteArray([1])
 	if _actions_panel.needs_setup(names, available, cullable):
@@ -571,7 +575,7 @@ func _update_cursor() -> void:
 		return
 	var idx := recorder.index_at(cursor_t)
 	var x := recorder.states[idx]
-	_diagram.set_state(timeline.at(cursor_t).transition_fluxes(x), _flux_scale, _by_compartment(model.compartment_totals(x)))
+	_diagram.set_state(timeline.model_for(recorder.t[idx], x).transition_fluxes(x), _flux_scale, _by_compartment(model.compartment_totals(x)))
 	_chart.set_cursor(cursor_t)
 	_time.set_time(cursor_t, _t_end(), _abm_active() and abm.config.map != null)
 	var names := population.species_names if population != null else PackedStringArray()

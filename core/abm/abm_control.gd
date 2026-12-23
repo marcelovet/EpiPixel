@@ -7,21 +7,34 @@ extends RefCounted
 ## Fator da infecciosidade (máscara, isolamento) e da suscetibilidade (máscara) de cada um.
 var source := PackedFloat32Array()
 var target := PackedFloat32Array()
+## Fator dos contatos de cada espécie (medo).
+var caution := PackedFloat64Array()
 var isolated := PackedByteArray()
-## Custos: doses, pessoas-dia isoladas, pessoas-dia em casa por fechamento, abatidos.
+## Custos: doses, pessoas-dia isoladas, pessoas-dia em casa por fechamento, abatidos;
+## e casos trazidos de fora.
 var doses: int = 0
 var isolated_days: float = 0.0
 var home_days: float = 0.0
 var culled: int = 0
+var imported: int = 0
 
 var _actions: Array[Intervention] = []
 var _active := PackedByteArray()
-## Por ação: quem adere (máscara), eficácia do isolamento de cada um e doses fracionárias.
+## Por ação: quem adere ou participa (máscara, autoisolamento, aglomeração), eficácia do isolamento de cada um e doses fracionárias.
 var _wearing: Array[PackedByteArray] = []
 var _isolation := PackedFloat32Array()
 var _isolated_count: int = 0
 var _credit := PackedFloat64Array()
 var _left := PackedInt32Array()
+## Medo: prevalência percebida por ação, um valor por subpasso.
+var _seen: Array[PackedFloat64Array] = []
+var _afraid: bool = false
+var _blocked: float = 0.0
+## Aglomeração em curso (−1 = nenhuma): área e a posição própria de cada participante.
+var _event: int = -1
+var _area := Rect2()
+var _own_x := PackedFloat32Array()
+var _own_y := PackedFloat32Array()
 
 
 func _init(sim: AbmSim) -> void:
@@ -30,7 +43,11 @@ func _init(sim: AbmSim) -> void:
 		arr.resize(sim.n)
 	source.fill(1.0)
 	target.fill(1.0)
+	caution.resize(sim.rules.species)
+	caution.fill(1.0)
 	for a in _actions:
+		_seen.append(PackedFloat64Array())
+		_afraid = _afraid or a.kind == Intervention.Kind.FEAR
 		_active.append(0)
 		_wearing.append(PackedByteArray())
 		_credit.append(0.0)
@@ -41,27 +58,45 @@ func _init(sim: AbmSim) -> void:
 func update(sim: AbmSim, t: float, step: float) -> void:
 	var masks_changed := false
 	var closing := false
+	var moving := false
 	for k in _actions.size():
 		var a := _actions[k]
 		var on := a.active(t)
 		if on != (_active[k] == 1):
 			_active[k] = 1 if on else 0
-			if a.kind == Intervention.Kind.MASK:
-				masks_changed = true
-				_wearing[k] = _draw_adherence(sim, a) if on else PackedByteArray()
-			elif a.kind == Intervention.Kind.CLOSURE:
-				closing = true
+			match a.kind:
+				Intervention.Kind.MASK:
+					masks_changed = true
+					_wearing[k] = _draw_adherence(sim, a) if on else PackedByteArray()
+				Intervention.Kind.SELF_ISOLATION:
+					_wearing[k] = _draw_adherence(sim, a) if on else PackedByteArray()
+				Intervention.Kind.GATHERING:
+					if on:
+						_wearing[k] = _draw_adherence(sim, a)
+						_set_event(sim, k)
+					elif _event == k:
+						_set_event(sim, -1)
+				Intervention.Kind.CLOSURE:
+					closing = true
+				Intervention.Kind.BARRIER, Intervention.Kind.TRANSIT:
+					moving = true
 		if not on:
 			continue
 		match a.kind:
 			Intervention.Kind.VACCINATION:
 				_vaccinate(sim, k, a, t, step)
-			Intervention.Kind.ISOLATION:
-				_detect(sim, a, step, false)
-			Intervention.Kind.CULLING:
-				_detect(sim, a, step, true)
+			Intervention.Kind.ISOLATION, Intervention.Kind.SELF_ISOLATION, Intervention.Kind.CULLING:
+				_detect(sim, k, a, step)
+			Intervention.Kind.MASK:
+				if a.fatigue > 0.0 and not masks_changed:
+					_tire(sim, k, a, step)
 	if closing:
 		_close_places(sim)
+	if moving:
+		_set_mobility(sim)
+	_import(sim, t, step)
+	if _afraid:
+		_perceive(sim, t, step)
 	if masks_changed:
 		_apply_masks(sim)
 	isolated_days += _isolated_count * step
@@ -78,9 +113,135 @@ func _draw_adherence(sim: AbmSim, a: Intervention) -> PackedByteArray:
 	return out
 
 
+## Cansaço: cada um desiste da máscara à taxa 1/τ.
+func _tire(sim: AbmSim, k: int, a: Intervention, step: float) -> void:
+	var p := 1.0 - exp(-step / a.fatigue)
+	var wearing := _wearing[k]
+	var rng := sim.rng
+	var gave_up := false
+	for i in wearing.size():
+		if wearing[i] == 1 and rng.randf() < p:
+			wearing[i] = 0
+			gave_up = true
+	_wearing[k] = wearing
+	if gave_up:
+		_apply_masks(sim)
+
+
+## Barreira e trânsito em vigor, para os comportamentos.
+func _set_mobility(sim: AbmSim) -> void:
+	var open_share := 1.0
+	for k in _actions.size():
+		if _active[k] == 1 and _actions[k].kind == Intervention.Kind.BARRIER:
+			open_share *= 1.0 - _actions[k].efficacy
+	_blocked = 1.0 - open_share
+	for g in sim.movers.size():
+		sim.movers[g].barrier = _blocked
+		sim.movers[g].transit = 0.0
+		for k in _actions.size():
+			if _active[k] == 1 and _actions[k].kind == Intervention.Kind.TRANSIT and _actions[k].targets(g):
+				sim.movers[g].transit += _actions[k].rate
+
+
+## Viajantes: chegadas de Poisson, menos as que a barreira impede. Cada uma infecta um
+## suscetível sorteado, fora daqui.
+func _import(sim: AbmSim, t: float, step: float) -> void:
+	var model := sim.rules.model
+	var ti := CompiledModel.exposure_transition(model.definition)
+	for k in _actions.size():
+		var a := _actions[k]
+		if _active[k] == 0 or a.kind != Intervention.Kind.TRAVELLERS or ti < 0:
+			continue
+		var rate := a.rate * (1.0 - _blocked)
+		var from := model.definition.compartment_index(model.definition.transitions[ti].from_id)
+		var to := model.definition.compartment_index(model.definition.transitions[ti].to_id)
+		var at := sim.rng.exponential(rate)
+		while at < step:
+			var g := a.species if a.species >= 0 else sim.species[sim.rng.randi_range(0, sim.n - 1)]
+			var candidates := PackedInt32Array()
+			for i in sim.members[g]:
+				if sim.comp[i] == model.slot(g, from):
+					candidates.append(i)
+			if not candidates.is_empty():
+				imported += 1
+				sim.import_case(candidates[sim.rng.randi_range(0, candidates.size() - 1)], model.slot(g, to), t)
+			at += sim.rng.exponential(rate)
+
+
+## Medo: registra a prevalência e aplica a de `lag` dias atrás aos contatos.
+func _perceive(sim: AbmSim, t: float, step: float) -> void:
+	caution.fill(1.0)
+	var rules := sim.rules
+	for k in _actions.size():
+		var a := _actions[k]
+		if a.kind != Intervention.Kind.FEAR:
+			continue
+		var infectious := 0.0
+		var alive := 0.0
+		for s in rules.slots:
+			var c := rules.model.definition.compartments[s % rules.compartments]
+			if a.targets(s / rules.compartments):
+				alive += sim.counts[s] if c.alive else 0
+				infectious += sim.counts[s] if c.is_infectious() else 0
+		_seen[k].append(infectious / alive if alive > 0.0 else 0.0)
+		var past := _seen[k].size() - 1 - roundi(a.lag / step)
+		if past >= 0 and a.active(t):
+			for g in rules.species:
+				if a.targets(g):
+					caution[g] *= a.fear_factor(_seen[k][past])
+
+
+func _set_event(sim: AbmSim, k: int) -> void:
+	before_move(sim)
+	_event = k
+	if k < 0:
+		return
+	var a := _actions[k]
+	var g := maxi(0, a.species)
+	var size := maxf(1.0, a.coverage * sim.rules.species_agents[g])
+	var side := GatheringArea.side_for(sim.config, a.rate * sim.c_bar[g * sim.rules.species + g] / size)
+	_area = Rect2(GatheringArea.center(sim.config, a.place, side) - Vector2(side, side) / 2.0, Vector2(side, side))
+	_own_x = sim.px.duplicate()
+	_own_y = sim.py.duplicate()
+
+
+## Fora da aglomeração, cada participante continua de onde estaria.
+func before_move(sim: AbmSim) -> void:
+	if _event < 0:
+		return
+	var went := _wearing[_event]
+	var xs := sim.px
+	var ys := sim.py
+	for i in went.size():
+		if went[i] == 1:
+			xs[i] = _own_x[i]
+			ys[i] = _own_y[i]
+	sim.px = xs
+	sim.py = ys
+
+
+func after_move(sim: AbmSim) -> void:
+	if _event < 0:
+		return
+	var went := _wearing[_event]
+	_own_x = sim.px.duplicate()
+	_own_y = sim.py.duplicate()
+	var xs := sim.px
+	var ys := sim.py
+	var rng := sim.rng
+	for i in went.size():
+		if went[i] == 1:
+			xs[i] = _area.position.x + rng.randf() * _area.size.x
+			ys[i] = _area.position.y + rng.randf() * _area.size.y
+	sim.px = xs
+	sim.py = ys
+
+
 func _apply_masks(sim: AbmSim) -> void:
 	target.fill(1.0)
 	for k in _actions.size():
+		if _actions[k].kind != Intervention.Kind.MASK:
+			continue
 		for i in _wearing[k].size():
 			if _wearing[k][i] == 1:
 				target[i] *= 1.0 - _actions[k].efficacy
@@ -132,7 +293,9 @@ func _vaccinate(sim: AbmSim, k: int, a: Intervention, t: float, step: float) -> 
 			sim._move_to(i, model.slot(sim.species[i], to), t)
 
 
-func _detect(sim: AbmSim, a: Intervention, step: float, cull: bool) -> void:
+func _detect(sim: AbmSim, action: int, a: Intervention, step: float) -> void:
+	var cull := a.kind == Intervention.Kind.CULLING
+	var willing := _wearing[action]
 	var p := 1.0 - exp(-a.rate * step)
 	# Arrays locais no laço por agente: ver MovementBehavior._advance_all.
 	var kappa := sim.rules.infectivity.duplicate()
@@ -147,7 +310,8 @@ func _detect(sim: AbmSim, a: Intervention, step: float, cull: bool) -> void:
 	var rng := sim.rng
 	var found := PackedInt32Array()
 	for i in comps.size():
-		if kappa[comps[i]] <= 0.0 or allowed[kinds[i]] == 0 or (not cull and held[i] == 1):
+		if kappa[comps[i]] <= 0.0 or allowed[kinds[i]] == 0 or (not cull and held[i] == 1) \
+				or (not willing.is_empty() and willing[i] == 0):
 			continue
 		if rng.randf() < p:
 			found.append(i)
@@ -159,8 +323,14 @@ func _detect(sim: AbmSim, a: Intervention, step: float, cull: bool) -> void:
 		else:
 			isolated[i] = 1
 			_isolated_count += 1
-			_isolation[i] = a.efficacy
-			source[i] = target[i] * (1.0 - a.efficacy)
+			var mover := sim.movers[sim.species[i]]
+			var at_home := a.kind == Intervention.Kind.SELF_ISOLATION and mover.can_stay_home()
+			if at_home:
+				if mover.held.is_empty():
+					mover.held.resize(sim.n)
+				mover.held[i] = 1
+			_isolation[i] = 0.0 if at_home else a.efficacy
+			source[i] = target[i] * (1.0 - _isolation[i])
 
 
 ## Abate quem mora com o caso i (baia, pasto); sem moradia, quem está ao alcance dele.
@@ -184,4 +354,6 @@ func on_move(sim: AbmSim, i: int) -> void:
 		isolated[i] = 0
 		_isolated_count -= 1
 		_isolation[i] = 0.0
+		if not sim.movers[sim.species[i]].held.is_empty():
+			sim.movers[sim.species[i]].held[i] = 0
 		source[i] = target[i]

@@ -1,0 +1,3 @@
+{"id": "barreira", "name": "SCENARIO_BARRIER", "actions": [
+  {"kind": "travellers", "start": 0, "rate": 0.5, "duration": 1000},
+  {"kind": "barrier", "start": 0, "efficacy": 0.9, "duration": 1000}]}

@@ -28,19 +28,30 @@ static func integrate(model: CompiledModel, t_max: float, dt: float) -> Recorder
 	return rec
 
 
-static func step(model: CompiledModel, x: PackedFloat64Array, dt: float) -> PackedFloat64Array:
+## `before.call(estado, instante no passo)`, se houver, roda antes de cada avaliação de f
+## (termos que dependem do tempo ou do passado).
+static func step(model: CompiledModel, x: PackedFloat64Array, dt: float, before: Callable = Callable()) -> PackedFloat64Array:
 	var n := x.size()
+	var hook := before.is_valid()
+	if hook:
+		before.call(x, 0.0)
 	var k1 := model.derivatives(x)
 	var tmp := PackedFloat64Array()
 	tmp.resize(n)
 	for i in n:
 		tmp[i] = x[i] + 0.5 * dt * k1[i]
+	if hook:
+		before.call(tmp, 0.5 * dt)
 	var k2 := model.derivatives(tmp)
 	for i in n:
 		tmp[i] = x[i] + 0.5 * dt * k2[i]
+	if hook:
+		before.call(tmp, 0.5 * dt)
 	var k3 := model.derivatives(tmp)
 	for i in n:
 		tmp[i] = x[i] + dt * k3[i]
+	if hook:
+		before.call(tmp, dt)
 	var k4 := model.derivatives(tmp)
 	var out := PackedFloat64Array()
 	out.resize(n)

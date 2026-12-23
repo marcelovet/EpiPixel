@@ -129,21 +129,24 @@ func show_actions(s: Dictionary, pairs: Dictionary) -> void:
 	if not pairs.is_empty():
 		var averted := _ratio_ci(pairs["averted"], pairs["cases"])
 		var reduction := _ratio_ci(pairs["peak_reduction"], pairs["peaks"])
-		abm_cases = tr("IND_ACT_CI") % [Fmt.pct(averted.x), Fmt.pct(averted.y), Fmt.pct(averted.z)]
-		abm_peak = tr("IND_ACT_CI") % [Fmt.pct(reduction.x), Fmt.pct(reduction.y), Fmt.pct(reduction.z)]
+		# Sem casos na epidemia sem ações, não há do que tirar uma porcentagem.
+		if _mean_ci(pairs["cases"]).x > 0.0:
+			abm_cases = tr("IND_ACT_CI") % [Fmt.pct(averted.x), Fmt.pct(averted.y), Fmt.pct(averted.z)]
+			abm_peak = tr("IND_ACT_CI") % [Fmt.pct(reduction.x), Fmt.pct(reduction.y), Fmt.pct(reduction.z)]
 		var c: PackedFloat64Array = pairs["costs"]
 		var parts := PackedStringArray()
 		for k in c.size():
 			if c[k] > 0.0:
-				parts.append(tr(["COST_DOSES", "COST_ISOLATED", "COST_HOME", "COST_CULLED"][k]) % Fmt.smart(c[k]))
+				parts.append(tr(["COST_DOSES", "COST_ISOLATED", "COST_HOME", "COST_CULLED", "COST_IMPORTED"][k]) % Fmt.smart(c[k]))
 		costs = ", ".join(parts) if not parts.is_empty() else "—"
 	if is_nan(s["averted"]):
 		_set_value("IND_ACT_CASES", tr("IND_ACT_NO_ODE") % abm_cases)
 		_set_value("IND_ACT_PEAK", tr("IND_ACT_NO_ODE") % abm_peak)
 		_set_value("IND_ACT_COSTS", costs)
 		return
-	_set_value("IND_ACT_CASES", tr("IND_ACT_VALUE") % [Fmt.pct(s["averted"] / maxf(1.0, s["free_cases"])), abm_cases])
-	_set_value("IND_ACT_PEAK", tr("IND_ACT_VALUE") % [Fmt.pct(1.0 - s["peak_value"] / maxf(1e-9, s["free_peak"])), abm_peak])
+	var spread: bool = s["free_cases"] > 1e-6
+	_set_value("IND_ACT_CASES", tr("IND_ACT_VALUE") % [Fmt.pct(s["averted"] / s["free_cases"]) if spread else "—", abm_cases])
+	_set_value("IND_ACT_PEAK", tr("IND_ACT_VALUE") % [Fmt.pct(1.0 - s["peak_value"] / s["free_peak"]) if spread else "—", abm_peak])
 	_set_value("IND_ACT_COSTS", costs)
 
 

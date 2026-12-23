@@ -7,6 +7,12 @@ var profile: AbmProfile
 ## Tipos de lugar fechados (1 = fechado, por WorldMap.Kind) e quantos ficaram em casa por isso.
 var closed := PackedByteArray()
 var kept_home: int = 0
+## Fração das saídas incomuns (desvios, território, trânsito) que a barreira impede.
+var barrier: float = 0.0
+## Por agente (índice do AbmSim): 1 = fica em casa (autoisolamento); vazio = ninguém.
+var held := PackedByteArray()
+## Trocas de baia por animal, por dia.
+var transit: float = 0.0
 
 
 func _init(p: AbmProfile) -> void:
@@ -91,6 +97,11 @@ func residences() -> PackedInt32Array:
 ## Dias inteiros de movimento antes de t = 0, até o regime.
 func settle_days() -> int:
 	return 0
+
+
+## Se `held` prende a pessoa em casa (rotina).
+func can_stay_home() -> bool:
+	return false
 
 
 ## Se o desenho deve interpolar entre as posições de dois passos.

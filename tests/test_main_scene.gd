@@ -307,7 +307,10 @@ func test_culling_targets_only_livestock() -> void:
 	var panel := ActionsPanel.new()
 	panel._ready()
 	var names := PackedStringArray(["SPECIES_CATTLE", "SPECIES_HUMAN"])
-	panel.setup(names, [true, true, true, true, true], PackedByteArray([1, 0]))
+	var available := []
+	available.resize(ActionsPanel.KIND_KEYS.size())
+	available.fill(true)
+	panel.setup(names, available, PackedByteArray([1, 0]))
 	var a := panel.add_action(Intervention.Kind.CULLING)
 	assert_eq(panel.targets_for(a), [-1, 0], "todas as que podem ser abatidas, ou só bovinos")
 	assert_eq(panel.effective().size(), 1)
@@ -335,3 +338,50 @@ func test_ratio_interval_uses_the_covariance() -> void:
 	for i in 4:
 		ss += ((averted[i] - ratio * cases[i]) / 187.5) ** 2
 	assert_near(r.z - r.x, 1.96 * sqrt(ss / 3.0 / 4.0), 1e-6)
+
+
+## Comportamentos e eventos: cada exemplo tem o efeito esperado na EDO, no mapa certo.
+func test_behavior_scenarios_in_the_interface() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		var free: Dictionary = scene.summary.duplicate()
+		var cases: float = scene.recorder.cumulative[-1]
+		var after := func(id: String) -> float:
+			scene._actions_panel.load_scenario(id)
+			scene.recompute()
+			assert_eq(scene._abm_panel.config.actions.size(), scene._actions_panel.actions.size(), id + ": disponível")
+			return scene.recorder.cumulative[-1]
+		assert_true(after.call("ondas") < 0.8 * cases, "medo evita casos")
+		assert_true(after.call("festa") > cases, "aglomeração aumenta")
+		assert_true(after.call("cansaco") < cases, "máscara que cansa ainda ajuda")
+		after.call("barreira")
+		assert_near(scene.summary["r0_ngm"], free["r0_ngm"], 1e-9)
+		scene._actions_panel.load_scenario("transito")
+		scene.recompute()
+		assert_true(scene._abm_panel.config.actions.is_empty(), "trânsito precisa de baias")
+		for i in scene.map_count():
+			if scene.map_id(i) == "pens":
+				scene.select_map(i)
+		assert_eq(scene._abm_panel.config.actions.size(), 1)
+		assert_near(scene.summary["averted"], 0.0, 1e-6, "a EDO não vê o trânsito")
+		for i in scene.map_count():
+			if scene.map_id(i) == "village":
+				scene.select_map(i)
+		scene._actions_panel.clear_actions()
+		var a: Intervention = scene._actions_panel.add_action(Intervention.Kind.SELF_ISOLATION)
+		a.efficacy = 0.0
+		scene.recompute()
+		var used: float = scene.timeline.models[0].modifiers.isolations[0][0].efficacy
+		assert_true(used > 0.05 and used < 0.95, "eficácia vinda do mapa: %.2f" % used))
+
+
+## Sem casos na epidemia sem ações (I₀ = 0), a tela não mostra uma porcentagem.
+func test_no_percentage_without_cases() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		scene.values["I0"] = 0
+		scene._actions_panel.load_scenario("barreira")
+		scene.recompute()
+		scene.abm.finish_ensemble_now()
+		scene._refresh_abm_views()
+		for key: String in ["IND_ACT_CASES", "IND_ACT_PEAK"]:
+			var text: String = scene.indicator_text(key)
+			assert_true(text.contains("—") and not text.contains("%"), text))

@@ -1,0 +1,2 @@
+{"id": "cansaco", "name": "SCENARIO_FATIGUE", "actions": [
+  {"kind": "mask", "start": 15, "coverage": 0.9, "efficacy": 0.7, "fatigue": 30, "duration": 1000}]}

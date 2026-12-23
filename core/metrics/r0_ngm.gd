@@ -75,12 +75,13 @@ static func next_generation(m: CompiledModel, x: PackedFloat64Array) -> Array[Pa
 	for e in m.edge_kind.size():
 		if m.edge_kind[e] != CompiledModel.EdgeKind.CONTACT or not position.has(m.edge_dst[e]):
 			continue
-		var h := m.edge_group[e]
+		var pool := m.edge_group[e]
+		var h := m.pool_group[pool]
 		if denom[h] <= 0.0:
 			continue
-		var base := m.edge_rate[e] * x[m.edge_src[e]] / denom[h]
+		var base := m.edge_rate[e] * x[m.edge_src[e]] / denom[h] * m._scale(e)
 		for s in infected:
-			if m.infectious_weight[s] > 0.0 and m.state_group[s] == h:
+			if m.infectious_weight[s] > 0.0 and m.in_pool(s, pool):
 				f[position[m.edge_dst[e]]][position[s]] += base * m.infectious_weight[s]
 	return Linalg.matmul(f, v_inv)
 

@@ -31,7 +31,7 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	# Volta ao centro em cerca de home_range/speed dias.
 	var keep := exp(-profile.speed / sd * dt)
 	var noise := sd * sqrt(1.0 - keep * keep)
-	var leaving := 1.0 - exp(-profile.trip_rate * dt)
+	var leaving := 1.0 - exp(-profile.trip_rate * (1.0 - barrier) * dt)
 	var returning := 1.0 - exp(-dt / maxf(profile.trip_days, 1e-6))
 	var w := sim.config.world_w
 	var h := sim.config.world_h
