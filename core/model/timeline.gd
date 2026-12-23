@@ -6,6 +6,9 @@ extends RefCounted
 ## Início de cada trecho e o modelo que vale nele.
 var starts := PackedFloat64Array()
 var models: Array[CompiledModel] = []
+## Falso com abate: a EDO não sabe quem mora com quem, e a linha do tempo é a da epidemia
+## sem nenhuma medida (EQUACOES.md §10.2).
+var represented: bool = true
 
 
 ## `closure_factors.call(kinds: Array) -> PackedFloat64Array`: contatos de cada par com esses
@@ -13,6 +16,9 @@ var models: Array[CompiledModel] = []
 static func build(base: CompiledModel, actions: Array[Intervention], t_max: float,
 		closure_factors: Callable = Callable()) -> Timeline:
 	var out := Timeline.new()
+	if actions.any(func(a: Intervention) -> bool: return a.kind == Intervention.Kind.CULLING):
+		out.represented = false
+		actions = []
 	var times := {0.0: true}
 	for a in actions:
 		for t: float in [a.begin(), a.end()]:
@@ -36,7 +42,10 @@ static func _model_at(base: CompiledModel, actions: Array[Intervention], t: floa
 	var total := base.total_n()
 	for a in actions:
 		mods.split = mods.split or a.kind == Intervention.Kind.ISOLATION
-		mods.fixed_population = mods.fixed_population or a.kind == Intervention.Kind.CULLING
+		if a.kind == Intervention.Kind.MASK:
+			for g in count:
+				if a.targets(g):
+					mods.add_mask(g, a.coverage, 1.0 - a.efficacy if a.active(t) else 1.0)
 		if not a.active(t):
 			continue
 		if a.kind == Intervention.Kind.CLOSURE and not closed.has(a.place):
@@ -48,16 +57,9 @@ static func _model_at(base: CompiledModel, actions: Array[Intervention], t: floa
 				Intervention.Kind.VACCINATION:
 					var share := 1.0 if a.species >= 0 else float(base.group_vars(g)["N"]) / total
 					mods.doses[g] += a.rate * share
-				Intervention.Kind.MASK:
-					# Adesão ao acaso: reduz quem transmite e quem se infecta.
-					for h in count:
-						pair[g * count + h] *= 1.0 - a.efficacy * a.coverage
-						pair[h * count + g] *= 1.0 - a.efficacy * a.coverage
 				Intervention.Kind.ISOLATION:
 					mods.detection[g] += a.rate
 					mods.isolation_efficacy[g] = a.efficacy
-				Intervention.Kind.CULLING:
-					mods.culling[g] += a.rate
 	# A eficácia do isolamento continua valendo para quem já está isolado.
 	for a in actions:
 		if a.kind == Intervention.Kind.ISOLATION and a.begin() <= t + 1e-9:
@@ -70,7 +72,6 @@ static func _model_at(base: CompiledModel, actions: Array[Intervention], t: floa
 		for k in factors.size():
 			pair[k] *= factors[k]
 	var scaled := ContactBasis.equivalent_model(base, pair)
-	mods.group_size = base.cull_group_size
 	return CompiledModel.new(scaled.definition, scaled.params, scaled.density, scaled.population, mods)
 
 

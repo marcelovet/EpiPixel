@@ -23,11 +23,11 @@ aos atuais, bit a bit. Exemplos em `data/cenarios/*.json`.
 | Medida | No ABM | Na EDO |
 |---|---|---|
 | Vacinação, com estoque e doses por dia | Doses para indivíduos sorteados no alvo (espécie ou tipo de lugar) | Fluxo de suscetíveis para vacinados, limitado pelas doses |
-| Máscara | Quem adere transmite e se infecta menos | β × (1 − e·a)², com adesão ao acaso |
+| Máscara | Quem adere transmite e se infecta menos | Dois grupos, quem usa e quem não usa: R = R₀(1 − 2ea + ae²). *Revisto (parecer 12, A14)* |
 | Isolamento e testagem | Casos detectados param de circular após o atraso | Infecciosos detectados à taxa δ deixam de transmitir em proporção à eficácia |
 | Fechar lugares | Quem iria ao lugar fica em casa | β_eq recalculado com os contatos do mapa **com o lugar fechado** |
 | Barreira sanitária | Sem saídas, desvios ou trânsito | β_eq recalculado com o movimento restrito |
-| Despovoamento sanitário | Retira a baia ou o grupo dos casos detectados | Sem equivalente exato: retira infecciosos e a mesma fração de suscetíveis. A tela avisa |
+| Despovoamento sanitário | Retira a baia ou o grupo dos casos detectados | Não representado: a EDO mostra a epidemia sem medidas, e a tela avisa. Só espécies de criação. *Revisto (A16, A17)* |
 
 Princípio: quando a medida muda **contatos**, a EDO recebe o β do novo mapa, medido como na 3b. Quando muda a
 **transmissão por contato**, recebe um fator. Quando depende de **quem está perto de quem**, a EDO não a
@@ -36,6 +36,7 @@ representa, e a tela diz isso.
 ## 3. Comportamento
 
 - **Adesão:** cada pessoa adere com probabilidade a; a adesão cai com o tempo, a(t) = a₀·e^(−t/τ) (fadiga).
+  Na EDO, quem desiste passa do grupo que usa para o que não usa, à taxa 1/τ.
 - **Percepção de risco:** a mobilidade cai com a prevalência percebida, com atraso. Também na EDO, como β(I
   atrasado); pode gerar ondas.
 - **Autoisolamento:** uma fração dos casos fica em casa, após um atraso.
@@ -55,8 +56,7 @@ representa, e a tela diz isso.
 2. Em mistura homogênea, o ABM com cada medida de fator (vacina, máscara, isolamento) coincide com a referência
    estocástica com a mesma linha do tempo.
 3. Vacinar p·N antes de t = 0 dá o mesmo que a cobertura inicial p₀; acima da cobertura crítica, R_v < 1.
-4. Máscara: R medido = R₀(1 − e·a)² e, com adesão perfeitamente correlacionada nos contatos, o valor derivado
-   para esse caso.
+4. Máscara: R = R₀(1 − 2ea + ae²), e ABM = referência com 0 < a < 1. *Revisto (A14)*
 5. Isolamento perfeito e imediato: nenhuma transmissão após a detecção.
 6. O estoque nunca fica negativo, e doses aplicadas = queda do estoque.
 7. Fechar um lugar: nenhuma infecção nele; a incidência no dia seguinte é a da EDO com o novo β_eq.

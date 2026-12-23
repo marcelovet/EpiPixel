@@ -127,19 +127,21 @@ func show_actions(s: Dictionary, pairs: Dictionary) -> void:
 	var abm_peak := "—"
 	var costs := "—"
 	if not pairs.is_empty():
-		var averted := _mean_ci(pairs["averted"])
-		var reduction := _mean_ci(pairs["peak_reduction"])
-		var free := maxf(1.0, _mean_ci(pairs["cases"]).x)
-		var free_peak := maxf(1.0, _mean_ci(pairs["peaks"]).x)
-		abm_cases = tr("IND_ACT_CI") % [Fmt.pct(averted.x / free), Fmt.pct(averted.y / free), Fmt.pct(averted.z / free)]
-		abm_peak = tr("IND_ACT_CI") % [Fmt.pct(reduction.x / free_peak), Fmt.pct(reduction.y / free_peak),
-			Fmt.pct(reduction.z / free_peak)]
+		var averted := _ratio_ci(pairs["averted"], pairs["cases"])
+		var reduction := _ratio_ci(pairs["peak_reduction"], pairs["peaks"])
+		abm_cases = tr("IND_ACT_CI") % [Fmt.pct(averted.x), Fmt.pct(averted.y), Fmt.pct(averted.z)]
+		abm_peak = tr("IND_ACT_CI") % [Fmt.pct(reduction.x), Fmt.pct(reduction.y), Fmt.pct(reduction.z)]
 		var c: PackedFloat64Array = pairs["costs"]
 		var parts := PackedStringArray()
 		for k in c.size():
 			if c[k] > 0.0:
 				parts.append(tr(["COST_DOSES", "COST_ISOLATED", "COST_HOME", "COST_CULLED"][k]) % Fmt.smart(c[k]))
 		costs = ", ".join(parts) if not parts.is_empty() else "—"
+	if is_nan(s["averted"]):
+		_set_value("IND_ACT_CASES", tr("IND_ACT_NO_ODE") % abm_cases)
+		_set_value("IND_ACT_PEAK", tr("IND_ACT_NO_ODE") % abm_peak)
+		_set_value("IND_ACT_COSTS", costs)
+		return
 	_set_value("IND_ACT_CASES", tr("IND_ACT_VALUE") % [Fmt.pct(s["averted"] / maxf(1.0, s["free_cases"])), abm_cases])
 	_set_value("IND_ACT_PEAK", tr("IND_ACT_VALUE") % [Fmt.pct(1.0 - s["peak_value"] / maxf(1e-9, s["free_peak"])), abm_peak])
 	_set_value("IND_ACT_COSTS", costs)
@@ -211,6 +213,20 @@ func show_abm(info: Dictionary) -> void:
 		result["early_extinct"], n, Fmt.pct(theory) if not is_nan(theory) else "—"])
 
 
+## Razão das médias a/b de réplicas pareadas e IC 95% pelo método delta, que conta a
+## covariância entre as duas: Vector3(razão, inf, sup). Sem casos em b: zero.
+static func _ratio_ci(a: PackedFloat64Array, b: PackedFloat64Array) -> Vector3:
+	var mean_b := _mean_ci(b).x
+	if not mean_b > 0.0:
+		return Vector3.ZERO
+	var ratio := _mean_ci(a).x / mean_b
+	var residuals := PackedFloat64Array()
+	for i in a.size():
+		residuals.append((a[i] - ratio * b[i]) / mean_b)
+	var ci := _mean_ci(residuals)
+	return Vector3(ratio, ratio + ci.y - ci.x, ratio + ci.z - ci.x)
+
+
 ## Média e IC 95% da média (±1,96·dp/√n), ignorando NAN: Vector3(média, inf, sup).
 static func _mean_ci(values: PackedFloat64Array) -> Vector3:
 	var clean := PackedFloat64Array()
@@ -237,7 +253,7 @@ static func _num_or_dash(v: float) -> String:
 
 
 static func _rel(value: float, reference: float) -> String:
-	if reference <= 0.0:
+	if not reference > 0.0:
 		return "—"
 	var r := (value - reference) / reference
 	return ("+" if r >= 0.0 else "") + Fmt.pct(r)

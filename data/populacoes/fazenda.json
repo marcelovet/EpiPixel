@@ -4,7 +4,7 @@
   "description": "POP_FARM_DESC",
   "map": "farm",
   "species": [
-    {"id": "cattle", "name": "SPECIES_CATTLE",
+    {"id": "cattle", "name": "SPECIES_CATTLE", "cullable": true,
      "params": {"N": 480, "I0": 4},
      "abm": {"movement": "confined", "speed": 3}},
     {"id": "human", "name": "SPECIES_HUMAN",

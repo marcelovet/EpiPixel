@@ -42,6 +42,7 @@ static func disease_free(m: CompiledModel) -> PackedFloat64Array:
 	var rest := m.definition.compartment_index(m.definition.initial["remainder"])
 	for g in m.species:
 		x[m.stage_offset[m.slot(g, rest)]] = float(m.group_vars(g).get("N", 0.0))
+	m.spread_layers(x)
 	return x
 
 

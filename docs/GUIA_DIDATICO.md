@@ -117,4 +117,7 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
     e o atraso para 0. Por que as mesmas doses evitam o dobro dos casos? E por que, com atraso, nem todo o
     estoque é usado?
 32. **Abate ou isolamento?** No mapa *Granja*, compare *Abate sanitário* com só o isolamento: casos evitados e
-    custo. Quantos animais foram abatidos para cada caso evitado?
+    custo. Quantos animais foram abatidos para cada caso evitado? Por que a EDO não mostra o efeito do abate?
+33. **Metade usa máscara.** No SIR padrão, acrescente *Máscara* no dia 0, com adesão 0,5 e eficácia 0,8. A EDO
+    evita 56% dos casos. Troque por adesão 1 e eficácia 0,4, que têm a mesma proteção média: agora são 86%.
+    Quem são, na maioria, os infectados no primeiro caso, e quanto cada um transmite?

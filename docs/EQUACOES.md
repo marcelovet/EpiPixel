@@ -779,33 +779,57 @@ mudança). As correspondências abaixo são derivações próprias.
 | Medida | EDO e referência | ABM |
 |---|---|---|
 | Vacinação | S → V a D·ρ indivíduos/dia (ρ = ε na tudo-ou-nada, 1 na *leaky*), até acabar o estoque | D doses/dia a suscetíveis sorteados |
-| Máscara | β_gh × (1 − e·a) por espécie que adere, de cada lado; com uma espécie, (1 − e·a)² | Quem adere (probabilidade a) tem infecciosidade e suscetibilidade × (1 − e) |
+| Máscara | Cada espécie se divide em quem usa (fração a) e quem não usa; quem usa tem infecciosidade e suscetibilidade × (1 − e) | Quem adere (probabilidade a) tem infecciosidade e suscetibilidade × (1 − e) |
 | Isolamento | Cada estágio infeccioso se divide em "circulando" e "isolado" (taxa δ), este com infectividade × (1 − e) | Detecção à taxa δ |
 | Fechamento | β_eq × c̄(fechado)/c̄(aberto), com c̄ medido no mapa | Quem iria ao lugar fica em casa |
-| Abate | Infecciosos saem a δ; todos os estados, a δ·(m − 1)·X·I/N, com m = tamanho médio do grupo | O grupo do caso detectado é retirado |
+| Abate | Não representado: a EDO mostra a epidemia sem medidas (§10.2) | O grupo do caso detectado é retirado |
 
-- **Máscara:** o fator é exato no início. Depois, quem não adere se esgota antes, e a EDO deixa de ser exata
-  se 0 < a < 1.
 - **Isolamento com e = 1:** R = β/(γ + δ).
-- **Abate:** a pressão passa a ser dividida pelo N inicial, porque menos animais no mesmo espaço têm menos
-  contatos. A EDO não sabe quem mora com quem, e a referência não o representa (não é exibida).
+- **Vacinação:** as doses vão só para suscetíveis, isto é, supõe-se triagem. No SIRV *leaky* (ε = 0,9; 30
+  doses/dia; estoque de 500), sem triagem o programa evitaria 52% dos casos em vez de 55%, se começasse no dia
+  0, e 12% em vez de 25%, no dia 25 (cálculo da revisão independente, `docs/revisao/12-parecer-fase-3c.md`, §3).
 - O R₀, o tamanho final teórico, o equilíbrio e a extinção exibidos são os da epidemia **sem** medidas. Rₜ,
   pico e casos são os observados.
 
-**Efeito no ABM.** Cada réplica roda com e sem as medidas, com a mesma seed. As duas são idênticas até a
-primeira medida. Os casos evitados e a redução do pico são médias das diferenças, com IC 95%.
+### 10.1 Máscara com adesão parcial
 
-**ABM × EDO** (padrões, 60 réplicas):
+A mesma pessoa se infecta menos **e** transmite menos. Quem não usa se infecta mais, logo a maioria dos
+infectados é de quem mais transmite. Com f = 1 − e para quem usa e f = 1 para quem não usa, a matriz de próxima
+geração é K_ij = R₀·p_i·f_i·f_j, de posto 1, e
+
+    R = R₀·E[f²] = R₀·(1 − 2ea + ae²)
+
+O fator médio, R₀·(1 − ea)², subestima R em R₀·e²·a(1 − a). A diferença só some com a = 0, a = 1 ou e = 0. Com
+R₀ = 3, a = 0,5 e e = 1, R é 1,50, e não 0,75. Por isso a EDO e a referência acompanham os dois grupos (com m
+máscaras parciais independentes, 2^m grupos). Derivação da revisão independente (A14), conferida em
+`tests/test_timeline.gd`.
+
+### 10.2 Abate
+
+O abate retira **o grupo** de um caso, e a EDO não sabe quem mora com quem. Uma aproximação com o tamanho médio
+do grupo dava percentuais parecidos por coincidência: na granja, abatia 792 animais, contra 67 no ABM (revisão
+independente, A17). Por isso, com abate na linha do tempo, a EDO e o Rₜ exibidos são os da epidemia sem nenhuma
+medida, a referência não aparece, e o efeito é medido só no ABM. Só espécies marcadas com `cullable` em
+`data/populacoes/*.json` podem ser abatidas.
+
+### 10.3 Efeito das medidas
+
+Cada réplica do ABM roda com e sem as medidas, com a mesma seed. As duas são idênticas até a primeira medida. A
+fração de casos evitados é a razão das médias, r = Σ(evitados)/Σ(casos sem medidas), com IC 95% pelo método
+delta: o erro-padrão de r é o da média de (evitados_i − r·casos_i)/média dos casos, que conta a covariância entre
+as duas quantidades. O mesmo vale para a redução do pico.
+
+**ABM × EDO** (60 réplicas; `docs/revisao/harness_medidas.gd`):
 
 | Situação | Casos evitados na EDO | No ABM |
 |---|---|---|
-| Máscara (dia 12) e isolamento (dia 15) | 81% | 81% (79 a 83) |
-| As mesmas, 15 dias depois | 26% | 34% (30 a 38) |
-| Trabalho fechado do dia 15 em diante, vila | 16% | 43% (42 a 44) |
-| Abate do grupo, granja | 84% | 72% (58 a 85) |
+| Máscara (dia 12) e isolamento (dia 15) | 80% | 78% (75 a 80) |
+| As mesmas, 15 dias depois | 26% | 28% (24 a 31) |
+| Trabalho fechado do dia 15 em diante, vila | 16% | 45% (43 a 47) |
+| Abate do grupo, granja | — | 71% (67 a 75) |
 
 18. **Medida tardia:** as epidemias do ABM estão em momentos diferentes no dia da medida, e as atrasadas
-    ainda ganham com ela.
+    ainda ganham com ela. O efeito é pequeno: 31% num Gillespie sem espaço, contra 26% na EDO.
 19. **Fechamento:** com o trabalho fechado, os contatos que restam se repetem em casa e se esgotam. A EDO só
     vê a queda no número de contatos.
 

@@ -7,7 +7,7 @@
     {"id": "wildlife", "name": "SPECIES_WILDLIFE",
      "params": {"N": 250, "I0": 5},
      "abm": {"movement": "nocturnal", "speed": 8, "night_range": 12}},
-    {"id": "cattle", "name": "SPECIES_CATTLE",
+    {"id": "cattle", "name": "SPECIES_CATTLE", "cullable": true,
      "params": {"N": 400, "I0": 0},
      "abm": {"movement": "herd", "speed": 3}}
   ],

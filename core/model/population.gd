@@ -20,6 +20,8 @@ var species_names := PackedStringArray()
 var species_params: Array[Dictionary] = []
 ## Por espécie: perfil padrão do ABM (ver AbmProfile.from_dict).
 var species_abm: Array[Dictionary] = []
+## 1 = o abate sanitário pode atingir a espécie (nunca pessoas).
+var cullable := PackedByteArray()
 ## β_gh em ordem de linhas: waifw[g·G + h].
 var waifw := PackedFloat64Array()
 var error: String = ""
@@ -56,6 +58,7 @@ static func parse(d: Dictionary) -> Population:
 		p.species_names.append(str(s.get("name", "")))
 		p.species_params.append((s.get("params", {}) as Dictionary).duplicate())
 		p.species_abm.append((s.get("abm", {}) as Dictionary).duplicate())
+		p.cullable.append(1 if s.get("cullable", false) else 0)
 	p.error = p._parse_waifw(d.get("waifw", []))
 	if p.error == "":
 		p.error = p._validate()
@@ -159,6 +162,7 @@ func copy() -> Population:
 		c.species_params.append(d.duplicate())
 	for d in species_abm:
 		c.species_abm.append(d.duplicate())
+	c.cullable = cullable.duplicate()
 	c.waifw = waifw.duplicate()
 	c.error = error
 	return c

@@ -21,7 +21,9 @@ func show_report(info: Dictionary) -> void:
 	var lines := PackedStringArray()
 	var result: Dictionary = info["result"]
 	var ode_peak: Vector2 = info["ode_peak"]
-	if not result.is_empty() and ode_peak.y > 0.0:
+	if is_nan(ode_peak.y):
+		lines.append(tr("REPORT_CULLING"))
+	elif not result.is_empty() and ode_peak.y > 0.0:
 		var curve := AbmMetrics.peak(result["inf_mean"], result["t"])
 		lines.append(tr("REPORT_PEAK") % [IndicatorsPanel._rel(curve.y, ode_peak.y), IndicatorsPanel._rel(_mean(result["peaks"]), ode_peak.y), result["n"]])
 		if result.has("reference"):

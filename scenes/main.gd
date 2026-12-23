@@ -346,7 +346,10 @@ func recompute() -> void:
 	recorder = OdeRK4.integrate(model, t_max, effective_dt)
 	summary = Summary.compute(model, recorder)
 	free_recorder = null
-	if not _abm_panel.config.actions.is_empty():
+	if not timeline.represented:
+		warnings.append(tr("WARN_CULLING"))
+		summary["averted"] = NAN
+	elif not _abm_panel.config.actions.is_empty():
 		free_recorder = recorder
 		recorder = timeline.integrate(t_max, effective_dt)
 		_summarize_actions()
@@ -389,11 +392,18 @@ func _setup_actions() -> void:
 	var routine := false
 	for g in model.species:
 		routine = routine or config.profile(g).movement == AbmConfig.Movement.ROUTINE
-	var available := [CompiledModel.vaccine_transition(definition) >= 0, true, true, with_places and routine, true]
+	var available := [CompiledModel.vaccine_transition(definition) >= 0, true, true, with_places and routine, _can_cull(routine)]
 	var names := population.species_names if population != null and population.count() > 1 else PackedStringArray()
-	if _actions_panel.needs_setup(names, available):
-		_actions_panel.setup(names, available)
+	var cullable := population.cullable if population != null else PackedByteArray([1])
+	if _actions_panel.needs_setup(names, available, cullable):
+		_actions_panel.setup(names, available, cullable)
 	config.actions = _actions_panel.effective()
+
+
+## O abate só existe para animais. Sem população definida, os indivíduos são genéricos, a menos
+## que tenham rotina de casa e trabalho: aí são pessoas.
+func _can_cull(routine: bool) -> bool:
+	return population.cullable.has(1) if population != null else not routine
 
 
 ## Pico e casos com as medidas; as demais grandezas (R₀, tamanho final teórico...) são as da
@@ -623,7 +633,8 @@ func _update_abm_info() -> void:
 	var rules := abm.rules
 	var rest := definition.compartment_index(definition.initial["remainder"])
 	var beta_c := sim.per_contact_rate(rest, 0) if rules.contact_dest[rest].size() > 0 else 0.0
-	var ode_peak := Vector2(summary["peak_t"], summary["peak_value"])
+	# Com abate, a EDO exibida é a sem medidas: não se compara com o ABM.
+	var ode_peak := Vector2(summary["peak_t"], summary["peak_value"]) if timeline.represented else Vector2(NAN, NAN)
 	var extinction := _extinction_theory()
 	var info := {
 		"cbar": abm.contacts_mean, "beta_c": beta_c, "beta_implied": sim.implied_beta(),

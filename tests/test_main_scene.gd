@@ -281,3 +281,57 @@ func test_closure_reaches_the_ode() -> void:
 		var closed: float = R0Ngm.r0(scene.timeline.at(20.0))
 		assert_true(closed < 2.8 and closed > 1.0, "R com a escola fechada: %.2f" % closed)
 		assert_near(R0Ngm.r0(scene.timeline.at(60.0)), 3.0, 1e-9, "reaberta"))
+
+
+## A16 e A17: o exemplo de abate só alcança o rebanho, não é oferecido onde só há pessoas, e a
+## EDO exibida é a da epidemia sem medidas, com aviso.
+func test_culling_in_the_interface() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		var free: float = scene.summary["peak_value"]
+		scene._actions_panel.load_scenario("abate")
+		scene.recompute()
+		assert_eq(scene._abm_panel.config.actions.size(), 1, "uma espécie genérica: disponível")
+		assert_near(scene.summary["peak_value"], free, 0.0, "EDO sem medidas")
+		assert_true(scene._warnings.text.contains(scene.tr("WARN_CULLING")))
+		scene.abm.finish_ensemble_now()
+		scene._refresh_abm_views()
+		assert_true(scene.indicator_text("IND_ACT_CASES").contains("quem mora com quem"), scene.indicator_text("IND_ACT_CASES"))
+		assert_true(scene._abm_report.text.contains(scene.tr("REPORT_CULLING")))
+		for i in scene.map_count():
+			if scene.map_id(i) == "village":
+				scene.select_map(i)
+		assert_true(scene._abm_panel.config.actions.is_empty(), "moradores da vila: indisponível"))
+
+
+func test_culling_targets_only_livestock() -> void:
+	var panel := ActionsPanel.new()
+	panel._ready()
+	var names := PackedStringArray(["SPECIES_CATTLE", "SPECIES_HUMAN"])
+	panel.setup(names, [true, true, true, true, true], PackedByteArray([1, 0]))
+	var a := panel.add_action(Intervention.Kind.CULLING)
+	assert_eq(panel.targets_for(a), [-1, 0], "todas as que podem ser abatidas, ou só bovinos")
+	assert_eq(panel.effective().size(), 1)
+	a.species = 1
+	assert_eq(panel.effective().size(), 0, "alvo guardado de outra população")
+	assert_eq(panel.targets_for(panel.add_action(Intervention.Kind.MASK)), [-1, 0, 1])
+	panel.free()
+	for path in Population.list_files():
+		var pop := Population.load_file(path)
+		for g in pop.count():
+			assert_eq(pop.cullable[g] == 1, pop.species_ids[g] == "cattle", "%s em %s" % [pop.species_ids[g], pop.id])
+
+
+## A19: IC do quociente pelo método delta, com a covariância entre as réplicas.
+func test_ratio_interval_uses_the_covariance() -> void:
+	var cases := PackedFloat64Array([100.0, 200.0, 50.0, 400.0])
+	var averted := PackedFloat64Array([70.0, 140.0, 35.0, 280.0])
+	var exact := IndicatorsPanel._ratio_ci(averted, cases)
+	assert_near(exact.x, 0.7, 1e-6)
+	assert_near(exact.z - exact.y, 0.0, 1e-6, "proporção constante: sem incerteza")
+	averted[0] = 90.0
+	var r := IndicatorsPanel._ratio_ci(averted, cases)
+	var ratio := 545.0 / 750.0
+	var ss := 0.0
+	for i in 4:
+		ss += ((averted[i] - ratio * cases[i]) / 187.5) ** 2
+	assert_near(r.z - r.x, 1.96 * sqrt(ss / 3.0 / 4.0), 1e-6)

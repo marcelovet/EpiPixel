@@ -57,7 +57,9 @@ scenes/main.gd (orquestra) ◄────────────────�
 - **`data/cenarios/`**: exemplos de medidas de controle (`actions`: `kind`, `start`, `delay`,
   `duration`, `coverage`, `efficacy`, `rate`, `stock`, `place`, `species`).
 - **Medidas**: `ActionsPanel` edita as `Intervention`; `AbmController.plan` monta a `Timeline`, que a EDO e a
-  referência integram por trechos; `AbmControl` as aplica aos agentes.
+  referência integram por trechos; `AbmControl` as aplica aos agentes. Com máscara de adesão parcial, o
+  `CompiledModel` de cada trecho tem camadas (quem usa e quem não usa). O abate só existe no ABM e só atinge
+  espécies com `"cullable": true` na população.
 - **Calibração com lugares**: `AbmController.prepare` mede c̄ e devolve o modelo com os β do mapa
   (`ContactBasis`); a cena integra a EDO com ele, e o ABM usa o mesmo modelo.
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o

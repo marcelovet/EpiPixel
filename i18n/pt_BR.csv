@@ -141,6 +141,7 @@ WARN_I0_GT_N,I₀ > N: I₀ foi limitado a N.
 WARN_CLIPPED,Δt grande demais para estas taxas: valores negativos foram recortados para zero. Reduza Δt.
 WARN_STEPS,Δt aumentado para %s dias para limitar o custo (no máximo %s passos).
 WARN_DENSITY,Transmissão por densidade: β tem unidade (indivíduo·dia)⁻¹ e R₀ = β·N/γ cresce com N.
+WARN_CULLING,"Com abate, a EDO mostrada é a da epidemia sem nenhuma medida: ela não sabe quem mora com quem. Veja o efeito no ABM."
 WARN_PC_UNREACHABLE,"Cobertura crítica > 100%: com esta eficácia, a vacinação sozinha não interrompe a transmissão."
 WARN_MODEL_ERROR,Erro no modelo: %s
 PANEL_ABM,Agentes (ABM)
@@ -199,6 +200,7 @@ IND_ABM_PENDING,calculando réplicas… %d%%
 IND_ABM_NO_REPLICAS,— (réplicas = 0)
 PANEL_ABM_REPORT,Por que ABM e EDO diferem?
 REPORT_PEAK,"Em relação ao pico da EDO, o ABM está em %s (pico da curva média) e %s (média dos picos), com %d réplicas."
+REPORT_CULLING,"Com abate, a EDO mostrada é a da epidemia sem medidas: ela não sabe quem mora com quem. Compare o ABM com ele mesmo, em Casos evitados."
 REPORT_WELL_MIXED,"Mistura homogênea: cada agente encontra vizinhos sorteados a cada passo, como supõe a EDO. Diferenças restantes vêm do acaso e do tamanho finito da população."
 REPORT_LOW_MOBILITY,"Mobilidade baixa: durante o período infeccioso um agente percorre ~%s tiles, menos que a largura do mapa (%s). A transmissão fica agrupada no espaço e esgota os suscetíveis próximos: a epidemia tende a ser mais lenta e menor que na EDO."
 REPORT_HIGH_MOBILITY,Mobilidade alta: ~%s tiles percorridos durante o período infeccioso; a mistura se aproxima da homogênea.
@@ -335,23 +337,24 @@ ABM_NIGHT_RANGE_DESC,Desvio-padrão da distância ao refúgio durante a noite (1
 WARN_CLOSE_HOMES,Há casas a menos de um raio de contato: a infecção passa através das paredes.
 WARN_SCHEDULE,"Com variação de horário abaixo de 1 h, o passo de 2,4 h distorce a fração do dia em cada lugar (até 7% no trabalho)."
 PANEL_ACTIONS,Medidas de controle
-PANEL_ACTIONS_TIP,"O que você faz contra a epidemia, e quando. As medidas valem na EDO e no ABM; cada réplica do ABM também roda sem elas, com a mesma seed, para medir o efeito."
+PANEL_ACTIONS_TIP,"O que você faz contra a epidemia, e quando. As medidas valem na EDO (menos o abate) e no ABM; cada réplica do ABM também roda sem elas, com a mesma seed, para medir o efeito."
 ACTION_ADD,+ Acrescentar medida…
 ACTION_EXAMPLES,Exemplos
 ACTION_REMOVE,Retirar a medida
 ACTION_NO_EFFECT,(sem efeito aqui)
 ACTION_ALL_SPECIES,todas
+ACTION_ALL_CULLABLE,"todas as de criação"
 ACTION_PLACE,Lugar
 ACTION_VACCINATION,Vacinação
-ACTION_VACCINATION_TIP,"Doses por dia para suscetíveis sorteados, até acabar o estoque. Só nos modelos SIRV. A eficácia ε é a do modelo."
+ACTION_VACCINATION_TIP,"Doses por dia para suscetíveis sorteados, até acabar o estoque: supõe uma triagem que não gasta doses com quem está infectado ou já se recuperou. No começo isso quase não importa; com a epidemia avançada, sem triagem o mesmo estoque evitaria bem menos casos. Só nos modelos SIRV. A eficácia ε é a do modelo."
 ACTION_MASK,Máscara
-ACTION_MASK_TIP,"Quem adere transmite menos e se infecta menos, pela eficácia. Na EDO, com adesão ao acaso, β × (1 − eficácia × adesão)²."
+ACTION_MASK_TIP,"Quem adere transmite menos e se infecta menos, pela eficácia e. Com adesão parcial a, quem não usa se infecta mais e também transmite mais: R cai para R₀(1 − 2ea + ae²), menos do que a adesão média sugere. A EDO acompanha os dois grupos."
 ACTION_ISOLATION,Isolamento dos casos
 ACTION_ISOLATION_TIP,"Cada infeccioso é detectado com uma taxa por dia e, isolado, transmite menos, pela eficácia. Detecção lenta: ele já transmitiu antes."
 ACTION_CLOSURE,Fechamento de lugares
 ACTION_CLOSURE_TIP,Quem iria ao lugar fica em casa. A EDO recebe o β que o mapa produz com o lugar fechado. Precisa de um mapa com rotina.
 ACTION_CULLING,Abate sanitário
-ACTION_CULLING_TIP,"Cada caso detectado leva ao abate do seu grupo (baia, pasto ou vizinhos). A EDO não sabe quem mora com quem: retira o mesmo número de animais ao acaso. Em baias, onde a infecção já se espalha pouco, os dois podem diferir muito."
+ACTION_CULLING_TIP,"Cada caso detectado leva ao abate do seu grupo (baia, pasto ou vizinhos). Só para animais de criação. A EDO não sabe quem mora com quem, então mostra a epidemia sem medidas: o efeito aparece no ABM."
 ACTION_START,Dia da decisão
 ACTION_DELAY,Atraso até valer (dias)
 ACTION_DURATION,Duração (dias)
@@ -366,12 +369,13 @@ SCENARIO_CULLING,Abate sanitário
 SCENARIO_LATE_VACCINE,Vacina que chega tarde
 CHART_FREE,%s sem medidas
 IND_ACT_CASES,Casos evitados
-IND_ACT_CASES_TIP,"Fração dos casos que as medidas evitam. No ABM, cada réplica é comparada com ela mesma sem medidas (mesma seed); entre parênteses, o IC 95% da média."
+IND_ACT_CASES_TIP,"Fração dos casos que as medidas evitam. No ABM, cada réplica é comparada com ela mesma sem medidas (mesma seed); entre parênteses, o IC 95% da razão das médias. Com abate, só o ABM."
 IND_ACT_PEAK,Redução do pico
 IND_ACT_PEAK_TIP,"Quanto o pico de infecciosos diminui com as medidas, na EDO e no ABM."
 IND_ACT_COSTS,Custos (média por rodada)
 IND_ACT_COSTS_TIP,O que as medidas custam no ABM. Não há julgamento de valor: compare com os casos evitados.
 IND_ACT_VALUE,EDO %s; ABM %s
+IND_ACT_NO_ODE,"ABM %s; a EDO não sabe quem mora com quem"
 IND_ACT_CI,%s (%s a %s)
 COST_DOSES,%s doses
 COST_ISOLATED,%s pessoas-dia isoladas

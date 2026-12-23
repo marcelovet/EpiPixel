@@ -140,11 +140,14 @@ func _detect(sim: AbmSim, a: Intervention, step: float, cull: bool) -> void:
 	var comps := sim.comp
 	var kinds := sim.species
 	var held := isolated
-	var only := a.species
+	var allowed := PackedByteArray()
+	for g in sim.rules.species:
+		var pop := sim.rules.model.population
+		allowed.append(1 if a.targets(g) and (not cull or pop == null or pop.cullable[g] == 1) else 0)
 	var rng := sim.rng
 	var found := PackedInt32Array()
 	for i in comps.size():
-		if kappa[comps[i]] <= 0.0 or (only >= 0 and kinds[i] != only) or (not cull and held[i] == 1):
+		if kappa[comps[i]] <= 0.0 or allowed[kinds[i]] == 0 or (not cull and held[i] == 1):
 			continue
 		if rng.randf() < p:
 			found.append(i)

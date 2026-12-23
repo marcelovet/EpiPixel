@@ -40,6 +40,7 @@ func test_runs_are_paired_until_the_first_action() -> void:
 func test_measures_match_the_reference() -> void:
 	var cases := {
 		"máscara (todos aderem)": [_act(K.MASK, {"start": 15.0, "coverage": 1.0, "efficacy": 0.25})],
+		"máscara (metade adere)": [_act(K.MASK, {"start": 0.0, "coverage": 0.5, "efficacy": 0.5})],
 		"isolamento": [_act(K.ISOLATION, {"start": 12.0, "rate": 0.1, "efficacy": 0.8})],
 		"vacinação": [_act(K.VACCINATION, {"start": 5.0, "rate": 25.0, "stock": 400})],
 	}
@@ -135,3 +136,20 @@ func test_culling_empties_the_pen() -> void:
 	for i in sim.n:
 		partial += 1 if emptied.has(homes[i]) and sim.comp[i] < rules.slots else 0
 	assert_eq(partial, 0, "cada baia é abatida por inteiro")
+
+
+## A16: o abate nunca atinge uma espécie que não pode ser abatida (pessoas).
+func test_culling_never_reaches_people() -> void:
+	var pop := Population.load_file("res://data/populacoes/bovinos_humanos.json")
+	pop.set_beta(1, 0, 0.3)
+	var m := T.new()._model("sir", {}, pop)
+	for target: int in [-1, 1]:
+		var c := _config(5, [_act(K.CULLING, {"start": 10.0, "rate": 0.5, "species": target})])
+		var rules := AbmRules.new(m)
+		var sim := AbmSim.new(rules, c, 0.1, 80.0, 5, AbmCalibration.measure(rules, c, 0.1, 5))
+		sim.run()
+		var people := 0.0
+		for ci in 3:
+			people += sim.recorder.totals[m.slot(1, ci)][800]
+		assert_near(people, 500.0, 0.0, "nenhuma pessoa abatida (alvo %d)" % target)
+		assert_eq(sim.control.culled > 0, target == -1, "bovinos abatidos")

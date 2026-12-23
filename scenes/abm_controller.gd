@@ -57,11 +57,10 @@ func prepare(model: CompiledModel, abm_config: AbmConfig, step: float) -> Compil
 
 
 ## Linha do tempo para `model` (o devolvido por `prepare`). Mede os contatos com cada
-## combinação de lugares fechados, e o tamanho do grupo que o abate atinge.
+## combinação de lugares fechados.
 func plan(model: CompiledModel, abm_config: AbmConfig, step: float, horizon: float) -> Timeline:
 	var r := AbmRules.new(model)
 	var usable := r.error == "" and MovementBehavior.problem(abm_config, r) == "" and not c_bar.is_empty()
-	model.cull_group_size = _group_size(r, abm_config) if usable else 1.0
 	return Timeline.build(model, abm_config.actions, horizon, func(kinds: Array) -> PackedFloat64Array:
 		if not usable or abm_config.map == null:
 			return PackedFloat64Array()
@@ -75,14 +74,6 @@ func plan(model: CompiledModel, abm_config: AbmConfig, step: float, horizon: flo
 				measured[k] = measured[k] / c_bar[k] if c_bar[k] > 0.0 else 1.0
 			_closure_cache[key] = measured
 		return _closure_cache[key])
-
-
-## Moradores por baia, pasto ou casa; sem moradia, o animal e quem está ao alcance dele.
-func _group_size(r: AbmRules, abm_config: AbmConfig) -> float:
-	var kind := MovementBehavior.residence(abm_config.profile(0).movement)
-	if kind >= 0 and abm_config.map != null:
-		return float(r.species_agents[0]) / maxi(1, abm_config.map.zones_for(kind, r.species_id(0)).size())
-	return 1.0 + c_bar[0]
 
 
 func _calibrate(r: AbmRules, abm_config: AbmConfig, step: float) -> void:
@@ -133,11 +124,10 @@ static func _mean_contacts(r: AbmRules, matrix: PackedFloat64Array) -> float:
 
 
 ## A referência sem espaço usa os β da EDO e indivíduos iguais: não vale no modo livre
-## nem com superespalhadores.
+## nem com superespalhadores ou abate.
 func _reference_applies() -> bool:
-	for a in config.actions:
-		if a.kind == Intervention.Kind.CULLING:
-			return false
+	if timeline != null and not timeline.represented:
+		return false
 	for g in rules.species:
 		if config.profile(g).dispersion_k > 0.0:
 			return false

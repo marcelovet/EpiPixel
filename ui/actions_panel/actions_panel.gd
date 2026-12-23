@@ -25,6 +25,8 @@ var _add: OptionButton
 var _list: VBoxContainer
 var _species := PackedStringArray()
 var _available := [true, true, true, true, true]
+## Por espécie: 1 = pode ser abatida.
+var _cullable := PackedByteArray([1])
 var _scenarios: Array[Dictionary] = []
 
 
@@ -51,13 +53,14 @@ func _ready() -> void:
 				_scenarios.append(data)
 
 
-func needs_setup(species: PackedStringArray, available: Array) -> bool:
-	return _add.item_count == 0 or species != _species or available != _available
+func needs_setup(species: PackedStringArray, available: Array, cullable: PackedByteArray) -> bool:
+	return _add.item_count == 0 or species != _species or available != _available or cullable != _cullable
 
 
 ## `species`: nomes (vazio com uma). `available[kind]`: medidas que têm efeito no modelo e
 ## no mapa atuais; as outras ficam guardadas, sem efeito.
-func setup(species: PackedStringArray, available: Array) -> void:
+func setup(species: PackedStringArray, available: Array, cullable: PackedByteArray) -> void:
+	_cullable = cullable
 	_species = species
 	_available = available
 	_add.clear()
@@ -75,11 +78,20 @@ func setup(species: PackedStringArray, available: Array) -> void:
 	_rebuild()
 
 
+## Alvos possíveis de uma medida: −1 (todas as possíveis) e cada espécie.
+func targets_for(a: Intervention) -> Array:
+	var out := [-1]
+	for g in maxi(1, _species.size()):
+		if a.kind != Intervention.Kind.CULLING or _cullable[g] == 1:
+			out.append(g)
+	return out
+
+
 ## Medidas com efeito agora.
 func effective() -> Array[Intervention]:
 	var out: Array[Intervention] = []
 	for a in actions:
-		if _available[a.kind] and a.species < maxi(1, _species.size()):
+		if _available[a.kind] and targets_for(a).has(a.species):
 			out.append(a)
 	return out
 
@@ -150,10 +162,12 @@ func _block(a: Intervention) -> Control:
 		var names := kinds.map(func(k: int) -> String: return tr(WorldMap.KIND_NAMES[k]))
 		box.add_child(_choice("ACTION_PLACE", names, kinds.find(a.place), func(i: int) -> void: a.place = kinds[i]))
 	elif _species.size() > 1:
-		var names: Array = [tr("ACTION_ALL_SPECIES")]
-		for n in _species:
-			names.append(tr(n))
-		box.add_child(_choice("ABM_SPECIES", names, a.species + 1, func(i: int) -> void: a.species = i - 1))
+		var targets := targets_for(a)
+		var names := targets.map(func(g: int) -> String:
+			if g >= 0:
+				return tr(_species[g])
+			return tr("ACTION_ALL_CULLABLE" if a.kind == Intervention.Kind.CULLING else "ACTION_ALL_SPECIES"))
+		box.add_child(_choice("ABM_SPECIES", names, targets.find(a.species), func(i: int) -> void: a.species = targets[i]))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	for field: String in BY_KIND[a.kind]:
