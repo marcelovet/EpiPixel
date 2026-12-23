@@ -60,6 +60,11 @@ func move(_sim: AbmSim, _members: PackedInt32Array, _dt: float) -> void:
 	pass
 
 
+## Maior passo (dias) com que o comportamento ainda faz sentido.
+func max_step() -> float:
+	return INF
+
+
 ## Se o desenho deve interpolar entre as posições de dois passos.
 func interpolates() -> bool:
 	return true

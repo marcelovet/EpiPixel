@@ -28,9 +28,17 @@ func prepare(sim: AbmSim, g: int) -> void:
 	_markets = map.zones_for(WorldMap.Kind.MARKET, id)
 	for kind in WorldMap.KIND_IDS.size():
 		_anywhere.append_array(map.zones_for(kind, id))
+	# Número exato de estudantes, escolhidos ao acaso.
+	var order := PackedInt32Array(range(count))
+	for i in range(count - 1, 0, -1):
+		var j := sim.rng.randi_range(0, i)
+		var held := order[i]
+		order[i] = order[j]
+		order[j] = held
+	var students := roundi(count * profile.school_share)
 	for k in count:
 		_homes.append(home[sim.members[g][k]])
-		var studies := school[k] >= 0 and sim.rng.randf() < profile.school_share
+		var studies := school[k] >= 0 and order[k] < students
 		var place := school[k] if studies else work[k]
 		_workplace.append(place if place >= 0 else _homes[k])
 	for arr in [_destination, _market, _targets]:
@@ -62,6 +70,11 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 		targets[k] = z
 	_targets = targets
 	_walk(sim, members, targets, dt)
+
+
+## Horários de um dia precisam de ao menos 10 instantes por dia.
+func max_step() -> float:
+	return 0.1
 
 
 func _plan_day(rng: Rng) -> void:

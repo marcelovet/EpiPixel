@@ -117,8 +117,6 @@ func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: flo
 	total_steps = int(ceil(t_max / dt - 1e-9))
 	_stride = Recorder.stride_for(total_steps, OdeRK4.MAX_POINTS)
 	_setup_rates()
-	substeps = maxi(1, ceili(_fastest_rate() * dt / MAX_RATE_STEP - 1e-9))
-	sub_dt = dt / substeps
 	_hash = SpatialHash.new(config.world_w, config.world_h, config.radius)
 	for arr in [px, py, heading, flight_left, nu, species, comp, exit_time, exit_dest, agent_id]:
 		arr.resize(n)
@@ -129,6 +127,10 @@ func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: flo
 		members.append(PackedInt32Array())
 		movers.append(MovementBehavior.for_profile(config.profile(g), config.map))
 		_modifiers.append(ContactModifier.for_profile(config.profile(g)))
+	substeps = maxi(1, ceili(_fastest_rate() * dt / MAX_RATE_STEP - 1e-9))
+	for mover in movers:
+		substeps = maxi(substeps, ceili(dt / mover.max_step() - 1e-9))
+	sub_dt = dt / substeps
 	counts = rules.initial_counts()
 	var i := 0
 	for s in counts.size():
@@ -197,6 +199,19 @@ func _fastest_rate() -> float:
 			force += _contact_total[s * _species_count + source] * c_bar[g * _species_count + source] * kappa
 		out = maxf(out, force)
 	return out
+
+
+## Maior probabilidade de infecção por um único contato em meio subpasso. Se for alta, o ABM
+## não entrega a força de infecção pedida: com 0,2, faltam ~10%; com 0,5, ~28%.
+func contact_saturation() -> float:
+	var top := 0.0
+	for s in rules.slots:
+		for source in _species_count:
+			var kappa := 0.0
+			for c in rules.compartments:
+				kappa = maxf(kappa, rules.infectivity[source * rules.compartments + c])
+			top = maxf(top, _contact_total[s * _species_count + source] * kappa)
+	return 1.0 - exp(-top * 0.5 * sub_dt)
 
 
 ## Taxa por contato b (por dia, por unidade de pressão) da k-ésima saída por contato
@@ -300,6 +315,39 @@ func contact_sums(i: int) -> PackedFloat64Array:
 		if j != i:
 			out[species[j]] += config.weight(Vector2(px[j] - px[i], py[j] - py[i]).length())
 	return out
+
+
+## Soma a out[i·G + h] os contatos ponderados de cada agente i com a espécie h (usa o hash
+## atual). Equivale a `contact_sums` para todos os agentes, num laço só.
+func add_contacts(out: PackedFloat64Array) -> void:
+	var g_count := _species_count
+	var starts := _hash.cell_start
+	var items := _hash.cell_items
+	var cols := _hash.cols
+	var rows := _hash.rows
+	var cs := _hash.cell_size
+	var r := config.radius
+	var r2 := r * r
+	var step_kernel := config.kernel == AbmConfig.Kernel.STEP
+	var xs := px
+	var ys := py
+	var kinds := species
+	for i in n:
+		var x := xs[i]
+		var y := ys[i]
+		var base := i * g_count
+		for cy in range(clampi(int((y - r) / cs), 0, rows - 1), clampi(int((y + r) / cs), 0, rows - 1) + 1):
+			for cx in range(clampi(int((x - r) / cs), 0, cols - 1), clampi(int((x + r) / cs), 0, cols - 1) + 1):
+				var c := cy * cols + cx
+				for k in range(starts[c], starts[c + 1]):
+					var j := items[k]
+					if j == i:
+						continue
+					var dx := xs[j] - x
+					var dy := ys[j] - y
+					var d2 := dx * dx + dy * dy
+					if d2 <= r2:
+						out[base + kinds[j]] += 1.0 if step_kernel else 1.0 - sqrt(d2) / r
 
 
 func _measure_pressure() -> void:

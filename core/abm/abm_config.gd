@@ -7,6 +7,9 @@ extends RefCounted
 
 enum Movement { RANDOM_WALK, WELL_MIXED, LEVY, CONFINED, ROUTINE }
 enum Kernel { STEP, TRIANGULAR }
+## O que a calibração mantém fixo num mapa com lugares (ver ContactBasis): os contatos
+## médios, a transmissão por contato, ou cada um num tipo de par (dentro/entre espécies).
+enum ContactRule { SAME_CONTACTS, MIXED, SAME_PER_CONTACT }
 
 ## Limite de agentes do ABM (meta de desempenho: 2000 a 60 fps).
 const MAX_AGENTS := 5000
@@ -51,6 +54,7 @@ var dispersion_k: float:
 var kernel: Kernel = Kernel.STEP
 ## Modo calibrado (β_c = r·C/c̄) ou livre (p por dia de contato).
 var calibrated: bool = true
+var contact_rule: ContactRule = ContactRule.SAME_CONTACTS
 ## Probabilidade de transmissão por dia de contato com um infeccioso (modo livre).
 var p_contact: float = 0.0135
 var replicas: int = 20
@@ -90,7 +94,7 @@ func ensure_profiles(count: int) -> void:
 
 func copy() -> AbmConfig:
 	var c := AbmConfig.new()
-	for prop in ["world_w", "world_h", "radius", "map", "kernel", "calibrated",
+	for prop in ["world_w", "world_h", "radius", "map", "kernel", "calibrated", "contact_rule",
 			"p_contact", "replicas", "seed", "warmup_steps", "warmup_focal"]:
 		c.set(prop, get(prop))
 	c.profiles.clear()

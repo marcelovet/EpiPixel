@@ -7,6 +7,9 @@ extends RefCounted
 
 ## Deslocamento da seed para que a calibração use um fluxo aleatório próprio.
 const SEED_OFFSET := 7919
+## Com mapa: dois blocos de dias inteiros, com todos os agentes, no máximo a cada MIN_STEP.
+const BLOCK_DAYS := 4
+const MIN_STEP := 0.05
 
 
 static func measure(rules: AbmRules, config: AbmConfig, dt: float, seed: int) -> PackedFloat64Array:
@@ -15,6 +18,8 @@ static func measure(rules: AbmRules, config: AbmConfig, dt: float, seed: int) ->
 	out.resize(g_count * g_count)
 	if rules.error != "" or rules.n_agents < 2:
 		return out
+	if config.map != null:
+		return measure_places(rules, config, dt, seed)["contacts"]
 	var steps := maxi(1, config.warmup_steps)
 	var ones := PackedFloat64Array()
 	ones.resize(g_count * g_count)
@@ -35,3 +40,45 @@ static func measure(rules: AbmRules, config: AbmConfig, dt: float, seed: int) ->
 		for h in g_count:
 			out[g * g_count + h] = out[g * g_count + h] / (steps * focal) if focal > 0 else 0.0
 	return out
+
+
+## Num mapa com lugares, os contatos variam com a hora e entre pessoas. Devolve:
+##   contacts: matriz c̄_gh, média de dias inteiros;
+##   cv2: por espécie g, variância/média² dos contatos de cada um com a própria espécie. É
+##   a covariância entre dois blocos de dias, que ignora o ruído de amostragem.
+static func measure_places(rules: AbmRules, config: AbmConfig, dt: float, seed: int) -> Dictionary:
+	var g_count := rules.species
+	var ones := PackedFloat64Array()
+	ones.resize(g_count * g_count)
+	ones.fill(1.0)
+	var sim := AbmSim.new(rules, config, dt, dt, seed + SEED_OFFSET, ones)
+	var steps := maxi(1, roundi(BLOCK_DAYS / maxf(sim.sub_dt, MIN_STEP)))
+	var step := float(BLOCK_DAYS) / steps
+	var blocks: Array[PackedFloat64Array] = []
+	for b in 2:
+		var sums := PackedFloat64Array()
+		sums.resize(sim.n * g_count)
+		for s in steps:
+			sim.move_agents(step)
+			sim.rebuild_hash()
+			sim.add_contacts(sums)
+		blocks.append(sums)
+	var contacts := PackedFloat64Array()
+	contacts.resize(g_count * g_count)
+	var cv2 := PackedFloat64Array()
+	for g in g_count:
+		var size := sim.members[g].size()
+		var cross := 0.0
+		var mean_a := 0.0
+		var mean_c := 0.0
+		for i in sim.members[g]:
+			for h in g_count:
+				contacts[g * g_count + h] += (blocks[0][i * g_count + h] + blocks[1][i * g_count + h]) / (2.0 * steps * size)
+			var a := blocks[0][i * g_count + g] / steps
+			var c := blocks[1][i * g_count + g] / steps
+			mean_a += a / size
+			mean_c += c / size
+			cross += a * c / size
+		var product := mean_a * mean_c
+		cv2.append(maxf(0.0, cross / product - 1.0) if product > 0.0 else 0.0)
+	return {"contacts": contacts, "cv2": cv2}
