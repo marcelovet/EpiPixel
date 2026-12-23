@@ -26,6 +26,8 @@ var contacts_mean: float = 0.0
 ## Fator β_eq/β de cada par (ContactBasis) e, com mapa, CV² dos contatos por espécie.
 var factors := PackedFloat64Array()
 var cv2 := PackedFloat64Array()
+## Erro-padrão relativo de cada c̄_gh medido (vazio sem mapa).
+var contacts_error := PackedFloat64Array()
 ## Fração [0, 1] do passo atual já decorrida (interpolação do desenho).
 var alpha: float = 1.0
 ## Dias simulados por segundo real no último quadro.
@@ -59,10 +61,12 @@ func _calibrate(r: AbmRules, abm_config: AbmConfig, step: float) -> void:
 	if key == _calibration_key:
 		return
 	cv2 = PackedFloat64Array()
+	contacts_error = PackedFloat64Array()
 	if abm_config.map != null:
 		var places := AbmCalibration.measure_places(r, abm_config, step, abm_config.seed)
 		c_bar = places["contacts"]
 		cv2 = places["cv2"]
+		contacts_error = places["relative_error"]
 	else:
 		c_bar = AbmCalibration.measure(r, abm_config, step, abm_config.seed)
 	contacts_mean = _mean_contacts(r, c_bar)

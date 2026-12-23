@@ -17,7 +17,7 @@ const MOVEMENT_NAMES := {
 const FIELDS := {
 	AbmConfig.Movement.ROUTINE: ["work_start", "work_end", "schedule_sd", "deviation", "school_share", "market_share",
 		"market_hours"],
-	AbmConfig.Movement.HERD: ["cohesion", "alignment", "separation", "perception"],
+	AbmConfig.Movement.HERD: ["cohesion", "alignment", "separation", "perception", "company"],
 	AbmConfig.Movement.TERRITORY: ["home_range", "trip_rate", "trip_days"],
 	AbmConfig.Movement.NOCTURNAL: ["night_range"],
 }
@@ -47,6 +47,9 @@ var cohesion: float = 4.0
 var alignment: float = 0.3
 var separation: float = 1.0
 var perception: float = 3.0
+## Companhia suficiente: a coesão diminui com o número de vizinhos e cessa neste. Sem o
+## limite, os grupos se fundiriam sem parar, e os contatos nunca chegariam a um regime.
+var company: float = 14.0
 ## Território: desvio-padrão da posição em torno do centro (tiles), saídas por dia e duração.
 var home_range: float = 2.0
 var trip_rate: float = 0.1

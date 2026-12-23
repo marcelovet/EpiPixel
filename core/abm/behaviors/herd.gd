@@ -4,9 +4,6 @@ extends PlaceBehavior
 ## aproximar do centro dos vizinhos (coesão), acompanhar a direção deles (alinhamento) e
 ## não ficar perto demais (separação), com o ruído do passeio aleatório.
 
-## Companhia suficiente: a coesão diminui com o número de vizinhos e cessa neste. Sem o
-## limite, os grupos se fundiriam sem parar, e os contatos nunca chegariam a um regime.
-const ENOUGH_COMPANY := 14
 ## Distância de separação, como fração do raio de percepção.
 const PERSONAL_SPACE := 0.25
 ## Dias de movimento antes de t = 0, para o rebanho começar já formado.
@@ -61,6 +58,7 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var wc := profile.cohesion
 	var wa := profile.alignment
 	var ws := profile.separation
+	var company := maxf(1.0, profile.company)
 	var sd := profile.turn_sd * sqrt(dt)
 	var targets := _targets
 	var rng := sim.rng
@@ -105,7 +103,7 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 					ay += sines[j]
 		var a: float = hs[k]
 		if seen > 0:
-			var pull := wc * maxf(0.0, 1.0 - float(seen) / ENOUGH_COMPANY) / (seen * r)
+			var pull := wc * maxf(0.0, 1.0 - seen / company) / (seen * r)
 			var vx := cosines[k] + pull * cx + wa * ax / seen + ws * sx
 			var vy := sines[k] + pull * cy + wa * ay / seen + ws * sy
 			a = atan2(vy, vx)

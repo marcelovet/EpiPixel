@@ -62,3 +62,12 @@ func test_assignment_follows_capacity_and_species() -> void:
 	assert_true(homes != m.assign(WorldMap.Kind.HOME, "human", 20, Rng.new(2)), "quem vai para onde é sorteado")
 	assert_eq(homes, m.assign(WorldMap.Kind.HOME, "human", 20, Rng.new(1)), "mesma seed, mesma distribuição")
 	assert_eq(m.assign(WorldMap.Kind.PEN, "human", 3, Rng.new(1)), PackedInt32Array([-1, -1, -1]), "sem lugar")
+
+
+func test_close_homes_are_detected() -> void:
+	var m := _map([{"kind": "home", "x": 1, "y": 1, "w": 2, "h": 2, "capacity": 4, "repeat": {"cols": 3, "rows": 1, "dx": 3.2}}])
+	assert_true(not m.homes_closer_than(1.0), "folga de 1,2")
+	assert_true(m.homes_closer_than(1.5), "raio maior que a folga")
+	for path in WorldMap.list_files():
+		var example := WorldMap.load_file(path)
+		assert_true(not example.homes_closer_than(example.radius), path)

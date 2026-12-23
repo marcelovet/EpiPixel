@@ -22,7 +22,7 @@ esse modelo sem código próprio.
 | 3. Contatos previstos pelos horários | Erro < 1% |
 | 4. Onde e quando | Em casa 0,752 (esperado 0,746); nenhum transbordamento de dia |
 | 5. Ocupação estável com demografia | Idêntica após 10 vidas médias |
-| 6. Metade do Δt | Picos 177,4 e 177,9 (EP 1,7); em casa 0,209 e 0,207 (EP 0,002) |
+| 6. Metade do Δt | Picos 181,0 e 179,8 (EP 1,6); em casa 0,211 e 0,206 (EP 0,002). *Corrigido em 2026-12-23: os números originais eram de antes da mudança na calibração* |
 
 No par fauna–bovinos, o c̄ medido tem ruído de 7%, que entra no valor esperado: o teste tem pouco poder
 nesse par.

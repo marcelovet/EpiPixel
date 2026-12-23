@@ -47,7 +47,8 @@ static func measure(rules: AbmRules, config: AbmConfig, dt: float, seed: int) ->
 ## Num mapa com lugares, os contatos variam com a hora e entre pessoas. Devolve:
 ##   contacts: matriz c̄_gh, média de dias inteiros;
 ##   cv2: por espécie g, variância/média² dos contatos de cada um com a própria espécie. É
-##   a covariância entre dois blocos de dias, que ignora o ruído de amostragem.
+##   a covariância entre dois blocos de dias, que ignora o ruído de amostragem;
+##   relative_error: erro-padrão relativo de cada c̄_gh.
 ## Média de RUNS rodadas em paralelo; chame da thread principal.
 static func measure_places(rules: AbmRules, config: AbmConfig, dt: float, seed: int) -> Dictionary:
 	var runs: Array[Dictionary] = []
@@ -67,6 +68,15 @@ static func measure_places(rules: AbmRules, config: AbmConfig, dt: float, seed: 
 			for i in mean.size():
 				mean[i] += one[key][i] / RUNS
 		out[key] = mean
+	# Erro-padrão relativo de cada c̄_gh, pela variação entre as rodadas.
+	var errors := PackedFloat64Array()
+	for i in out["contacts"].size():
+		var mean: float = out["contacts"][i]
+		var squares := 0.0
+		for one in runs:
+			squares += (one["contacts"][i] - mean) ** 2
+		errors.append(sqrt(squares / (RUNS * (RUNS - 1))) / mean if mean > 0.0 else 0.0)
+	out["relative_error"] = errors
 	return out
 
 

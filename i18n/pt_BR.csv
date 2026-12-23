@@ -161,7 +161,7 @@ ABM_FREE,Livre (p por contato)
 ABM_SPEED,Velocidade
 ABM_SPEED_DESC,"Distância média percorrida por dia no passeio aleatório. Velocidade baixa: os agentes encontram sempre os mesmos vizinhos, a infecção se espalha em ondas locais e esgota os suscetíveis próximos."
 ABM_RADIUS,Raio de contato
-ABM_RADIUS_DESC,Distância máxima de um contato. Raio maior = mais vizinhos por agente (c̄ maior).
+ABM_RADIUS_DESC,"Distância máxima de um contato. Raio maior = mais vizinhos por agente (c̄ maior). Num mapa com lugares, no modo misto, o raio só muda a transmissão entre espécies: dentro de cada uma, a calibração compensa."
 ABM_P,Probabilidade por contato
 ABM_P_DESC,Modo livre: probabilidade de transmissão em um dia de contato com um infeccioso (β_c = −ln(1 − p)).
 ABM_REPLICAS,Réplicas
@@ -297,10 +297,10 @@ ABM_MARKET_SHARE_DESC,"Probabilidade diária de passar no mercado depois do trab
 IND_ABM_PLACES,Onde ocorre a infecção
 IND_ABM_PLACES_TIP,"Fração das infecções em cada tipo de lugar (réplicas ou, enquanto rodam, a rodada visível). Depende do tempo em cada lugar e de quantas pessoas estão ao alcance."
 IND_ABM_FACTORS,β no mapa / β digitado
-IND_ABM_FACTORS_TIP,"Quanto o mapa muda a transmissão de cada par, pela regra de calibração escolhida. A EDO, o R₀ e os demais indicadores já usam o β do mapa. × 1: o β digitado vale como está. Abaixo de 1: há menos contatos que na mistura livre."
+IND_ABM_FACTORS_TIP,"Quanto o mapa muda a transmissão de cada par, pela regra de calibração escolhida. A EDO, o R₀ e os demais indicadores já usam o β do mapa. × 1: o β digitado vale como está. Abaixo de 1: há menos contatos que na mistura livre. Com ±: encontros raros, medidos com esse erro-padrão, que passa para a EDO mas não para os agentes."
 IND_ABM_CV2,Desigualdade de contatos (CV²)
-IND_ABM_CV2_TIP,"Variância dos contatos médios de cada indivíduo com a própria espécie, dividida pela média ao quadrado. Zero: todos têm o mesmo número de contatos. Se os contatos se formassem ao acaso, o R₀ cresceria até 1 + CV² vezes. O R₀ emergente não mostra esse efeito: os casos iniciais são sorteados ao acaso, e ele só aparece nas gerações seguintes."
-REPORT_UNEQUAL,"Contatos desiguais (CV² = %s): quem tem mais contatos se infecta antes e transmite mais. Isso aumenta o R₀, no máximo %s vezes."
+IND_ABM_CV2_TIP,"Variância dos contatos médios de cada indivíduo com a própria espécie, dividida pela média ao quadrado. Zero: todos têm o mesmo número de contatos. Com contatos formados ao acaso, o R₀ seria 1 + CV² vezes maior. Com contatos agrupados por lugar, pode ser mais (quem tem muitos contatos encontra quem também tem muitos) ou menos (os contatos se repetem e se esgotam). O R₀ emergente não mostra esse efeito: os casos iniciais são sorteados ao acaso, e ele só aparece nas gerações seguintes."
+REPORT_UNEQUAL,"Contatos desiguais (CV² = %s): quem tem mais contatos se infecta antes e transmite mais. Se os contatos se formassem ao acaso, o R₀ seria %s vezes maior; como quem tem muitos contatos encontra quem também tem muitos, o efeito pode ser maior."
 REPORT_REPEATED,"Contatos repetidos: em casa, no trabalho ou na baia, os contatos são sempre com os mesmos. Eles se esgotam, e a transmissão cai. Este efeito e o anterior têm sentidos opostos."
 REPORT_SEPARATION,"Separação entre espécies: elas se encontram menos do que na mistura livre, e a transmissão entre elas chega a %s do β digitado. A EDO já usa esse valor."
 REPORT_FACTOR,"Quantidade de contatos: neste mapa, o β vale %s vezes o digitado. A EDO já usa esse valor."
@@ -332,3 +332,5 @@ ABM_TRIP_DAYS,Duração das saídas
 ABM_TRIP_DAYS_DESC,Duração média de cada saída.
 ABM_NIGHT_RANGE,Alcance noturno
 ABM_NIGHT_RANGE_DESC,Desvio-padrão da distância ao refúgio durante a noite (19 h às 5 h). Maior alcance: mais encontros com o rebanho.
+WARN_CLOSE_HOMES,Há casas a menos de um raio de contato: a infecção passa através das paredes.
+WARN_SCHEDULE,"Com variação de horário abaixo de 1 h, o passo de 2,4 h distorce a fração do dia em cada lugar (até 7% no trabalho)."

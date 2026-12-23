@@ -393,7 +393,12 @@ func _warn_capacity(warnings: PackedStringArray) -> void:
 	var map := abm.config.map
 	if map == null:
 		return
+	if map.homes_closer_than(abm.config.radius):
+		warnings.append(tr("WARN_CLOSE_HOMES"))
 	for g in abm.rules.species:
+		var profile := abm.config.profile(g)
+		if profile.movement == AbmConfig.Movement.ROUTINE and profile.schedule_sd < 1.0:
+			warnings.append(tr("WARN_SCHEDULE"))
 		var kind := MovementBehavior.residence(abm.config.profile(g).movement)
 		if kind < 0:
 			continue
@@ -573,7 +578,7 @@ func _update_abm_info() -> void:
 	_indicators.show_abm(info)
 	var names := population.species_names if population != null and population.count() > 1 else PackedStringArray()
 	_indicators.show_places(abm.ensemble_result.get("places", AbmMetrics.infections_by_place(sim)), abm.factors, abm.cv2,
-		names, true)
+		names, true, abm.contacts_error)
 	var period := 0.0
 	for ci in rules.compartments:
 		var exit_rate := 0.0

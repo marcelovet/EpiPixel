@@ -686,7 +686,7 @@ Implementação: `core/abm/world_map.gd`, `core/abm/contact_basis.gd`,
   direção atual, da coesão (rumo ao centro dos vizinhos), do alinhamento e da separação, mais o
   ruído do passeio aleatório. A velocidade é constante. A coesão diminui com o número n de vizinhos,
   por 1 − n/14, e cessa em 14: sem esse limite (escolha nossa), os grupos se fundem sem parar e os
-  contatos não chegam a um regime. Cada animal olha os vizinhos a cada dois passos. O rebanho se
+  contatos não chegam a um regime (`company` no perfil). Cada animal olha os vizinhos a cada dois passos. O rebanho se
   forma por 15 dias antes de t = 0.
 - **Território** (`territory.gd`): processo de Ornstein–Uhlenbeck em torno de um centro próprio, com a
   solução exata a cada passo, x' = c + (x − c)e^(−θΔt) + σ√(1 − e^(−2θΔt))·ξ, e θ = v/σ. Em regime, cada
@@ -722,9 +722,16 @@ P/(−ln(1 − P)) da pedida: 90% com P = 0,2. A interface avisa acima disso.
 
 CV² é a variância dos contatos médios por indivíduo (com a própria espécie) sobre a média ao
 quadrado. É medido pela covariância entre dois blocos de 4 dias, que exclui o ruído de amostragem.
-Com contatos ao acaso, R₀ cresce por 1 + CV² (Anderson & May, 1991; Keeling & Rohani, 2008, p. 66,
-citada pela revisão independente). Com contatos repetidos, os vizinhos se esgotam, e o fator é só um
-limite superior.
+Com contatos formados ao acaso, R₀ cresce por 1 + CV² (Anderson & May, 1991; Keeling & Rohani,
+2008, p. 66). Esse fator **não é um limite**. Dois desvios têm sentidos opostos: a repetição dos
+mesmos contatos esgota os vizinhos e reduz a transmissão; a assortatividade (quem tem muitos contatos
+encontra quem também tem muitos, como num lugar cheio) aumenta o R₀ (idem, p. 67). Para a matriz W
+de contatos médios entre indivíduos, simétrica e com somas d_i, vale sempre
+
+  c̄·√(1 + CV²) ≤ λ_max(W) ≤ máx_i d_i
+
+(quociente de Rayleigh de W² no vetor uniforme e teorema de Perron–Frobenius). Páginas e cotas:
+revisão independente, `docs/revisao/09-parecer-fase-3b.md`, §5. Nos mapas atuais, CV² < 0,1.
 
 ### 9.4 ABM × EDO: comportamentos novos sem correspondência na EDO
 
@@ -739,12 +746,16 @@ limite superior.
 Valores com os parâmetros padrão e 100 réplicas. Verificação: 819 baias isoladas de 5 animais
 seguem a distribuição exata do tamanho final (χ² = 0,9, crítico 18,5); a incidência no primeiro dia é
 a da EDO equivalente nas regras "mesmos contatos" e "mesma transmissão por contato"; a fração das
-infecções em cada lugar segue tempo × contatos (0,752 contra 0,746); metade do Δt não muda o pico nem
-os lugares. No modo misto, com fauna e bovinos, a incidência do primeiro dia também é a da EDO, dentro
+infecções em cada lugar segue tempo × contatos (0,752 contra 0,746); metade do Δt não muda o pico,
+e muda a fração em casa em 0,3 ponto percentual. A causa provável é a grade de 2,4 h: ela erra em 0,1% a
+fração de tempo de cada um, mas em −0,5% (trabalho), +0,2% (casa) e −18% (mercado) a chance de dois
+estarem juntos, que muda mais depressa com a hora. No modo misto, com fauna e bovinos, a incidência do primeiro dia também é a da EDO, dentro
 do erro, nos dois pares (`test_abm_animals.gd`).
 
 15. **Rebanho.** Com os mesmos contatos médios, quase não muda a epidemia (pico a −12% da EDO, com ou
-    sem coesão). O que ele muda é a **quantidade** de contatos, que quase dobra.
+    sem coesão). O que ele muda é a **quantidade** de contatos, que quase dobra. Isso depende do
+    limite de companhia: com 7 vizinhos, o pico fica a −13%; com 28, grupos densos e separados o
+    levam a −27%.
 16. **Território.** Sem saídas, a infecção fica entre vizinhos: o pico cai 55%. Com uma saída por dia,
     cai 3%.
 17. **Fauna noturna.** O transbordamento só ocorre à noite. A EDO usa a média do dia e não vê a hora.

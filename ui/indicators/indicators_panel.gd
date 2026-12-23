@@ -10,6 +10,7 @@ const ROWS := ["IND_R0_NGM", "IND_R0_SPECIES", "IND_R0_ANALYTIC", "IND_RV", "IND
 const ABM_ROWS := ["IND_ABM_CBAR", "IND_ABM_BETA", "IND_ABM_R0", "IND_ABM_PEAKS", "IND_ABM_MEAN_CURVE",
 	"IND_ABM_EXTINCT", "IND_ABM_PLACES", "IND_ABM_FACTORS", "IND_ABM_CV2"]
 ## Linhas que só existem num mapa com lugares.
+const NOISY := 0.02
 const MAP_ROWS := ["IND_ABM_PLACES", "IND_ABM_FACTORS", "IND_ABM_CV2"]
 
 var _values: Dictionary = {}
@@ -116,7 +117,7 @@ func set_abm_visible(on: bool) -> void:
 ## Linhas dos lugares. `places`: infecções por tipo (vazio = campo aberto); `factors`:
 ## β_eq/β por par; `cv2`: por espécie; `names`: nomes das espécies (vazio com uma).
 func show_places(places: PackedFloat64Array, factors: PackedFloat64Array, cv2: PackedFloat64Array,
-		names: PackedStringArray, abm_on: bool) -> void:
+		names: PackedStringArray, abm_on: bool, errors: PackedFloat64Array = PackedFloat64Array()) -> void:
 	for key in MAP_ROWS:
 		_set_row_visible(key, abm_on and not places.is_empty())
 	if places.is_empty():
@@ -136,7 +137,10 @@ func show_places(places: PackedFloat64Array, factors: PackedFloat64Array, cv2: P
 		for h in g_count:
 			if g * g_count + h < factors.size():
 				var pair := "" if g_count == 1 else "%s → %s: " % [tr(names[h]), tr(names[g])]
-				parts.append("%s× %s" % [pair, Fmt.num(factors[g * g_count + h], 2)])
+				var k := g * g_count + h
+				# Medida incerta de um par raro: só importa se o fator não for 1 por definição.
+				var noise := " ± %s" % Fmt.pct(errors[k]) if factors[k] != 1.0 and k < errors.size() and errors[k] > NOISY else ""
+				parts.append("%s× %s%s" % [pair, Fmt.num(factors[k], 2 if factors[k] >= 0.1 else 3), noise])
 	_set_value("IND_ABM_FACTORS", ", ".join(parts))
 	parts.clear()
 	for g in cv2.size():

@@ -159,3 +159,16 @@ func assign(zone_kind: Kind, species_id: String, count: int, rng: Rng) -> Packed
 		out[i] = out[j]
 		out[j] = held
 	return out
+
+
+## Verdadeiro se duas casas ficam a menos de `distance`: haveria contato através da parede.
+func homes_closer_than(distance: float) -> bool:
+	var homes: Array[Rect2] = []
+	for z in kind.size():
+		if kind[z] == Kind.HOME:
+			homes.append(rect(z).grow(0.5 * distance - 1e-4))
+	for a in homes.size():
+		for b in a:
+			if homes[a].intersects(homes[b]):
+				return true
+	return false
