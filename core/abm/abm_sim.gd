@@ -33,6 +33,8 @@ var t_max: float
 var c_bar := PackedFloat64Array()
 var rng: Rng
 var t: float = 0.0
+## Tempo (dias) no início do próximo movimento; a hora do dia é a sua parte fracionária.
+var move_clock: float = 0.0
 var steps_done: int = 0
 var substeps: int = 1
 ## Duração de um subpasso (dias).
@@ -125,7 +127,7 @@ func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: flo
 	_fresh.resize(n)
 	for g in _species_count:
 		members.append(PackedInt32Array())
-		movers.append(MovementBehavior.for_profile(config.profile(g)))
+		movers.append(MovementBehavior.for_profile(config.profile(g), config.map))
 		_modifiers.append(ContactModifier.for_profile(config.profile(g)))
 	counts = rules.initial_counts()
 	var i := 0
@@ -135,6 +137,8 @@ func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: flo
 			species[i] = s / rules.compartments
 			members[species[i]].append(i)
 			i += 1
+	for g in _species_count:
+		movers[g].prepare(self, g)
 	for a in n:
 		px[a] = rng.randf() * config.world_w
 		py[a] = rng.randf() * config.world_h
@@ -254,6 +258,7 @@ func substep() -> void:
 	prev_x = px.duplicate()
 	prev_y = py.duplicate()
 	if not idle_skip or rules.has_infection(counts):
+		move_clock = t_next - sub_dt
 		move_agents(sub_dt)
 	if _next_clock < t_next:
 		var next_clock := INF
@@ -279,6 +284,7 @@ func substep() -> void:
 func move_agents(duration: float) -> void:
 	for g in _species_count:
 		movers[g].move(self, members[g], duration)
+	move_clock += duration
 
 
 func rebuild_hash() -> void:
@@ -434,10 +440,10 @@ func _move_to(i: int, dest: int, time: float) -> void:
 		next_id += 1
 		px[i] = rng.randf() * config.world_w
 		py[i] = rng.randf() * config.world_h
-		prev_x[i] = px[i]
-		prev_y[i] = py[i]
 		heading[i] = rng.randf() * TAU
 		movers[species[i]].reset_agent(self, i)
+		prev_x[i] = px[i]
+		prev_y[i] = py[i]
 		nu[i] = _modifiers[species[i]].sample(rng)
 	comp[i] = dest
 	counts[dest] += 1

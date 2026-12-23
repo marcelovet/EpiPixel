@@ -108,6 +108,11 @@ func _build() -> String:
 	return ""
 
 
+## Id da espécie g ("" sem população).
+func species_id(g: int) -> String:
+	return model.population.species_ids[g] if model.population != null else ""
+
+
 ## Slot de nascimento da espécie g.
 func birth_slot(g: int) -> int:
 	return g * compartments + birth_compartment

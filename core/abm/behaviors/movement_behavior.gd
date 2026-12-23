@@ -10,13 +10,45 @@ func _init(p: AbmProfile) -> void:
 	profile = p
 
 
-static func for_profile(p: AbmProfile) -> MovementBehavior:
+## Comportamento do perfil. Os que dependem de lugares viram passeio aleatório sem mapa
+## (`problem` diz por quê, antes de a simulação começar).
+static func for_profile(p: AbmProfile, map: WorldMap = null) -> MovementBehavior:
+	if map != null:
+		match p.movement:
+			AbmConfig.Movement.CONFINED:
+				return ConfinedWalk.new(p)
+			AbmConfig.Movement.ROUTINE:
+				return DailyRoutine.new(p)
 	match p.movement:
 		AbmConfig.Movement.WELL_MIXED:
 			return WellMixed.new(p)
 		AbmConfig.Movement.LEVY:
 			return LevyFlight.new(p)
 	return RandomWalk.new(p)
+
+
+## Mensagem se alguma espécie não tem no mapa os lugares de que o seu comportamento
+## precisa; "" se está tudo certo.
+static func problem(config: AbmConfig, rules: AbmRules) -> String:
+	for g in rules.species:
+		var needed := -1
+		match config.profile(g).movement:
+			AbmConfig.Movement.CONFINED:
+				needed = WorldMap.Kind.PEN
+			AbmConfig.Movement.ROUTINE:
+				needed = WorldMap.Kind.HOME
+		if needed < 0:
+			continue
+		if config.map == null:
+			return "o comportamento escolhido precisa de um mapa com lugares"
+		if config.map.zones_for(needed, rules.species_id(g)).is_empty():
+			return "o mapa %s não tem o lugar de que o comportamento precisa (%s)" % [config.map.id, WorldMap.KIND_IDS[needed]]
+	return ""
+
+
+## Chamado uma vez, antes de posicionar os agentes da espécie g.
+func prepare(_sim: AbmSim, _g: int) -> void:
+	pass
 
 
 ## Prepara o estado de um agente novo (início ou renascimento).

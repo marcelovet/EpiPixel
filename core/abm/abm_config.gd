@@ -5,16 +5,22 @@ extends RefCounted
 ## `AbmProfile` por espécie; `movement`, `speed`, `turn_sd` etc. são atalhos para o
 ## perfil da espécie 0 (o único com uma espécie).
 
-enum Movement { RANDOM_WALK, WELL_MIXED, LEVY }
+enum Movement { RANDOM_WALK, WELL_MIXED, LEVY, CONFINED, ROUTINE }
 enum Kernel { STEP, TRIANGULAR }
 
 ## Limite de agentes do ABM (meta de desempenho: 2000 a 60 fps).
 const MAX_AGENTS := 5000
+## Campo aberto: mundo e raio padrão. Também definem o "campo aberto" da calibração.
+const OPEN_WIDTH := 32.0
+const OPEN_HEIGHT := 18.0
+const OPEN_RADIUS := 2.0
 
-var world_w: float = 32.0
-var world_h: float = 18.0
+var world_w: float = OPEN_WIDTH
+var world_h: float = OPEN_HEIGHT
 ## Raio de contato r.
-var radius: float = 2.0
+var radius: float = OPEN_RADIUS
+## Mapa com lugares (null = campo aberto). Compartilhado entre cópias: é imutável.
+var map: WorldMap = null
 ## Perfis por espécie (ao menos um).
 var profiles: Array[AbmProfile] = [AbmProfile.new()]
 var movement: Movement:
@@ -54,6 +60,14 @@ var warmup_steps: int = 30
 var warmup_focal: int = 250
 
 
+## Troca o mapa: o tamanho do mundo e o raio de contato vêm dele (null = campo aberto).
+func set_map(world: WorldMap) -> void:
+	map = world
+	world_w = world.width if world != null else OPEN_WIDTH
+	world_h = world.height if world != null else OPEN_HEIGHT
+	radius = world.radius if world != null else OPEN_RADIUS
+
+
 ## Núcleo de distância w(d): degrau (1 se d ≤ r) ou triangular (1 − d/r).
 func weight(d: float) -> float:
 	if d > radius:
@@ -76,7 +90,7 @@ func ensure_profiles(count: int) -> void:
 
 func copy() -> AbmConfig:
 	var c := AbmConfig.new()
-	for prop in ["world_w", "world_h", "radius", "kernel", "calibrated",
+	for prop in ["world_w", "world_h", "radius", "map", "kernel", "calibrated",
 			"p_contact", "replicas", "seed", "warmup_steps", "warmup_focal"]:
 		c.set(prop, get(prop))
 	c.profiles.clear()
