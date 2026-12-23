@@ -308,3 +308,27 @@ WARN_SATURATION,"Um único contato infecta com probabilidade de %s em meio passo
 WARN_CAPACITY,N = %d passa da capacidade do mapa (%d lugares: %s); os lugares ficam superlotados.
 POP_FARM,Fazenda: bovinos em baias e pessoas
 POP_FARM_DESC,"Zoonose hipotética numa fazenda: os bovinos ficam em baias, e só parte das pessoas trabalha com eles. A WAIFW diz quanto passariam se se misturassem livremente; o mapa reduz isso."
+MAP_WILDLAND,Campo e mata
+MAP_WILDLAND_DESC,"Campo e mata: um pasto e, separado dele, um refúgio de fauna silvestre."
+SPECIES_WILDLIFE,fauna
+POP_WILDLIFE_CATTLE,Fauna silvestre e bovinos
+POP_WILDLIFE_CATTLE_DESC,"Transbordamento hipotético: a infecção circula na fauna, que à noite busca alimento perto do pasto. De dia, as espécies não se encontram."
+POP_VILLAGE_DOGS,Cães e pessoas na vila
+POP_VILLAGE_DOGS_DESC,Doença hipotética do tipo raiva: cada cão tem um território na vila e às vezes sai para longe. As pessoas seguem a rotina e não transmitem.
+ABM_HERD,Rebanho
+ABM_TERRITORY,Território
+ABM_NOCTURNAL,Fauna noturna
+ABM_COHESION,Coesão
+ABM_COHESION_DESC,Peso da tendência de se aproximar dos outros. Diminui quando o animal já tem companhia suficiente. Zero: sem rebanho.
+ABM_ALIGNMENT,Alinhamento
+ABM_ALIGNMENT_DESC,Peso da tendência de seguir na direção dos vizinhos.
+ABM_SEPARATION,Separação
+ABM_SEPARATION_DESC,Peso da tendência de se afastar de quem está perto demais.
+ABM_HOME_RANGE,Área de vida
+ABM_HOME_RANGE_DESC,"Desvio-padrão da posição em torno do centro do território. Em 39% do tempo o animal está a menos de uma vez essa distância; em 86%, a menos de duas."
+ABM_TRIP_RATE,Saídas
+ABM_TRIP_RATE_DESC,"Saídas exploratórias por dia, para um ponto qualquer do mapa. Levam a infecção a territórios distantes."
+ABM_TRIP_DAYS,Duração das saídas
+ABM_TRIP_DAYS_DESC,Duração média de cada saída.
+ABM_NIGHT_RANGE,Alcance noturno
+ABM_NIGHT_RANGE_DESC,Desvio-padrão da distância ao refúgio durante a noite (19 h às 5 h). Maior alcance: mais encontros com o rebanho.

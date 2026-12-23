@@ -106,3 +106,25 @@ func test_step_time_2000_agents_with_routine() -> void:
 	var ms := (Time.get_ticks_usec() - start) / 1000.0 / steps
 	print("    2000 pessoas com rotina: %.2f ms por passo" % ms)
 	assert_true(ms < BUDGET_MS, "passo em %.2f ms (orçamento %.0f ms)" % [ms, BUDGET_MS])
+
+
+## Critério 15 com os três comportamentos animais e 2000 agentes.
+func test_step_time_2000_animals() -> void:
+	var def := ModelLoader.load_model("res://models/sir.json")
+	for case in [["fauna_bovinos", [800, 1200]], ["caes_vila", [600, 1400]]]:
+		var pop := Population.load_file("res://data/populacoes/%s.json" % case[0])
+		var c := AbmConfig.new()
+		c.set_map(WorldMap.load_file("res://data/mapas/%s.json" % {"fauna_bovinos": "campo", "caes_vila": "vila"}[case[0]]))
+		c.profiles.clear()
+		for g in 2:
+			pop.species_params[g]["N"] = case[1][g]
+			pop.species_params[g]["I0"] = 300
+			c.profiles.append(AbmProfile.from_dict(pop.species_abm[g], AbmProfile.new()))
+		var rules := AbmRules.new(CompiledModel.new(def, def.param_defaults(), false, pop))
+		var sim := AbmSim.new(rules, c, 0.1, 100.0, 1, PackedFloat64Array([5.0, 5.0, 5.0, 5.0]))
+		var start := Time.get_ticks_usec()
+		for i in 100:
+			sim.step()
+		var ms := (Time.get_ticks_usec() - start) / 1000.0 / 100.0
+		print("    %s, 2000 agentes: %.2f ms por passo" % [case[0], ms])
+		assert_true(ms < BUDGET_MS, "passo em %.2f ms (orçamento %.0f ms)" % [ms, BUDGET_MS])

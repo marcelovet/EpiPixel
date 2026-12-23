@@ -1,0 +1,16 @@
+{
+  "id": "caes_vila",
+  "name": "POP_VILLAGE_DOGS",
+  "description": "POP_VILLAGE_DOGS_DESC",
+  "map": "village",
+  "species": [
+    {"id": "dog", "name": "SPECIES_DOG",
+     "params": {"N": 250, "I0": 4, "gamma": 0.2},
+     "abm": {"movement": "territory", "speed": 8, "home_range": 3, "trip_rate": 0.1, "trip_days": 0.5}},
+    {"id": "human", "name": "SPECIES_HUMAN",
+     "params": {"N": 800, "I0": 0},
+     "abm": {"movement": "routine", "speed": 5}}
+  ],
+  "waifw": [[0.45, 0.0],
+            [0.1, 0.0]]
+}

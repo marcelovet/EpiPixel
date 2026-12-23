@@ -9,7 +9,7 @@ signal enabled_changed(on: bool)
 
 ## Parâmetros numéricos; o padrão vem de AbmConfig ou, com "profile", do perfil da
 ## espécie selecionada. "free_only": só no modo livre; "levy_only": só com voos de
-## Lévy; "k_only": só com superespalhadores.
+## Lévy; "k_only": só com superespalhadores; "only": só com esse comportamento.
 const PARAMS := [
 	{"id": "speed", "name": "ABM_SPEED", "symbol": "v", "unit": "UNIT_TILES_PER_DAY", "min": 0.0, "max": 20.0,
 		"step": 0.5, "description": "ABM_SPEED_DESC", "profile": true},
@@ -18,17 +18,37 @@ const PARAMS := [
 	{"id": "dispersion_k", "name": "ABM_DISPERSION_K", "symbol": "k", "unit": "UNIT_NONE", "min": 0.05, "max": 5.0,
 		"step": 0.05, "description": "ABM_DISPERSION_K_DESC", "profile": true, "k_only": true},
 	{"id": "work_start", "name": "ABM_WORK_START", "symbol": "h₁", "unit": "UNIT_HOUR", "min": 0.0, "max": 12.0,
-		"step": 0.5, "description": "ABM_WORK_START_DESC", "profile": true, "routine_only": true},
+		"step": 0.5, "description": "ABM_WORK_START_DESC", "profile": true,
+		"only": AbmConfig.Movement.ROUTINE},
 	{"id": "work_end", "name": "ABM_WORK_END", "symbol": "h₂", "unit": "UNIT_HOUR", "min": 12.0, "max": 24.0,
-		"step": 0.5, "description": "ABM_WORK_END_DESC", "profile": true, "routine_only": true},
+		"step": 0.5, "description": "ABM_WORK_END_DESC", "profile": true,
+		"only": AbmConfig.Movement.ROUTINE},
 	{"id": "schedule_sd", "name": "ABM_SCHEDULE_SD", "symbol": "s", "unit": "UNIT_HOUR", "min": 0.0, "max": 4.0,
-		"step": 0.25, "description": "ABM_SCHEDULE_SD_DESC", "profile": true, "routine_only": true},
+		"step": 0.25, "description": "ABM_SCHEDULE_SD_DESC", "profile": true,
+		"only": AbmConfig.Movement.ROUTINE},
 	{"id": "deviation", "name": "ABM_DEVIATION", "symbol": "d", "unit": "UNIT_PROPORTION", "min": 0.0, "max": 1.0,
-		"step": 0.05, "description": "ABM_DEVIATION_DESC", "profile": true, "routine_only": true},
+		"step": 0.05, "description": "ABM_DEVIATION_DESC", "profile": true,
+		"only": AbmConfig.Movement.ROUTINE},
 	{"id": "school_share", "name": "ABM_SCHOOL_SHARE", "symbol": "e", "unit": "UNIT_PROPORTION", "min": 0.0, "max": 1.0,
-		"step": 0.05, "description": "ABM_SCHOOL_SHARE_DESC", "profile": true, "routine_only": true},
+		"step": 0.05, "description": "ABM_SCHOOL_SHARE_DESC", "profile": true,
+		"only": AbmConfig.Movement.ROUTINE},
 	{"id": "market_share", "name": "ABM_MARKET_SHARE", "symbol": "m", "unit": "UNIT_PROPORTION", "min": 0.0, "max": 1.0,
-		"step": 0.05, "description": "ABM_MARKET_SHARE_DESC", "profile": true, "routine_only": true},
+		"step": 0.05, "description": "ABM_MARKET_SHARE_DESC", "profile": true,
+		"only": AbmConfig.Movement.ROUTINE},
+	{"id": "cohesion", "name": "ABM_COHESION", "symbol": "c", "unit": "UNIT_NONE", "min": 0.0, "max": 10.0,
+		"step": 0.5, "description": "ABM_COHESION_DESC", "profile": true, "only": AbmConfig.Movement.HERD},
+	{"id": "alignment", "name": "ABM_ALIGNMENT", "symbol": "a", "unit": "UNIT_NONE", "min": 0.0, "max": 3.0,
+		"step": 0.1, "description": "ABM_ALIGNMENT_DESC", "profile": true, "only": AbmConfig.Movement.HERD},
+	{"id": "separation", "name": "ABM_SEPARATION", "symbol": "s", "unit": "UNIT_NONE", "min": 0.0, "max": 5.0,
+		"step": 0.25, "description": "ABM_SEPARATION_DESC", "profile": true, "only": AbmConfig.Movement.HERD},
+	{"id": "home_range", "name": "ABM_HOME_RANGE", "symbol": "σ", "unit": "UNIT_TILES", "min": 0.5, "max": 15.0,
+		"step": 0.5, "description": "ABM_HOME_RANGE_DESC", "profile": true, "only": AbmConfig.Movement.TERRITORY},
+	{"id": "trip_rate", "name": "ABM_TRIP_RATE", "symbol": "u", "unit": "UNIT_PER_DAY", "min": 0.0, "max": 1.0,
+		"step": 0.05, "description": "ABM_TRIP_RATE_DESC", "profile": true, "only": AbmConfig.Movement.TERRITORY},
+	{"id": "trip_days", "name": "ABM_TRIP_DAYS", "symbol": "τ", "unit": "UNIT_DAYS", "min": 0.1, "max": 5.0,
+		"step": 0.1, "description": "ABM_TRIP_DAYS_DESC", "profile": true, "only": AbmConfig.Movement.TERRITORY},
+	{"id": "night_range", "name": "ABM_NIGHT_RANGE", "symbol": "σ", "unit": "UNIT_TILES", "min": 1.0, "max": 30.0,
+		"step": 1.0, "description": "ABM_NIGHT_RANGE_DESC", "profile": true, "only": AbmConfig.Movement.NOCTURNAL},
 	{"id": "radius", "name": "ABM_RADIUS", "symbol": "r", "unit": "UNIT_TILES", "min": 0.5, "max": 6.0,
 		"step": 0.25, "description": "ABM_RADIUS_DESC"},
 	{"id": "p_contact", "name": "ABM_P", "symbol": "p", "unit": "UNIT_PROB_PER_CONTACT_DAY", "min": 0.0, "max": 0.2,
@@ -85,7 +105,7 @@ func _ready() -> void:
 		_selected = i
 		_sync_profile_controls())
 	_movement = _option("ABM_MOVEMENT", "ABM_MOVEMENT_TIP", ["ABM_RANDOM_WALK", "ABM_WELL_MIXED", "ABM_LEVY",
-		"ABM_CONFINED", "ABM_ROUTINE"])
+		"ABM_CONFINED", "ABM_ROUTINE", "ABM_HERD", "ABM_TERRITORY", "ABM_NOCTURNAL"])
 	_movement.item_selected.connect(func(i: int) -> void:
 		config.profile(_selected).movement = i as AbmConfig.Movement
 		_rebuild_params()
@@ -147,8 +167,8 @@ func _ready() -> void:
 ## só existem com um mapa.
 func refresh_map() -> void:
 	var with_map := config.map != null
-	for movement in [AbmConfig.Movement.CONFINED, AbmConfig.Movement.ROUTINE]:
-		_movement.set_item_disabled(movement, not with_map)
+	for i in _movement.item_count:
+		_movement.set_item_disabled(i, not with_map and MovementBehavior.residence(i as AbmConfig.Movement) >= 0)
 	_mode.clear()
 	if with_map:
 		for rule in RULE_KEYS.size():
@@ -242,7 +262,7 @@ func _rebuild_params() -> void:
 			continue
 		if d.get("levy_only", false) and prof.movement != AbmConfig.Movement.LEVY:
 			continue
-		if d.get("routine_only", false) and prof.movement != AbmConfig.Movement.ROUTINE:
+		if d.has("only") and prof.movement != d["only"]:
 			continue
 		if d.get("k_only", false) and prof.dispersion_k <= 0.0:
 			continue

@@ -1,0 +1,16 @@
+{
+  "id": "fauna_bovinos",
+  "name": "POP_WILDLIFE_CATTLE",
+  "description": "POP_WILDLIFE_CATTLE_DESC",
+  "map": "wildland",
+  "species": [
+    {"id": "wildlife", "name": "SPECIES_WILDLIFE",
+     "params": {"N": 250, "I0": 5},
+     "abm": {"movement": "nocturnal", "speed": 8, "night_range": 12}},
+    {"id": "cattle", "name": "SPECIES_CATTLE",
+     "params": {"N": 400, "I0": 0},
+     "abm": {"movement": "herd", "speed": 3}}
+  ],
+  "waifw": [[0.25, 0.0],
+            [0.2, 0.25]]
+}

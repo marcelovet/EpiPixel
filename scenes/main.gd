@@ -132,12 +132,15 @@ func _suit_movements() -> void:
 	for g in _abm_panel.config.profiles.size():
 		var profile := _abm_panel.config.profile(g)
 		var id := population.species_ids[g] if population != null else ""
-		if map != null and not map.zones_for(WorldMap.Kind.PEN, id).is_empty():
-			profile.movement = AbmConfig.Movement.CONFINED
-		elif map != null and not map.zones_for(WorldMap.Kind.HOME, id).is_empty():
-			profile.movement = AbmConfig.Movement.ROUTINE
-		elif profile.movement in [AbmConfig.Movement.CONFINED, AbmConfig.Movement.ROUTINE]:
+		if MovementBehavior.residence(profile.movement) >= 0:
 			profile.movement = AbmConfig.Movement.RANDOM_WALK
+		if map == null:
+			continue
+		for movement: AbmConfig.Movement in [AbmConfig.Movement.CONFINED, AbmConfig.Movement.ROUTINE, AbmConfig.Movement.HERD,
+				AbmConfig.Movement.NOCTURNAL]:
+			if not map.zones_for(MovementBehavior.residence(movement), id).is_empty():
+				profile.movement = movement
+				break
 
 
 func population_count() -> int:
@@ -391,14 +394,9 @@ func _warn_capacity(warnings: PackedStringArray) -> void:
 	if map == null:
 		return
 	for g in abm.rules.species:
-		var kind := WorldMap.Kind.HOME
-		match abm.config.profile(g).movement:
-			AbmConfig.Movement.CONFINED:
-				kind = WorldMap.Kind.PEN
-			AbmConfig.Movement.ROUTINE:
-				pass
-			_:
-				continue
+		var kind := MovementBehavior.residence(abm.config.profile(g).movement)
+		if kind < 0:
+			continue
 		var capacity := map.capacity(kind, abm.rules.species_id(g))
 		if abm.rules.species_agents[g] > capacity:
 			warnings.append(tr("WARN_CAPACITY") % [abm.rules.species_agents[g], capacity, tr(WorldMap.KIND_NAMES[kind])])

@@ -14,6 +14,8 @@ const SETTLE_DAYS := 15
 
 var _targets := PackedInt32Array()
 var _hash: SpatialHash
+## Metade do rebanho olha os vizinhos em cada passo, alternando (custo); a outra segue.
+var _turn: int = 0
 
 
 func prepare(sim: AbmSim, g: int) -> void:
@@ -35,6 +37,10 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	xs.resize(count)
 	ys.resize(count)
 	hs.resize(count)
+	var cosines := PackedFloat32Array()
+	var sines := PackedFloat32Array()
+	cosines.resize(count)
+	sines.resize(count)
 	var all_x := sim.px
 	var all_y := sim.py
 	var all_h := sim.heading
@@ -43,6 +49,8 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 		xs[k] = all_x[i]
 		ys[k] = all_y[i]
 		hs[k] = all_h[i]
+		cosines[k] = cos(hs[k])
+		sines[k] = sin(hs[k])
 	_hash.build(xs, ys)
 	var starts := _hash.cell_start
 	var items := _hash.cell_items
@@ -58,7 +66,11 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var rng := sim.rng
 	var angles := PackedFloat64Array()
 	angles.resize(count)
+	_turn = 1 - _turn
 	for k in count:
+		if k % 2 != _turn:
+			angles[k] = hs[k] + sd * rng.randfn()
+			continue
 		var x := xs[k]
 		var y := ys[k]
 		var seen := 0
@@ -89,13 +101,13 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 					seen += 1
 					cx += dx
 					cy += dy
-					ax += cos(hs[j])
-					ay += sin(hs[j])
+					ax += cosines[j]
+					ay += sines[j]
 		var a: float = hs[k]
 		if seen > 0:
 			var pull := wc * maxf(0.0, 1.0 - float(seen) / ENOUGH_COMPANY) / (seen * r)
-			var vx := cos(a) + pull * cx + wa * ax / seen + ws * sx
-			var vy := sin(a) + pull * cy + wa * ay / seen + ws * sy
+			var vx := cosines[k] + pull * cx + wa * ax / seen + ws * sx
+			var vy := sines[k] + pull * cy + wa * ay / seen + ws * sy
 			a = atan2(vy, vx)
 		angles[k] = a + sd * rng.randfn()
 	_walk(sim, members, targets, dt, angles)

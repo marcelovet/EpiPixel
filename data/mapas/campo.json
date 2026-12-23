@@ -1,0 +1,8 @@
+{
+  "id": "wildland", "name": "MAP_WILDLAND", "description": "MAP_WILDLAND_DESC",
+  "width": 64, "height": 36, "radius": 1.0,
+  "zones": [
+    {"kind": "pasture", "x": 2, "y": 2, "w": 42, "h": 32, "capacity": 500, "species": ["cattle"]},
+    {"kind": "refuge", "x": 52, "y": 3, "w": 10, "h": 30, "capacity": 300, "species": ["wildlife"]}
+  ]
+}
