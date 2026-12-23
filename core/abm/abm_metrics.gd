@@ -71,3 +71,18 @@ static func peak(series: PackedFloat64Array, t: PackedFloat64Array) -> Vector2:
 	if series.is_empty():
 		return Vector2(0.0, 0.0)
 	return Vector2(t[best], series[best])
+
+
+## Infecções por tipo de lugar (índice = WorldMap.Kind; o último é "fora dos lugares").
+## Vazio sem mapa. Onde duas zonas se sobrepõem, vale a primeira do arquivo.
+static func infections_by_place(sim: AbmSim) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	var map := sim.config.map
+	if map == null:
+		return out
+	var outside := WorldMap.KIND_IDS.size()
+	out.resize(outside + 1)
+	for e in sim.ev_t.size():
+		var z := map.zone_at(sim.ev_x[e], sim.ev_y[e])
+		out[map.kind[z] if z >= 0 else outside] += 1.0
+	return out

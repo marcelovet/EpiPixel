@@ -6,6 +6,7 @@ extends RefCounted
 ##   t; mean/lo/hi: Array[PackedFloat64Array] por slot (espécie × compartimento); inc_mean/inc_lo/inc_hi
 ##   (incidência); inf_mean/inf_lo/inf_hi (infecciosos); lo/hi = percentis 2,5 e 97,5
 ##   pontuais; peaks/peak_times por réplica; r0_emergent por réplica; early_extinct; n;
+##   places (só com mapa): infecções por tipo de lugar, somadas nas réplicas;
 ##   reference (se reference_runs > 0): modelo estocástico sem espaço, com
 ##   curve_peak (Vector2 tempo/valor do pico da curva média) e peaks por rodada.
 
@@ -128,6 +129,7 @@ func _run_replica(i: int) -> void:
 		"infectious": AbmMetrics.infectious_series(rules, sim.recorder),
 		"r0": AbmMetrics.emergent_r0(sim),
 		"early": AbmMetrics.early_extinct(sim, EARLY_FRACTION),
+		"places": AbmMetrics.infections_by_place(sim),
 	}
 	_mutex.lock()
 	_runs[i] = out
@@ -182,6 +184,13 @@ func _aggregate() -> void:
 		if run["t"].size() > t.size():
 			t = run["t"]
 	result = {"t": t, "n": n, "early_extinct": early, "r0_emergent": r0s, "peaks": peaks, "peak_times": peak_times}
+	if n > 0 and config.map != null:
+		var places := PackedFloat64Array()
+		places.resize(WorldMap.KIND_IDS.size() + 1)
+		for run: Dictionary in _runs:
+			for k in places.size():
+				places[k] += run["places"][k]
+		result["places"] = places
 	if not _reference.is_empty():
 		result["reference"] = _aggregate_reference()
 	if stop_fraction > 0.0 or n == 0:
