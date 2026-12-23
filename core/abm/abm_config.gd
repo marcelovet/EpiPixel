@@ -57,6 +57,10 @@ var calibrated: bool = true
 var contact_rule: ContactRule = ContactRule.SAME_CONTACTS
 ## Probabilidade de transmissão por dia de contato com um infeccioso (modo livre).
 var p_contact: float = 0.0135
+## Medidas de controle (não mudar depois de iniciar uma simulação) e tipos de lugar
+## fechados desde o início (para medir os contatos nessa situação).
+var actions: Array[Intervention] = []
+var closed_kinds: Array = []
 var replicas: int = 20
 var seed: int = 1
 ## Aquecimento da calibração: passos de movimento e agentes focais por passo.
@@ -97,6 +101,9 @@ func copy() -> AbmConfig:
 	for prop in ["world_w", "world_h", "radius", "map", "kernel", "calibrated", "contact_rule",
 			"p_contact", "replicas", "seed", "warmup_steps", "warmup_focal"]:
 		c.set(prop, get(prop))
+	for a in actions:
+		c.actions.append(a.copy())
+	c.closed_kinds = closed_kinds.duplicate()
 	c.profiles.clear()
 	for p in profiles:
 		c.profiles.append(p.copy())

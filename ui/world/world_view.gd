@@ -129,6 +129,8 @@ func _draw() -> void:
 	for mover in _sim.movers:
 		interpolate.append(mover.interpolates())
 	for i in _sim.n:
+		if _sim.comp[i] >= _sim.rules.slots:
+			continue  # retirado
 		var x := _sim.px[i]
 		var y := _sim.py[i]
 		if interpolate[_sim.species[i]]:

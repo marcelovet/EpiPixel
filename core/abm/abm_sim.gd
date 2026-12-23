@@ -96,6 +96,8 @@ var _pressure_state: int = -1
 ## Por agente, na última medida: κ·ν (com FRESH_WEIGHT); e 1 se infectado depois dela.
 var _strength := PackedFloat64Array()
 var _fresh := PackedByteArray()
+## Medidas de controle (null = nenhuma).
+var control: AbmControl = null
 var _stride: int = 1
 var _window_start: int = 0
 var _next_clock: float = INF
@@ -152,6 +154,11 @@ func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: flo
 		if rules.infected[comp[a]] == 1:
 			index_ids.append(a)
 	next_id = n
+	# Slot extra, depois dos demais: agentes retirados (abate).
+	counts.append(0)
+	_receives.append(0)
+	if not config.actions.is_empty():
+		control = AbmControl.new(self)
 	_settle()
 	prev_x = px.duplicate()
 	prev_y = py.duplicate()
@@ -279,6 +286,8 @@ func substep() -> void:
 	if _substep_done == 0 and done():
 		return
 	var t_next := steps_done * dt + (_substep_done + 1) * sub_dt
+	if control != null:
+		control.update(self, t, sub_dt)
 	if _pressure_state < 0:
 		_measure_pressure()
 	_infect_half_step(t)
@@ -387,6 +396,8 @@ func _infect_half_step(time: float) -> void:
 		var pi := i * g_count
 		for h in g_count:
 			hazard += _contact_total[base + h] * _pressure[pi + h]
+		if control != null:
+			hazard *= control.target[i]
 		if hazard > 0.0 and rng.randf() < 1.0 - exp(-hazard * half):
 			_infect(i, time, hazard)
 
@@ -403,11 +414,15 @@ func _compute_pressure() -> void:
 	var r := config.radius
 	var r2 := r * r
 	var step_kernel := config.kernel == AbmConfig.Kernel.STEP
-	var kappa := rules.infectivity
+	var kappa := rules.infectivity.duplicate()
+	kappa.append(0.0)
+	var factors := control.source if control != null else PackedFloat32Array()
 	var xs := px
 	var ys := py
 	for j in n:
 		var kj := kappa[comp[j]] * nu[j]
+		if control != null:
+			kj *= factors[j]
 		if _fresh[j] == 1:
 			kj *= FRESH_WEIGHT
 			_fresh[j] = 0
@@ -509,6 +524,18 @@ func _move_to(i: int, dest: int, time: float) -> void:
 	comp[i] = dest
 	counts[dest] += 1
 	_sample_clock(i, dest, time)
+	if control != null:
+		control.on_move(self, i)
+
+
+## Retira o agente da população (abate): não se infecta, não transmite e não é reposto.
+func remove_agent(i: int) -> void:
+	counts[comp[i]] -= 1
+	comp[i] = rules.slots
+	counts[rules.slots] += 1
+	exit_time[i] = INF
+	if control != null:
+		control.on_move(self, i)
 
 
 ## Relógio de saída sorteado na entrada: o menor entre as saídas espontâneas
@@ -532,8 +559,8 @@ func _sample_clock(i: int, ci: int, time: float) -> void:
 
 func _record() -> void:
 	var totals := PackedFloat64Array()
-	for c in counts:
-		totals.append(c)
+	for s in rules.slots:
+		totals.append(counts[s])
 	var cutoff := t - INCIDENCE_WINDOW
 	while _window_start < ev_t.size() and ev_t[_window_start] <= cutoff:
 		_window_start += 1

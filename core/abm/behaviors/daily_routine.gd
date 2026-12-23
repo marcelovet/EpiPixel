@@ -25,6 +25,10 @@ func prepare(sim: AbmSim, g: int) -> void:
 	var count := sim.members[g].size()
 	var work := map.assign(WorldMap.Kind.WORK, id, count, sim.rng)
 	var school := map.assign(WorldMap.Kind.SCHOOL, id, count, sim.rng)
+	if not sim.config.closed_kinds.is_empty():
+		closed.resize(WorldMap.KIND_IDS.size())
+		for kind: int in sim.config.closed_kinds:
+			closed[kind] = 1
 	_markets = map.zones_for(WorldMap.Kind.MARKET, id)
 	for kind in WorldMap.KIND_IDS.size():
 		_anywhere.append_array(map.zones_for(kind, id))
@@ -60,6 +64,9 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var leave := _leave
 	var back := _back
 	var market_end := _market_end
+	var kinds := sim.config.map.kind
+	var shut := closed
+	kept_home = 0
 	for k in members.size():
 		var z := homes[k]
 		if hour >= leave[k]:
@@ -67,6 +74,9 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 				z = _destination[k]
 			elif hour < market_end[k]:
 				z = _market[k]
+			if not shut.is_empty() and z != homes[k] and shut[kinds[z]] == 1:
+				z = homes[k]
+				kept_home += 1
 		targets[k] = z
 	_targets = targets
 	_walk(sim, members, targets, dt)

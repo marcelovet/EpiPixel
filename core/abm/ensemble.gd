@@ -7,6 +7,7 @@ extends RefCounted
 ##   (incidência); inf_mean/inf_lo/inf_hi (infecciosos); lo/hi = percentis 2,5 e 97,5
 ##   pontuais; peaks/peak_times por réplica; r0_emergent por réplica; early_extinct; n;
 ##   places (só com mapa): infecções por tipo de lugar, somadas nas réplicas;
+##   baseline (se paired): efeito das medidas em cada réplica e custos (_aggregate_pairs);
 ##   reference (se reference_runs > 0): modelo estocástico sem espaço, com
 ##   curve_peak (Vector2 tempo/valor do pico da curva média) e peaks por rodada.
 
@@ -27,6 +28,10 @@ var n: int
 var stop_fraction: float = 0.0
 ## Rodadas do modelo de referência sem espaço (MeanFieldReference); 0 = nenhuma.
 var reference_runs: int = 0
+## Linha do tempo das medidas de `config` (null = nenhuma), para a referência; e se cada
+## réplica também roda sem medidas, com a mesma seed (`result["baseline"]`).
+var timeline: Timeline = null
+var paired: bool = false
 var result: Dictionary = {}
 
 var _cancel := AbmCancel.new()
@@ -131,6 +136,19 @@ func _run_replica(i: int) -> void:
 		"early": AbmMetrics.early_extinct(sim, EARLY_FRACTION),
 		"places": AbmMetrics.infections_by_place(sim),
 	}
+	if sim.control != null:
+		out["costs"] = PackedFloat64Array([sim.control.doses, sim.control.isolated_days, sim.control.home_days,
+			sim.control.culled])
+	out["cases"] = float(sim.ev_t.size())
+	if paired and stop_fraction <= 0.0:
+		var free_config := config.copy()
+		free_config.actions.clear()
+		var free := AbmSim.new(rules, free_config, dt, t_max, replica_seed(config.seed, i), c_bar)
+		free.idle_skip = true
+		free.cancel = _cancel
+		free.run()
+		var peak := AbmMetrics.peak(AbmMetrics.infectious_series(rules, free.recorder), free.recorder.t)
+		out["baseline"] = Vector3(free.ev_t.size(), peak.y, peak.x)
 	_mutex.lock()
 	_runs[i] = out
 	_completed += 1
@@ -138,7 +156,7 @@ func _run_replica(i: int) -> void:
 
 
 func _run_reference(batch: int) -> void:
-	var reference := MeanFieldReference.new(rules, dt, t_max)
+	var reference := MeanFieldReference.new(rules, dt, t_max, timeline)
 	var first := batch * REFERENCE_BATCH
 	var out := reference.run_batch(hash([config.seed, "referência", batch]), mini(REFERENCE_BATCH, reference_runs - first), _cancel)
 	_mutex.lock()
@@ -163,6 +181,24 @@ func _aggregate_reference() -> Dictionary:
 		if curve[k] > curve[best]:
 			best = k
 	return {"peaks": peaks, "curve_peak": Vector2(best * dt, curve[best] / peaks.size())}
+
+
+## Efeito das medidas, réplica a réplica: casos e pico sem e com elas, e custos médios.
+func _aggregate_pairs() -> Dictionary:
+	var averted := PackedFloat64Array()
+	var free_cases := PackedFloat64Array()
+	var peak_change := PackedFloat64Array()
+	var free_peaks := PackedFloat64Array()
+	var costs := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+	for run: Dictionary in _runs:
+		var base: Vector3 = run["baseline"]
+		free_cases.append(base.x)
+		averted.append(base.x - run["cases"])
+		free_peaks.append(base.y)
+		peak_change.append(base.y - AbmMetrics.peak(run["infectious"], run["t"]).y)
+		for k in costs.size():
+			costs[k] += run["costs"][k] / n
+	return {"cases": free_cases, "averted": averted, "peaks": free_peaks, "peak_reduction": peak_change, "costs": costs}
 
 
 func _aggregate() -> void:
@@ -191,6 +227,8 @@ func _aggregate() -> void:
 			for k in places.size():
 				places[k] += run["places"][k]
 		result["places"] = places
+	if paired and n > 0 and _runs[0].has("baseline"):
+		result["baseline"] = _aggregate_pairs()
 	if not _reference.is_empty():
 		result["reference"] = _aggregate_reference()
 	if stop_fraction > 0.0 or n == 0:

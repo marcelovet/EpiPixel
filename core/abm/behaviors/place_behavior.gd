@@ -9,6 +9,10 @@ var home := PackedInt32Array()
 var zone := PackedInt32Array()
 
 
+func residences() -> PackedInt32Array:
+	return home
+
+
 func _residence_kind() -> WorldMap.Kind:
 	return WorldMap.Kind.HOME
 

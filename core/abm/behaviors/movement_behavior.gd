@@ -4,6 +4,9 @@ extends RefCounted
 ## os arrays do `AbmSim` para os índices em `members`, a cada passo de duração dt.
 
 var profile: AbmProfile
+## Tipos de lugar fechados (1 = fechado, por WorldMap.Kind) e quantos ficaram em casa por isso.
+var closed := PackedByteArray()
+var kept_home: int = 0
 
 
 func _init(p: AbmProfile) -> void:
@@ -78,6 +81,11 @@ func move(_sim: AbmSim, _members: PackedInt32Array, _dt: float) -> void:
 ## Maior passo (dias) com que o comportamento ainda faz sentido.
 func max_step() -> float:
 	return INF
+
+
+## Zona de residência de cada agente (vazio se o comportamento não tem residência).
+func residences() -> PackedInt32Array:
+	return PackedInt32Array()
 
 
 ## Dias inteiros de movimento antes de t = 0, até o regime.
