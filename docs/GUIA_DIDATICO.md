@@ -121,3 +121,22 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
 33. **Metade usa máscara.** No SIR padrão, acrescente *Máscara* no dia 0, com adesão 0,5 e eficácia 0,8. A EDO
     evita 56% dos casos. Troque por adesão 1 e eficácia 0,4, que têm a mesma proteção média: agora são 86%.
     Quem são, na maioria, os infectados no primeiro caso, e quanto cada um transmite?
+
+## Experimentos sugeridos com comportamento e eventos (Fase 3c)
+
+34. **A máscara cansa.** No SIR padrão, escolha *Máscara que cansa*. A EDO evita só 11% dos casos. Ponha o
+    cansaço em 0 (ninguém desiste): são 81%. O pico, porém, cai mais da metade nos dois casos. O que a máscara
+    que cansa conseguiu: evitar casos ou adiá-los?
+35. **Medo e ondas.** Escolha *Medo com atraso: ondas*. A EDO tem um pico no dia 21 e outro, menor, por volta do
+    dia 100. Ponha o atraso em 0: o pico cai de 94 para 23 infectados. Por que reagir à epidemia de duas semanas
+    atrás cria uma nova onda?
+36. **Doente fica em casa.** No mapa *Vila*, acrescente *Autoisolamento* no dia 0, por 1000 dias, com adesão 0,8. O
+    ABM evita cerca de 75% dos casos, e a EDO, 29%. Quem o doente encontra em casa, e quantas vezes?
+37. **A festa.** No SIR padrão, escolha *Aglomeração no dia 12*. O pico sobe 5% na EDO e chega três dias antes, mas
+    o total de casos quase não muda. Mude a festa para o dia 40: o pico não se altera. Por quê?
+38. **Fechar a fronteira.** No SIR padrão, ponha I₀ = 0 e escolha *Viajantes e barreira*. Depois, remova a barreira.
+    No ABM, ela reduz os casos trazidos de 80 para cerca de 9 e atrasa o pico do dia 35 para o 71, mas o pico tem
+    quase o mesmo tamanho. O que uma barreira de 90% consegue, e o que não consegue?
+39. **Animais em trânsito.** No mapa *Granja*, escolha *Trânsito entre baias*. O pico no ABM fica cerca de 7 vezes
+    maior, e a EDO não muda nada. Acrescente uma *Barreira sanitária* no dia 0, por 1000 dias. O que a EDO não
+    sabe sobre as baias?

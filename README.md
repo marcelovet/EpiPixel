@@ -36,8 +36,9 @@ Especificação completa: [`instructions.md`](instructions.md).
 - **Fase 3b, 2ª entrega — Animais**: rebanho (*boids*), território com saídas exploratórias e fauna
   noturna, com as populações *Fauna silvestre e bovinos* e *Cães e pessoas na vila*.
 - **Fase 3c, 1ª entrega — Medidas de controle**: vacinação com estoque, máscara, isolamento, fechamento de
-  lugares e abate sanitário, na EDO (menos o abate) e no ABM, com o efeito medido réplica a réplica e os custos. Faltam
-  adesão com fadiga, percepção de risco e eventos (2ª entrega).
+  lugares e abate sanitário, na EDO (menos o abate) e no ABM, com o efeito medido réplica a réplica e os custos.
+- **Fase 3c, 2ª entrega — Comportamento e eventos**: cansaço da máscara, medo da doença com atraso,
+  autoisolamento, aglomerações, viajantes infectados, trânsito entre baias e barreira sanitária.
 
 ## Como executar
 
@@ -56,7 +57,7 @@ tests/run.sh
 O script importa o projeto, roda `res://tests/run_tests.gd` e sai com código ≠ 0
 se algum teste falhar ou se houver erro de script. Para outro binário do Godot,
 defina `GODOT=/caminho/do/godot`. Para rodar só alguns testes: `tests/run.sh ode`.
-A suíte completa leva cerca de 31 minutos, quase todo o tempo na validação estatística do
+A suíte completa leva cerca de 39 minutos, quase todo o tempo na validação estatística do
 ABM (`tests/run.sh abm_validation`).
 
 ## Estrutura

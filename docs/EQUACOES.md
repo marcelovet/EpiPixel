@@ -768,7 +768,7 @@ medida.
 
 ---
 
-## 10. Medidas de controle
+## 10. Medidas, comportamento e eventos
 
 Implementação: `core/model/intervention.gd`, `timeline.gd`, `model_modifiers.gd` e
 `core/abm/abm_control.gd`. Cada medida vale de t = dia da decisão + atraso até o fim da duração. A EDO é
@@ -833,12 +833,92 @@ as duas quantidades. O mesmo vale para a redução do pico.
 19. **Fechamento:** com o trabalho fechado, os contatos que restam se repetem em casa e se esgotam. A EDO só
     vê a queda no número de contatos.
 
+### 10.4 Cansaço (máscara)
+
+Quem usa desiste à taxa 1/τ, então a adesão é a(t) = a₀·e^(−t/τ). Na EDO, cada compartimento passa da camada
+que usa para a que não usa, à taxa 1/τ. No ABM, cada pessoa desiste com probabilidade 1 − e^(−Δt/τ) por passo.
+Derivação própria.
+
+### 10.5 Medo da doença
+
+Os contatos de quem se infecta são multiplicados por
+
+    φ(t) = 1 − m·P/(P + h),   P = I/N em t − L
+
+com m a redução máxima, h a prevalência que produz metade dela e L o atraso. A saturação com a prevalência segue
+a ideia de Capasso & Serio (1978); a forma exata e o atraso são escolhas deste projeto. Só a exposição de quem
+se infecta cai: a infecciosidade não muda. Antes do início, P = 0.
+
+- **Rₜ** inclui φ. O R₀ exibido, não.
+- **EDO:** a prevalência passada é interpolada na grade de tempo. L deve ser zero ou ao menos Δt.
+- **Referência:** φ é atualizado uma vez por passo Δt, com a prevalência da própria rodada. Com medo, portanto,
+  ela deixa de ser um Gillespie exato.
+- **Ondas:** com atraso, as pessoas relaxam depois que a prevalência já caiu. No SIR padrão com m = 0,9, h = 0,01
+  e L = 14 dias, a EDO tem picos nos dias 21 (94 infectados) e 100 (13). Sem atraso, há um só.
+
+### 10.6 Aglomeração
+
+Uma fração a da espécie tem, durante o evento, M vezes os contatos normais **entre os participantes**. A
+densidade de participantes é aN, logo o par participante–participante tem β·M/a em vez de β:
+
+    λ_participante = β·I/N + β·(M/a − 1)·I_p/N
+
+com I_p os infecciosos que participam. Com a = 1, R = M·R₀. Os contatos com quem não participa não mudam.
+
+No ABM, os participantes se misturam num quadrado, e cada um volta para onde estaria quando o evento acaba. O lado
+do quadrado é o que dá M·c̄ contatos, a partir da densidade exata da distância entre dois pontos ao acaso num
+quadrado (*square line picking*; conferimos a integral, 1, e a média, 0,5214). O máximo é todos ao alcance de
+todos: a EDO usa M ≤ aN/c̄.
+
+### 10.7 Viajantes
+
+Chegadas de Poisson à taxa ρ. Cada uma leva um suscetível sorteado ao compartimento de infectado, sem infectante
+local. Sem transmissão local (β = 0), os casos seguem uma Poisson de média ρ·t. Viajantes contam como casos, mas
+não mudam a matriz de próxima geração, nem o R₀.
+
+### 10.8 Autoisolamento
+
+Uma fração a dos casos se isola à taxa δ. Sem rotina, é o isolamento da tabela só para quem adere:
+
+    R = R₀·[1 − a·e·δ/(γ + δ)]
+
+Num mapa com rotina, o doente fica em casa, e a eficácia não é digitada: e = 1 − c̄(em casa)/c̄(demais), medido no
+mapa (`AbmCalibration.stay_home_ratio`). Na vila, quem fica em casa tem 0,32 dos contatos dos demais.
+
+### 10.9 Trânsito e barreira
+
+- **Trânsito:** cada animal muda para uma baia sorteada à taxa θ. O número médio de contatos não muda, então a EDO
+  não vê efeito nenhum.
+- **Barreira de eficácia e:** multiplica por 1 − e as chegadas de viajantes, o trânsito, as saídas do território e
+  os desvios de rotina. Quando muda os contatos do mapa, o β_eq é medido de novo.
+
+**ABM × referência × EDO**, em mistura homogênea (I₀ = 20; 160 réplicas do ABM e 1000 da referência; altura média
+dos picos; `tests/test_behavior_events.gd`):
+
+| Situação | ABM | Referência | Erro-padrão da diferença | EDO |
+|---|---|---|---|---|
+| Cansaço | 234,0 | 235,3 | 2,0 | 223,1 |
+| Autoisolamento | 156,4 | 159,9 | 2,2 | 147,0 |
+| Medo sem atraso | 101,8 | 103,4 | 0,9 | 91,4 |
+| Medo com atraso | 162,6 | 159,0 | 2,3 | 152,9 |
+| Viajantes e barreira | 343,2 | 341,9 | 1,9 | 332,4 |
+| Aglomeração | 386,0 | 382,9 | 2,2 | 376,5 |
+
+A média dos picos fica acima da EDO porque cada rodada tem o pico em outro dia e escolhe o seu máximo.
+
+20. **Autoisolamento em casa:** na vila, com adesão 0,8, ele evita 75% dos casos no ABM, contra 29% na EDO. A
+    redução dos contatos está certa: com transmissão muito fraca, os casos caem como o previsto. A diferença
+    aparece com transmissão forte, quando o doente em casa só alcança os mesmos poucos moradores, que se esgotam.
+21. **Trânsito entre baias:** sem ele, a infecção fica nas baias iniciais. Com 0,05 troca por animal por dia, o
+    pico médio na granja vai a 220 infectados, 7 vezes o de sem trânsito; a EDO não muda.
+
 ---
 
 ## Referências
 
 - Anderson, R. M., & May, R. M. (1991). *Infectious Diseases of Humans: Dynamics and Control*. Oxford University Press.
 - Butcher, J. C. (2016). *Numerical Methods for Ordinary Differential Equations* (3ª ed.). Wiley.
+- Capasso, V., & Serio, G. (1978). A generalization of the Kermack-McKendrick deterministic epidemic model. *Mathematical Biosciences*, 42(1–2), 43–61. https://doi.org/10.1016/0025-5564(78)90006-8
 - Diekmann, O., Heesterbeek, H., & Britton, T. (2013). *Mathematical Tools for Understanding Infectious Disease Dynamics*. Princeton University Press.
 - Diekmann, O., Heesterbeek, J. A. P., & Roberts, M. G. (2010). The construction of next-generation matrices for compartmental epidemic models. *Journal of the Royal Society Interface*, 7(47), 873–885.
 - Fraser, C. (2007). Estimating individual and household reproduction numbers in an emerging epidemic. *PLoS ONE*, 2(8), e758.

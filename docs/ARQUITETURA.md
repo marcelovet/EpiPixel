@@ -54,11 +54,13 @@ scenes/main.gd (orquestra) ◄────────────────�
   `market`, `pasture`, `pen`, `refuge`), `x`, `y`, `w`, `h`, `capacity` (peso na distribuição dos
   moradores), `species` (ids; ausente = todas) e, para uma grade, `repeat` (`cols`, `rows`, `dx`,
   `dy`). `radius` é o raio de contato do mapa. Uma população escolhe o seu com `"map"`.
-- **`data/cenarios/`**: exemplos de medidas de controle (`actions`: `kind`, `start`, `delay`,
-  `duration`, `coverage`, `efficacy`, `rate`, `stock`, `place`, `species`).
+- **`data/cenarios/`**: exemplos de medidas, comportamento e eventos (`actions`: `kind`, `start`, `delay`,
+  `duration`, `coverage`, `efficacy`, `rate`, `stock`,
+  `fatigue`, `threshold`, `lag`, `place`, `species`).
 - **Medidas**: `ActionsPanel` edita as `Intervention`; `AbmController.plan` monta a `Timeline`, que a EDO e a
-  referência integram por trechos; `AbmControl` as aplica aos agentes. Com máscara de adesão parcial, o
-  `CompiledModel` de cada trecho tem camadas (quem usa e quem não usa). O abate só existe no ABM e só atinge
+  referência integram por trechos; `AbmControl` as aplica aos agentes. Com adesão ou participação
+  parcial, o `CompiledModel` de cada trecho tem camadas (quem adere e quem não). O medo depende do passado: é um
+  fator dos contatos (`contact_scale`) que a `Timeline` atualiza a cada avaliação. O abate só existe no ABM e só atinge
   espécies com `"cullable": true` na população.
 - **Calibração com lugares**: `AbmController.prepare` mede c̄ e devolve o modelo com os β do mapa
   (`ContactBasis`); a cena integra a EDO com ele, e o ABM usa o mesmo modelo.
