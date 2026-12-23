@@ -177,6 +177,9 @@ func _option(label_key: String, tip_key: String, items: Array) -> OptionButton:
 	var option := OptionButton.new()
 	option.tooltip_text = tr(tip_key)
 	option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Nomes longos são cortados; senão, alargariam o painel além da janela.
+	option.fit_to_longest_item = false
+	option.clip_text = true
 	for key in items:
 		option.add_item(tr(key))
 	row.add_child(option)

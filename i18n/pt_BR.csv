@@ -306,3 +306,5 @@ REPORT_SEPARATION,"Separação entre espécies: elas se encontram menos do que n
 REPORT_FACTOR,"Quantidade de contatos: neste mapa, o β vale %s vezes o digitado. A EDO já usa esse valor."
 WARN_SATURATION,"Um único contato infecta com probabilidade de %s em meio passo: os contatos são raros demais para o β pedido, e o ABM transmite menos que a EDO."
 WARN_CAPACITY,N = %d passa da capacidade do mapa (%d lugares: %s); os lugares ficam superlotados.
+POP_FARM,Fazenda: bovinos em baias e pessoas
+POP_FARM_DESC,"Zoonose hipotética numa fazenda: os bovinos ficam em baias, e só parte das pessoas trabalha com eles. A WAIFW diz quanto passariam se se misturassem livremente; o mapa reduz isso."

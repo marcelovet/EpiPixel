@@ -662,28 +662,24 @@ func _build_ui() -> void:
 	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color(0.42, 0.75, 0.19))
 	top.add_child(title)
-	top.add_child(_label("UI_MODEL"))
 	_model_select = OptionButton.new()
 	_model_select.tooltip_text = tr("UI_MODEL_TIP")
 	_model_select.item_selected.connect(select_model)
-	top.add_child(_model_select)
-	top.add_child(_label("UI_POPULATION"))
+	top.add_child(_labeled("UI_MODEL", _model_select))
 	_pop_select = OptionButton.new()
 	_pop_select.tooltip_text = tr("UI_POPULATION_TIP")
 	_pop_select.item_selected.connect(select_population)
-	top.add_child(_pop_select)
-	top.add_child(_label("UI_MAP"))
+	top.add_child(_labeled("UI_POPULATION", _pop_select))
 	_map_select = OptionButton.new()
 	_map_select.tooltip_text = tr("UI_MAP_TIP")
 	_map_select.item_selected.connect(select_map)
-	top.add_child(_map_select)
-	top.add_child(_label("UI_TRANSMISSION"))
+	top.add_child(_labeled("UI_MAP", _map_select))
 	_transmission = OptionButton.new()
 	_transmission.add_item(tr("UI_FREQUENCY"))
 	_transmission.add_item(tr("UI_DENSITY"))
 	_transmission.tooltip_text = tr("UI_TRANSMISSION_TIP")
 	_transmission.item_selected.connect(func(i: int) -> void: set_density(i == 1))
-	top.add_child(_transmission)
+	top.add_child(_labeled("UI_TRANSMISSION", _transmission))
 	_vital_check = CheckBox.new()
 	_vital_check.text = tr("UI_VITAL")
 	_vital_check.tooltip_text = tr("UI_VITAL_TIP")
@@ -823,6 +819,14 @@ func _label(key: String) -> Label:
 	var l := Label.new()
 	l.text = tr(key)
 	return l
+
+
+## Rótulo e seletor juntos, para não se separarem quando a barra quebra de linha.
+func _labeled(key: String, control: Control) -> HBoxContainer:
+	var box := HBoxContainer.new()
+	box.add_child(_label(key))
+	box.add_child(control)
+	return box
 
 
 func _header(key: String) -> Label:

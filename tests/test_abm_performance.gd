@@ -52,7 +52,8 @@ func test_step_time_2000_agents_two_species() -> void:
 ## (menor de 3 medidas, para tolerar outros programas na máquina).
 func test_movement_scales_with_threads() -> void:
 	var threads := clampi(OS.get_processor_count() - 4, 2, 20)
-	for movement: AbmConfig.Movement in [AbmConfig.Movement.RANDOM_WALK, AbmConfig.Movement.LEVY]:
+	for movement: AbmConfig.Movement in [AbmConfig.Movement.RANDOM_WALK, AbmConfig.Movement.LEVY,
+			AbmConfig.Movement.ROUTINE]:
 		var best := INF
 		for round in 3:
 			best = minf(best, _movement_ms(movement, threads) / _movement_ms(movement, 1))
@@ -65,6 +66,8 @@ func _movement_ms(movement: AbmConfig.Movement, threads: int) -> float:
 	var rules := SimTests.rules_for("sir", {"N": 2000, "I0": 1})
 	var c := AbmConfig.new()
 	c.movement = movement
+	if movement == AbmConfig.Movement.ROUTINE:
+		c.set_map(WorldMap.load_file("res://data/mapas/vila.json"))
 	var contacts := PackedFloat64Array([SimTests.expected_contacts(2000, c)])
 	var steps := 100
 	var sims: Array[AbmSim] = []
@@ -87,3 +90,19 @@ func _movement_ms(movement: AbmConfig.Movement, threads: int) -> float:
 	for v in times:
 		total += v
 	return total / threads
+
+
+## Rotina na vila com 2000 pessoas (critério 15): o mesmo orçamento.
+func test_step_time_2000_agents_with_routine() -> void:
+	var rules := SimTests.rules_for("sir", {"N": 2000, "I0": 667, "beta": 0.1})
+	var c := AbmConfig.new()
+	c.set_map(WorldMap.load_file("res://data/mapas/vila.json"))
+	c.movement = AbmConfig.Movement.ROUTINE
+	var sim := AbmSim.new(rules, c, 0.1, 100.0, 1, PackedFloat64Array([10.0]))
+	var steps := 100
+	var start := Time.get_ticks_usec()
+	for i in steps:
+		sim.step()
+	var ms := (Time.get_ticks_usec() - start) / 1000.0 / steps
+	print("    2000 pessoas com rotina: %.2f ms por passo" % ms)
+	assert_true(ms < BUDGET_MS, "passo em %.2f ms (orçamento %.0f ms)" % [ms, BUDGET_MS])

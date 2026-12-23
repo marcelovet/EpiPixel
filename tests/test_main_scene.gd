@@ -228,3 +228,15 @@ func test_contact_rule_changes_the_ode() -> void:
 		assert_near(scene.summary["r0_ngm"], 3.0 * scene.abm.factors[0], 1e-9, "R₀ com o β do mapa")
 		assert_true(scene.abm.factors[0] < 0.5, "a vila tem menos contatos que o campo aberto")
 		assert_near(scene.abm.sim.implied_beta(), 0.3 * scene.abm.factors[0], 1e-9, "o ABM usa o mesmo β"))
+
+
+func test_layout_fits_the_window_on_every_map() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		for i in scene.population_count():
+			scene.select_population(i)
+			for m in scene.map_count():
+				scene.select_map(m)
+				for frame in 2:
+					await (Engine.get_main_loop() as SceneTree).process_frame
+				var needed: float = scene._root.get_combined_minimum_size().x
+				assert_true(needed <= 1280.0 - 16.0, "largura mínima %d com população %d e mapa %d" % [needed, i, m]))
