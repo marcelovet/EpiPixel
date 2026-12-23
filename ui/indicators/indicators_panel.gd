@@ -8,7 +8,9 @@ const ROWS := ["IND_R0_NGM", "IND_R0_SPECIES", "IND_R0_ANALYTIC", "IND_RV", "IND
 
 ## Linhas do ABM (visíveis só com o ABM ligado).
 const ABM_ROWS := ["IND_ABM_CBAR", "IND_ABM_BETA", "IND_ABM_R0", "IND_ABM_PEAKS", "IND_ABM_MEAN_CURVE",
-	"IND_ABM_EXTINCT"]
+	"IND_ABM_EXTINCT", "IND_ABM_PLACES", "IND_ABM_FACTORS", "IND_ABM_CV2"]
+## Linhas que só existem num mapa com lugares.
+const MAP_ROWS := ["IND_ABM_PLACES", "IND_ABM_FACTORS", "IND_ABM_CV2"]
 
 var _values: Dictionary = {}
 var _abm_controls: Array[Control] = []
@@ -109,6 +111,37 @@ func _set_row_visible(key: String, on: bool) -> void:
 func set_abm_visible(on: bool) -> void:
 	for c in _abm_controls:
 		c.visible = on
+
+
+## Linhas dos lugares. `places`: infecções por tipo (vazio = campo aberto); `factors`:
+## β_eq/β por par; `cv2`: por espécie; `names`: nomes das espécies (vazio com uma).
+func show_places(places: PackedFloat64Array, factors: PackedFloat64Array, cv2: PackedFloat64Array,
+		names: PackedStringArray, abm_on: bool) -> void:
+	for key in MAP_ROWS:
+		_set_row_visible(key, abm_on and not places.is_empty())
+	if places.is_empty():
+		return
+	var total := 0.0
+	for v in places:
+		total += v
+	var parts := PackedStringArray()
+	for k in places.size():
+		if places[k] > 0.0:
+			parts.append("%s %s" % [tr(WorldMap.KIND_NAMES[k]) if k < WorldMap.KIND_NAMES.size() else tr("ZONE_OUTSIDE"),
+				Fmt.pct(places[k] / total)])
+	_set_value("IND_ABM_PLACES", ", ".join(parts) if not parts.is_empty() else "—")
+	var g_count := maxi(1, names.size())
+	parts.clear()
+	for g in g_count:
+		for h in g_count:
+			if g * g_count + h < factors.size():
+				var pair := "" if g_count == 1 else "%s → %s: " % [tr(names[h]), tr(names[g])]
+				parts.append("%s× %s" % [pair, Fmt.num(factors[g * g_count + h], 2)])
+	_set_value("IND_ABM_FACTORS", ", ".join(parts))
+	parts.clear()
+	for g in cv2.size():
+		parts.append(("" if g_count == 1 else tr(names[g]) + " ") + Fmt.num(cv2[g], 2))
+	_set_value("IND_ABM_CV2", ", ".join(parts))
 
 
 ## Indicadores do ABM. `info`: cbar, beta_c, beta_implied, r0_run, result (do Ensemble,

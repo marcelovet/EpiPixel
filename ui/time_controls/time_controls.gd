@@ -65,7 +65,10 @@ func set_playing(on: bool) -> void:
 	_play.text = "⏸" if on else "▶"
 
 
-func set_time(time: float, t_max: float) -> void:
+## `show_hour`: acrescenta a hora do dia (mapas com lugares).
+func set_time(time: float, t_max: float, show_hour: bool = false) -> void:
 	_timeline.max_value = t_max
 	_timeline.set_value_no_signal(time)
 	_time_label.text = tr("TIME_T") % Fmt.num(time, 1)
+	if show_hour:
+		_time_label.text = tr("TIME_T_HOUR") % [Fmt.num(floorf(time + 1e-6), 0), int(fposmod(time + 1e-6, 1.0) * 24.0)]

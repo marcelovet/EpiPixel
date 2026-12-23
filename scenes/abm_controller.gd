@@ -23,6 +23,9 @@ var t_max: float = 0.0
 ## c̄_gh (matriz G×G) e c̄ médio por agente (Σ_g N_g·Σ_h c̄_gh / N).
 var c_bar := PackedFloat64Array()
 var contacts_mean: float = 0.0
+## Fator β_eq/β de cada par (ContactBasis) e, com mapa, CV² dos contatos por espécie.
+var factors := PackedFloat64Array()
+var cv2 := PackedFloat64Array()
 ## Fração [0, 1] do passo atual já decorrida (interpolação do desenho).
 var alpha: float = 1.0
 ## Dias simulados por segundo real no último quadro.
@@ -36,6 +39,36 @@ var _pending_delay: float = -1.0
 var _stale: Array[Ensemble] = []
 
 
+## Calibra e devolve o modelo com os β que o mapa de fato produz (o próprio `model` sem
+## mapa). É esse modelo que a EDO deve integrar e que `restart` deve receber.
+func prepare(model: CompiledModel, abm_config: AbmConfig, step: float) -> CompiledModel:
+	factors = PackedFloat64Array()
+	var r := AbmRules.new(model)
+	if r.error != "" or MovementBehavior.problem(abm_config, r) != "":
+		return model
+	_calibrate(r, abm_config, step)
+	factors = ContactBasis.factors(r, abm_config, c_bar)
+	return ContactBasis.equivalent_model(model, factors)
+
+
+func _calibrate(r: AbmRules, abm_config: AbmConfig, step: float) -> void:
+	var key := "%s|%s|%d|%s|%d|%s" % [r.species_agents, abm_config.radius, abm_config.kernel, step, abm_config.seed,
+		abm_config.map.id if abm_config.map != null else ""]
+	for g in r.species:
+		key += "|" + r.species_id(g) + abm_config.profile(g).movement_key()
+	if key == _calibration_key:
+		return
+	cv2 = PackedFloat64Array()
+	if abm_config.map != null:
+		var places := AbmCalibration.measure_places(r, abm_config, step, abm_config.seed)
+		c_bar = places["contacts"]
+		cv2 = places["cv2"]
+	else:
+		c_bar = AbmCalibration.measure(r, abm_config, step, abm_config.seed)
+	contacts_mean = _mean_contacts(r, c_bar)
+	_calibration_key = key
+
+
 ## Reinicia a rodada visível (mesma seed) e agenda novas réplicas.
 func restart(model: CompiledModel, abm_config: AbmConfig, step: float, horizon: float) -> void:
 	_cancel_ensemble()
@@ -44,19 +77,13 @@ func restart(model: CompiledModel, abm_config: AbmConfig, step: float, horizon: 
 	dt = step
 	t_max = horizon
 	rules = AbmRules.new(model)
-	error = rules.error
+	error = rules.error if rules.error != "" else MovementBehavior.problem(config, rules)
 	sim = null
 	_acc = 0.0
 	alpha = 1.0
 	if error != "":
 		return
-	var key := "%s|%s|%d|%s|%d" % [rules.species_agents, config.radius, config.kernel, dt, config.seed]
-	for g in rules.species:
-		key += "|" + config.profile(g).movement_key()
-	if key != _calibration_key:
-		c_bar = AbmCalibration.measure(rules, config, dt, config.seed)
-		contacts_mean = _mean_contacts(rules, c_bar)
-		_calibration_key = key
+	_calibrate(rules, config, dt)
 	sim = AbmSim.new(rules, config, dt, t_max, config.seed, c_bar)
 	_pending_delay = ENSEMBLE_DELAY if config.replicas > 0 else -1.0
 

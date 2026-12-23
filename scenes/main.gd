@@ -12,6 +12,8 @@ const MAX_STEPS := 50000
 const DEFAULT_MODEL := "sir"
 ## μ ao ligar a dinâmica vital (expectativa de vida 1/μ = 1000 dias).
 const DEFAULT_MU := 0.001
+## Probabilidade de infecção por um só contato em meio subpasso a partir da qual avisar.
+const SATURATION_WARNING := 0.2
 const CHART_KEYS := ["CHART_COMPARTMENTS", "CHART_INCIDENCE", "CHART_RT"]
 const PANEL_BG := Color(0.12, 0.13, 0.17)
 ## Atualização do gráfico e dos indicadores durante a simulação (~10 Hz).
@@ -42,6 +44,8 @@ var population: Population = null
 var _paths := PackedStringArray()
 var _pop_paths := PackedStringArray()
 var _pop_select: OptionButton
+var _maps: Array[WorldMap] = []
+var _map_select: OptionButton
 var _root: VBoxContainer
 var _flux_scale: float = 1.0
 var _dirty: bool = false
@@ -86,8 +90,54 @@ func _ready() -> void:
 	for path in _pop_paths:
 		var pop := Population.load_file(path)
 		_pop_select.add_item(tr(pop.name_key) if pop.error == "" else path.get_file())
+	_map_select.add_item(tr("UI_OPEN_FIELD"))
+	for path in WorldMap.list_files():
+		var map := WorldMap.load_file(path)
+		if map.error == "":
+			_maps.append(map)
+			_map_select.add_item(tr(map.name_key))
 	_model_select.select(default_index)
 	select_model(default_index)
+
+
+func map_count() -> int:
+	return _maps.size() + 1
+
+
+## Id do mapa no índice i do seletor ("" = campo aberto).
+func map_id(index: int) -> String:
+	return "" if index == 0 else _maps[index - 1].id
+
+
+## Escolhe o mapa (0 = campo aberto) e um comportamento que sirva nele.
+func select_map(index: int) -> void:
+	_apply_map(index)
+	_suit_movements()
+	_abm_panel.refresh_map()
+	_update_description()
+	recompute()
+
+
+func _apply_map(index: int) -> void:
+	var config := _abm_panel.config
+	_map_select.select(index)
+	config.set_map(_maps[index - 1] if index > 0 else null)
+	config.contact_rule = AbmConfig.ContactRule.MIXED if population != null and population.count() > 1 \
+		else AbmConfig.ContactRule.SAME_CONTACTS
+
+
+## Troca os comportamentos que não servem no mapa atual, e usa os lugares se houver.
+func _suit_movements() -> void:
+	var map := _abm_panel.config.map
+	for g in _abm_panel.config.profiles.size():
+		var profile := _abm_panel.config.profile(g)
+		var id := population.species_ids[g] if population != null else ""
+		if map != null and not map.zones_for(WorldMap.Kind.PEN, id).is_empty():
+			profile.movement = AbmConfig.Movement.CONFINED
+		elif map != null and not map.zones_for(WorldMap.Kind.HOME, id).is_empty():
+			profile.movement = AbmConfig.Movement.ROUTINE
+		elif profile.movement in [AbmConfig.Movement.CONFINED, AbmConfig.Movement.ROUTINE]:
+			profile.movement = AbmConfig.Movement.RANDOM_WALK
 
 
 func population_count() -> int:
@@ -115,7 +165,14 @@ func select_population(index: int) -> void:
 		for g in population.count():
 			profiles.append(AbmProfile.from_dict(population.species_abm[g], AbmProfile.new()))
 			names.append(population.species_names[g])
+	_abm_panel.config.profiles = profiles
+	var map_index := 0
+	for i in _maps.size():
+		if population != null and _maps[i].id == population.map_id:
+			map_index = i + 1
+	_apply_map(map_index)
 	_abm_panel.set_species(names, profiles)
+	_abm_panel.refresh_map()
 	_reparam_check.disabled = population != null
 	if population != null and reparam:
 		reparam = false
@@ -149,6 +206,8 @@ func _update_description() -> void:
 	_description.text = tr(definition.description_key)
 	if population != null:
 		_description.text += "\n" + tr(population.description_key)
+	elif _abm_panel.config.map != null:
+		_description.text += "\n" + tr(_abm_panel.config.map.description_key)
 
 
 ## Converte a WAIFW entre frequência e densidade (β_gh ÷ N_h ao ir para densidade).
@@ -271,6 +330,9 @@ func recompute() -> void:
 		warnings.append(tr("WARN_MODEL_ERROR") % model.error)
 		_warnings.text = "\n".join(warnings)
 		return
+	if abm_enabled:
+		model = abm.prepare(model, _abm_panel.config, effective_dt)
+		p.merge(model.params, true)
 	recorder = OdeRK4.integrate(model, t_max, effective_dt)
 	Summary.fill_rt(model, recorder)
 	summary = Summary.compute(model, recorder)
@@ -316,6 +378,30 @@ func _restart_abm(warnings: PackedStringArray) -> void:
 	_seek_target = -1.0
 	if abm.error != "":
 		warnings.append(tr("WARN_ABM_OFF") % abm.error)
+		return
+	var saturation := abm.sim.contact_saturation()
+	if saturation > SATURATION_WARNING:
+		warnings.append(tr("WARN_SATURATION") % Fmt.pct(saturation))
+	_warn_capacity(warnings)
+
+
+## Avisa se alguma espécie passa da capacidade das moradias ou baias do mapa.
+func _warn_capacity(warnings: PackedStringArray) -> void:
+	var map := abm.config.map
+	if map == null:
+		return
+	for g in abm.rules.species:
+		var kind := WorldMap.Kind.HOME
+		match abm.config.profile(g).movement:
+			AbmConfig.Movement.CONFINED:
+				kind = WorldMap.Kind.PEN
+			AbmConfig.Movement.ROUTINE:
+				pass
+			_:
+				continue
+		var capacity := map.capacity(kind, abm.rules.species_id(g))
+		if abm.rules.species_agents[g] > capacity:
+			warnings.append(tr("WARN_CAPACITY") % [abm.rules.species_agents[g], capacity, tr(WorldMap.KIND_NAMES[kind])])
 
 
 ## Reinicia só o ABM (mesma seed), mantendo a EDO.
@@ -418,7 +504,7 @@ func _update_cursor() -> void:
 	var x := recorder.states[idx]
 	_diagram.set_state(model.transition_fluxes(x), _flux_scale, _by_compartment(model.compartment_totals(x)))
 	_chart.set_cursor(cursor_t)
-	_time.set_time(cursor_t, _t_end())
+	_time.set_time(cursor_t, _t_end(), _abm_active() and abm.config.map != null)
 	var names := population.species_names if population != null else PackedStringArray()
 	_indicators.show_summary(summary, recorder.rt[idx], float(model.expression_vars()["N"]), definition, names)
 
@@ -487,6 +573,9 @@ func _update_abm_info() -> void:
 		"r0_expected": summary["index_cases_expected"] if abm.config.calibrated else NAN,
 	}
 	_indicators.show_abm(info)
+	var names := population.species_names if population != null and population.count() > 1 else PackedStringArray()
+	_indicators.show_places(abm.ensemble_result.get("places", AbmMetrics.infections_by_place(sim)), abm.factors, abm.cv2,
+		names, true)
 	var period := 0.0
 	for ci in rules.compartments:
 		var exit_rate := 0.0
@@ -504,7 +593,8 @@ func _update_abm_info() -> void:
 				break
 	_abm_report.show_report({"config": abm.config, "species": model.species, "infectious_period": period,
 		"n": sim.n, "i0": sim.index_ids.size(), "result": abm.ensemble_result, "ode_peak": ode_peak,
-		"extinction_theory": extinction, "beta": beta, "beta_implied": sim.implied_beta()})
+		"extinction_theory": extinction, "beta": beta, "beta_implied": sim.implied_beta(), "cv2": abm.cv2,
+		"factors": abm.factors})
 	var status := tr("ABM_STATUS") % [Fmt.num(abm.contacts_mean, 1), Fmt.num(abm.effective_rate
 		/ TimeControls.DAYS_PER_SECOND, 2) if playing else "—"]
 	if abm.ensemble != null:
@@ -582,6 +672,11 @@ func _build_ui() -> void:
 	_pop_select.tooltip_text = tr("UI_POPULATION_TIP")
 	_pop_select.item_selected.connect(select_population)
 	top.add_child(_pop_select)
+	top.add_child(_label("UI_MAP"))
+	_map_select = OptionButton.new()
+	_map_select.tooltip_text = tr("UI_MAP_TIP")
+	_map_select.item_selected.connect(select_map)
+	top.add_child(_map_select)
 	top.add_child(_label("UI_TRANSMISSION"))
 	_transmission = OptionButton.new()
 	_transmission.add_item(tr("UI_FREQUENCY"))

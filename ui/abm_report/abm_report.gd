@@ -15,7 +15,7 @@ func _ready() -> void:
 
 ## `info`: config (AbmConfig), species, infectious_period (dias), n, i0, result
 ## (Ensemble.result), ode_peak (Vector2), extinction_theory (NAN = não se aplica), beta,
-## beta_implied.
+## beta_implied, cv2 (por espécie; vazio sem mapa), factors (β_eq/β por par).
 func show_report(info: Dictionary) -> void:
 	var config: AbmConfig = info["config"]
 	var lines := PackedStringArray()
@@ -42,6 +42,22 @@ func show_report(info: Dictionary) -> void:
 		if prof.dispersion_k > 0.0:
 			dispersion = prof.dispersion_k if dispersion == 0.0 else minf(dispersion, prof.dispersion_k)
 	var travel := slowest * float(info["infectious_period"])
+	var cv2: PackedFloat64Array = info.get("cv2", PackedFloat64Array())
+	if config.map != null:
+		var unequal := 0.0
+		for v in cv2:
+			unequal = maxf(unequal, v)
+		lines.append(tr("REPORT_UNEQUAL") % [Fmt.num(unequal, 2), Fmt.num(1.0 + unequal, 2)])
+		lines.append(tr("REPORT_REPEATED"))
+		var factors: PackedFloat64Array = info["factors"]
+		if config.calibrated and config.contact_rule != AbmConfig.ContactRule.SAME_CONTACTS:
+			var lowest := 1.0
+			for v in factors:
+				lowest = minf(lowest, v)
+			if species > 1 and lowest < 1.0:
+				lines.append(tr("REPORT_SEPARATION") % Fmt.num(lowest, 2))
+			elif species == 1:
+				lines.append(tr("REPORT_FACTOR") % Fmt.num(factors[0], 2))
 	if all_mixed:
 		lines.append(tr("REPORT_WELL_MIXED"))
 	elif is_inf(slowest):

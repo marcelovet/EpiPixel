@@ -199,3 +199,32 @@ func test_layout_fits_the_window() -> void:
 				await (Engine.get_main_loop() as SceneTree).process_frame
 				var needed: float = scene._root.get_combined_minimum_size().x
 				assert_true(needed <= 1280.0 - 16.0, "largura mínima %d com população %d e modelo %d" % [needed, i, m]))
+
+
+## Cada mapa abre com um comportamento que serve nele, sem avisos de erro do ABM.
+func test_every_map_runs_and_shows_places() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		assert_true(scene.map_count() >= 4, "campo aberto e exemplos")
+		for i in range(1, scene.map_count()):
+			scene.select_map(i)
+			assert_eq(scene.abm.error, "", scene.map_id(i))
+			scene.set_cursor(15.0)
+			assert_true(scene.indicator_text("IND_ABM_PLACES").contains("%"), "lugares: " + scene.map_id(i))
+			assert_true(scene._abm_report.text.contains("Contatos repetidos"), "quadro: " + scene.map_id(i))
+		scene.select_map(0)
+		assert_eq(scene.abm.config.movement, AbmConfig.Movement.RANDOM_WALK, "de volta ao campo aberto")
+		assert_true(not scene._indicators._values["IND_ABM_PLACES"].visible, "sem lugares no campo aberto"))
+
+
+## A regra "mesma transmissão por contato" leva o β do mapa à EDO e ao R₀ do painel.
+func test_contact_rule_changes_the_ode() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		for i in scene.map_count():
+			if scene.map_id(i) == "village":
+				scene.select_map(i)
+		assert_near(scene.summary["r0_ngm"], 3.0, 1e-9, "mesmos contatos: R₀ digitado")
+		scene._abm_panel.config.contact_rule = AbmConfig.ContactRule.SAME_PER_CONTACT
+		scene.recompute()
+		assert_near(scene.summary["r0_ngm"], 3.0 * scene.abm.factors[0], 1e-9, "R₀ com o β do mapa")
+		assert_true(scene.abm.factors[0] < 0.5, "a vila tem menos contatos que o campo aberto")
+		assert_near(scene.abm.sim.implied_beta(), 0.3 * scene.abm.factors[0], 1e-9, "o ABM usa o mesmo β"))

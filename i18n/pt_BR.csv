@@ -250,3 +250,59 @@ REPORT_SPECIES,Várias espécies: cada uma se move e se infecta à sua maneira; 
 IND_NOT_CONVERGED,o cálculo numérico não convergiu
 IND_ABM_R0_EXPECTED,"sem espaço, a EDO prevê %s"
 REPORT_REFERENCE,"Mesmo sem espaço, um modelo estocástico correto ficaria em %s (curva média) e %s (média dos picos), com N = %s e I₀ = %s. Essa parte vem do acaso e da população finita, não do espaço. Uma diferença de poucos pontos em relação a esses valores ainda pode ser acaso das réplicas: aumente o número delas antes de atribuí-la ao espaço ou ao comportamento."
+UI_MAP,Mapa:
+UI_OPEN_FIELD,Campo aberto
+UI_MAP_TIP,"Onde os agentes vivem. No campo aberto, andam por toda parte. Nos mapas com lugares, há casas, trabalho, escola ou baias, e os contatos passam a ter estrutura: quem encontra quem, onde e a que horas."
+MAP_VILLAGE,Vila
+MAP_VILLAGE_DESC,Vila: as pessoas dormem em casa com as mesmas poucas pessoas e passam o dia no trabalho ou na escola. Os contatos se repetem.
+MAP_PENS,Granja
+MAP_PENS_DESC,"Granja: animais confinados em baias vizinhas. A infecção só passa para a baia ao lado, através da cerca."
+MAP_FARM,Fazenda
+MAP_FARM_DESC,"Fazenda: baias, casas e um centro de trabalho. Parte das pessoas trabalha nas baias e tem contato com os animais."
+ZONE_HOME,casa
+ZONE_WORK,trabalho
+ZONE_SCHOOL,escola
+ZONE_MARKET,mercado
+ZONE_PASTURE,pasto
+ZONE_PEN,baia
+ZONE_REFUGE,refúgio
+ZONE_OUTSIDE,fora dos lugares
+ZONE_HOME_LETTER,C
+ZONE_WORK_LETTER,T
+ZONE_SCHOOL_LETTER,E
+ZONE_MARKET_LETTER,M
+ZONE_PASTURE_LETTER,P
+ZONE_PEN_LETTER,B
+ZONE_REFUGE_LETTER,R
+TIME_T_HOUR,"dia %s, %d h"
+ABM_CONFINED,Confinado
+ABM_ROUTINE,Rotina diária
+ABM_RULE_SAME_CONTACTS,Mesmos contatos médios
+ABM_RULE_MIXED,Misto
+ABM_RULE_SAME_PER_CONTACT,Mesma transmissão por contato
+ABM_RULE_TIP,"O que fica fixo ao passar da EDO para o mapa. Mesmos contatos médios: o β digitado vale no mapa, e a diferença para a EDO vem só da estrutura dos contatos. Mesma transmissão por contato: o β digitado vale com mistura livre; se o mapa muda a quantidade de contatos, muda também o β, na EDO e no R₀ (depende do tamanho dos lugares e do raio). Misto: a primeira regra dentro de cada espécie e a segunda entre espécies, para que a separação reduza a transmissão entre elas. Livre: você escolhe p."
+UNIT_HOUR,h
+ABM_WORK_START,Saída de casa
+ABM_WORK_START_DESC,Hora média em que as pessoas chegam ao trabalho ou à escola.
+ABM_WORK_END,Volta
+ABM_WORK_END_DESC,Hora média em que saem do trabalho ou da escola.
+ABM_SCHEDULE_SD,Variação do horário
+ABM_SCHEDULE_SD_DESC,"Desvio-padrão dos horários, entre pessoas e entre dias. Zero: todos trocam de lugar juntos."
+ABM_DEVIATION,Desvio da rotina
+ABM_DEVIATION_DESC,"Probabilidade de, num dia, a pessoa ir a um lugar qualquer do mapa em vez do habitual. Esses desvios ligam grupos que não se encontrariam."
+ABM_SCHOOL_SHARE,Fração na escola
+ABM_SCHOOL_SHARE_DESC,"Proporção das pessoas que vai à escola em vez do trabalho, se o mapa tiver escola."
+ABM_MARKET_SHARE,Ida ao mercado
+ABM_MARKET_SHARE_DESC,"Probabilidade diária de passar no mercado depois do trabalho, por cerca de 2 horas."
+IND_ABM_PLACES,Onde ocorre a infecção
+IND_ABM_PLACES_TIP,"Fração das infecções em cada tipo de lugar (réplicas ou, enquanto rodam, a rodada visível). Depende do tempo em cada lugar e de quantas pessoas estão ao alcance."
+IND_ABM_FACTORS,β no mapa / β digitado
+IND_ABM_FACTORS_TIP,"Quanto o mapa muda a transmissão de cada par, pela regra de calibração escolhida. A EDO, o R₀ e os demais indicadores já usam o β do mapa. × 1: o β digitado vale como está. Abaixo de 1: há menos contatos que na mistura livre."
+IND_ABM_CV2,Desigualdade de contatos (CV²)
+IND_ABM_CV2_TIP,"Variância dos contatos médios de cada indivíduo com a própria espécie, dividida pela média ao quadrado. Zero: todos têm o mesmo número de contatos. Se os contatos se formassem ao acaso, o R₀ cresceria até 1 + CV² vezes. O R₀ emergente não mostra esse efeito: os casos iniciais são sorteados ao acaso, e ele só aparece nas gerações seguintes."
+REPORT_UNEQUAL,"Contatos desiguais (CV² = %s): quem tem mais contatos se infecta antes e transmite mais. Isso aumenta o R₀, no máximo %s vezes."
+REPORT_REPEATED,"Contatos repetidos: em casa, no trabalho ou na baia, os contatos são sempre com os mesmos. Eles se esgotam, e a transmissão cai. Este efeito e o anterior têm sentidos opostos."
+REPORT_SEPARATION,"Separação entre espécies: elas se encontram menos do que na mistura livre, e a transmissão entre elas chega a %s do β digitado. A EDO já usa esse valor."
+REPORT_FACTOR,"Quantidade de contatos: neste mapa, o β vale %s vezes o digitado. A EDO já usa esse valor."
+WARN_SATURATION,"Um único contato infecta com probabilidade de %s em meio passo: os contatos são raros demais para o β pedido, e o ABM transmite menos que a EDO."
+WARN_CAPACITY,N = %d passa da capacidade do mapa (%d lugares: %s); os lugares ficam superlotados.

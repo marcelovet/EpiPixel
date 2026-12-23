@@ -12,6 +12,8 @@ const GLOBAL_GROUP := "sim"
 var id: String = ""
 var name_key: String = ""
 var description_key: String = ""
+## Id do mapa com lugares ("" = campo aberto).
+var map_id: String = ""
 var species_ids := PackedStringArray()
 var species_names := PackedStringArray()
 ## Por espécie: parâmetros próprios (sobrescrevem os valores globais).
@@ -48,6 +50,7 @@ static func parse(d: Dictionary) -> Population:
 	p.id = str(d.get("id", ""))
 	p.name_key = str(d.get("name", ""))
 	p.description_key = str(d.get("description", ""))
+	p.map_id = str(d.get("map", ""))
 	for s: Dictionary in d.get("species", []):
 		p.species_ids.append(str(s.get("id", "")))
 		p.species_names.append(str(s.get("name", "")))
@@ -149,6 +152,7 @@ func copy() -> Population:
 	c.id = id
 	c.name_key = name_key
 	c.description_key = description_key
+	c.map_id = map_id
 	c.species_ids = species_ids.duplicate()
 	c.species_names = species_names.duplicate()
 	for d in species_params:

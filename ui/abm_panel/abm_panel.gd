@@ -17,6 +17,18 @@ const PARAMS := [
 		"step": 0.05, "description": "ABM_LEVY_ALPHA_DESC", "profile": true, "levy_only": true},
 	{"id": "dispersion_k", "name": "ABM_DISPERSION_K", "symbol": "k", "unit": "UNIT_NONE", "min": 0.05, "max": 5.0,
 		"step": 0.05, "description": "ABM_DISPERSION_K_DESC", "profile": true, "k_only": true},
+	{"id": "work_start", "name": "ABM_WORK_START", "symbol": "h₁", "unit": "UNIT_HOUR", "min": 0.0, "max": 12.0,
+		"step": 0.5, "description": "ABM_WORK_START_DESC", "profile": true, "routine_only": true},
+	{"id": "work_end", "name": "ABM_WORK_END", "symbol": "h₂", "unit": "UNIT_HOUR", "min": 12.0, "max": 24.0,
+		"step": 0.5, "description": "ABM_WORK_END_DESC", "profile": true, "routine_only": true},
+	{"id": "schedule_sd", "name": "ABM_SCHEDULE_SD", "symbol": "s", "unit": "UNIT_HOUR", "min": 0.0, "max": 4.0,
+		"step": 0.25, "description": "ABM_SCHEDULE_SD_DESC", "profile": true, "routine_only": true},
+	{"id": "deviation", "name": "ABM_DEVIATION", "symbol": "d", "unit": "UNIT_PROPORTION", "min": 0.0, "max": 1.0,
+		"step": 0.05, "description": "ABM_DEVIATION_DESC", "profile": true, "routine_only": true},
+	{"id": "school_share", "name": "ABM_SCHOOL_SHARE", "symbol": "e", "unit": "UNIT_PROPORTION", "min": 0.0, "max": 1.0,
+		"step": 0.05, "description": "ABM_SCHOOL_SHARE_DESC", "profile": true, "routine_only": true},
+	{"id": "market_share", "name": "ABM_MARKET_SHARE", "symbol": "m", "unit": "UNIT_PROPORTION", "min": 0.0, "max": 1.0,
+		"step": 0.05, "description": "ABM_MARKET_SHARE_DESC", "profile": true, "routine_only": true},
 	{"id": "radius", "name": "ABM_RADIUS", "symbol": "r", "unit": "UNIT_TILES", "min": 0.5, "max": 6.0,
 		"step": 0.25, "description": "ABM_RADIUS_DESC"},
 	{"id": "p_contact", "name": "ABM_P", "symbol": "p", "unit": "UNIT_PROB_PER_CONTACT_DAY", "min": 0.0, "max": 0.2,
@@ -28,6 +40,9 @@ const PARAMS := [
 ## k inicial ao ligar os superespalhadores (ilustrativo; para SARS, Lloyd-Smith et al.
 ## (2005) estimaram k ≈ 0,16).
 const DEFAULT_K := 0.5
+## Id do item "livre" no seletor de calibração (os outros são AbmConfig.ContactRule).
+const FREE_ID := 9
+const RULE_KEYS := ["ABM_RULE_SAME_CONTACTS", "ABM_RULE_MIXED", "ABM_RULE_SAME_PER_CONTACT"]
 
 var config := AbmConfig.new()
 ## Fornece o p inicial ao entrar no modo livre (NAN = manter o atual).
@@ -69,7 +84,8 @@ func _ready() -> void:
 	_species.item_selected.connect(func(i: int) -> void:
 		_selected = i
 		_sync_profile_controls())
-	_movement = _option("ABM_MOVEMENT", "ABM_MOVEMENT_TIP", ["ABM_RANDOM_WALK", "ABM_WELL_MIXED", "ABM_LEVY"])
+	_movement = _option("ABM_MOVEMENT", "ABM_MOVEMENT_TIP", ["ABM_RANDOM_WALK", "ABM_WELL_MIXED", "ABM_LEVY",
+		"ABM_CONFINED", "ABM_ROUTINE"])
 	_movement.item_selected.connect(func(i: int) -> void:
 		config.profile(_selected).movement = i as AbmConfig.Movement
 		_rebuild_params()
@@ -86,9 +102,12 @@ func _ready() -> void:
 	_kernel.item_selected.connect(func(i: int) -> void:
 		config.kernel = i as AbmConfig.Kernel
 		changed.emit())
-	_mode = _option("ABM_MODE", "ABM_MODE_TIP", ["ABM_CALIBRATED", "ABM_FREE"])
+	_mode = _option("ABM_MODE", "ABM_MODE_TIP", [])
 	_mode.item_selected.connect(func(i: int) -> void:
-		set_calibrated(i == 0, p_provider.call() if p_provider.is_valid() else NAN))
+		var id := _mode.get_item_id(i)
+		if id != FREE_ID:
+			config.contact_rule = id as AbmConfig.ContactRule
+		set_calibrated(id != FREE_ID, p_provider.call() if p_provider.is_valid() else NAN))
 	_params = ParameterPanel.new()
 	_params.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_params.values_changed.connect(_on_params_changed)
@@ -121,7 +140,30 @@ func _ready() -> void:
 	_status.add_theme_font_size_override("font_size", 12)
 	_status.add_theme_color_override("font_color", Color(0.7, 0.73, 0.8))
 	_body.add_child(_status)
-	_rebuild_params()
+	refresh_map()
+
+
+## Ajusta as opções ao mapa de `config`: comportamentos com lugares e modos de calibração
+## só existem com um mapa.
+func refresh_map() -> void:
+	var with_map := config.map != null
+	for movement in [AbmConfig.Movement.CONFINED, AbmConfig.Movement.ROUTINE]:
+		_movement.set_item_disabled(movement, not with_map)
+	_mode.clear()
+	if with_map:
+		for rule in RULE_KEYS.size():
+			_mode.add_item(tr(RULE_KEYS[rule]), rule)
+	else:
+		_mode.add_item(tr("ABM_CALIBRATED"), AbmConfig.ContactRule.SAME_CONTACTS)
+	_mode.add_item(tr("ABM_FREE"), FREE_ID)
+	_mode.tooltip_text = tr("ABM_RULE_TIP") if with_map else tr("ABM_MODE_TIP")
+	_select_mode()
+	_sync_profile_controls()
+
+
+func _select_mode() -> void:
+	var id: int = FREE_ID if not config.calibrated else (config.contact_rule if config.map != null else 0)
+	_mode.select(_mode.get_item_index(id))
 
 
 func _option(label_key: String, tip_key: String, items: Array) -> OptionButton:
@@ -153,7 +195,7 @@ func set_enabled(on: bool) -> void:
 ## epidemia atual: p = 1 − exp(−β_c) com o β_c calibrado.
 func set_calibrated(on: bool, p_start: float = NAN) -> void:
 	config.calibrated = on
-	_mode.select(0 if on else 1)
+	_select_mode()
 	if not on and not is_nan(p_start):
 		config.p_contact = clampf(p_start, 0.0, 0.2)
 	_rebuild_params()
@@ -196,6 +238,8 @@ func _rebuild_params() -> void:
 		if d.get("free_only", false) and config.calibrated:
 			continue
 		if d.get("levy_only", false) and prof.movement != AbmConfig.Movement.LEVY:
+			continue
+		if d.get("routine_only", false) and prof.movement != AbmConfig.Movement.ROUTINE:
 			continue
 		if d.get("k_only", false) and prof.dispersion_k <= 0.0:
 			continue
