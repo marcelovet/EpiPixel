@@ -34,7 +34,9 @@ func reset_agent(sim: AbmSim, i: int) -> void:
 
 ## Leva cada members[k] à zona targets[k]: sorteia a posição se mudou de zona; senão, um
 ## passo do passeio aleatório com reflexão nas paredes. Arrays locais: ver `_advance_all`.
-func _walk(sim: AbmSim, members: PackedInt32Array, targets: PackedInt32Array, dt: float) -> void:
+## Com `angles`, a direção de cada um já vem decidida (rebanho).
+func _walk(sim: AbmSim, members: PackedInt32Array, targets: PackedInt32Array, dt: float,
+		angles: PackedFloat64Array = PackedFloat64Array()) -> void:
 	var dist := profile.speed * dt
 	var sd := profile.turn_sd * sqrt(dt)
 	var map := sim.config.map
@@ -59,7 +61,7 @@ func _walk(sim: AbmSim, members: PackedInt32Array, targets: PackedInt32Array, dt
 			xs[i] = x + rng.randf() * w
 			ys[i] = y + rng.randf() * h
 			continue
-		var a := headings[i] + sd * rng.randfn()
+		var a := headings[i] + sd * rng.randfn() if angles.is_empty() else angles[k]
 		var dx := xs[i] - x + cos(a) * dist
 		var dy := ys[i] - y + sin(a) * dist
 		# Reflexão exata, mesmo se o passo for maior que a zona.

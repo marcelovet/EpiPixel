@@ -19,7 +19,13 @@ static func for_profile(p: AbmProfile, map: WorldMap = null) -> MovementBehavior
 				return ConfinedWalk.new(p)
 			AbmConfig.Movement.ROUTINE:
 				return DailyRoutine.new(p)
+			AbmConfig.Movement.HERD:
+				return Herd.new(p)
+			AbmConfig.Movement.NOCTURNAL:
+				return Nocturnal.new(p)
 	match p.movement:
+		AbmConfig.Movement.TERRITORY:
+			return Territory.new(p)
 		AbmConfig.Movement.WELL_MIXED:
 			return WellMixed.new(p)
 		AbmConfig.Movement.LEVY:
@@ -27,16 +33,25 @@ static func for_profile(p: AbmProfile, map: WorldMap = null) -> MovementBehavior
 	return RandomWalk.new(p)
 
 
+## Tipo de lugar em que os agentes desse comportamento moram; −1 se ele dispensa mapa.
+static func residence(movement: AbmConfig.Movement) -> int:
+	match movement:
+		AbmConfig.Movement.CONFINED:
+			return WorldMap.Kind.PEN
+		AbmConfig.Movement.ROUTINE:
+			return WorldMap.Kind.HOME
+		AbmConfig.Movement.HERD:
+			return WorldMap.Kind.PASTURE
+		AbmConfig.Movement.NOCTURNAL:
+			return WorldMap.Kind.REFUGE
+	return -1
+
+
 ## Mensagem se alguma espécie não tem no mapa os lugares de que o seu comportamento
 ## precisa; "" se está tudo certo.
 static func problem(config: AbmConfig, rules: AbmRules) -> String:
 	for g in rules.species:
-		var needed := -1
-		match config.profile(g).movement:
-			AbmConfig.Movement.CONFINED:
-				needed = WorldMap.Kind.PEN
-			AbmConfig.Movement.ROUTINE:
-				needed = WorldMap.Kind.HOME
+		var needed := residence(config.profile(g).movement)
 		if needed < 0:
 			continue
 		if config.map == null:
@@ -63,6 +78,11 @@ func move(_sim: AbmSim, _members: PackedInt32Array, _dt: float) -> void:
 ## Maior passo (dias) com que o comportamento ainda faz sentido.
 func max_step() -> float:
 	return INF
+
+
+## Dias inteiros de movimento antes de t = 0, até o regime.
+func settle_days() -> int:
+	return 0
 
 
 ## Se o desenho deve interpolar entre as posições de dois passos.

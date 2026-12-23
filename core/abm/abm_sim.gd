@@ -152,9 +152,22 @@ func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: flo
 		if rules.infected[comp[a]] == 1:
 			index_ids.append(a)
 	next_id = n
+	_settle()
 	prev_x = px.duplicate()
 	prev_y = py.duplicate()
 	_record()
+
+
+## Movimento sem infecção antes de t = 0, para comportamentos que levam tempo a se formar.
+func _settle() -> void:
+	var days := 0
+	for mover in movers:
+		days = maxi(days, mover.settle_days())
+	var step := 0.1
+	for k in roundi(days / step):
+		move_clock = k * step
+		move_agents(step)
+	move_clock = 0.0
 
 
 func _setup_rates() -> void:

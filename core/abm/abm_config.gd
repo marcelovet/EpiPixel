@@ -5,7 +5,7 @@ extends RefCounted
 ## `AbmProfile` por espécie; `movement`, `speed`, `turn_sd` etc. são atalhos para o
 ## perfil da espécie 0 (o único com uma espécie).
 
-enum Movement { RANDOM_WALK, WELL_MIXED, LEVY, CONFINED, ROUTINE }
+enum Movement { RANDOM_WALK, WELL_MIXED, LEVY, CONFINED, ROUTINE, HERD, TERRITORY, NOCTURNAL }
 enum Kernel { STEP, TRIANGULAR }
 ## O que a calibração mantém fixo num mapa com lugares (ver ContactBasis): os contatos
 ## médios, a transmissão por contato, ou cada um num tipo de par (dentro/entre espécies).

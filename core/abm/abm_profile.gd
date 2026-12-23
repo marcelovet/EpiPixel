@@ -9,10 +9,18 @@ const MOVEMENT_NAMES := {
 	"levy": AbmConfig.Movement.LEVY,
 	"confined": AbmConfig.Movement.CONFINED,
 	"routine": AbmConfig.Movement.ROUTINE,
+	"herd": AbmConfig.Movement.HERD,
+	"territory": AbmConfig.Movement.TERRITORY,
+	"nocturnal": AbmConfig.Movement.NOCTURNAL,
 }
-## Parâmetros da rotina diária (lidos do JSON com o mesmo nome).
-const ROUTINE_FIELDS := ["work_start", "work_end", "schedule_sd", "deviation", "school_share", "market_share",
-	"market_hours"]
+## Parâmetros próprios de cada comportamento (lidos do JSON com o mesmo nome).
+const FIELDS := {
+	AbmConfig.Movement.ROUTINE: ["work_start", "work_end", "schedule_sd", "deviation", "school_share", "market_share",
+		"market_hours"],
+	AbmConfig.Movement.HERD: ["cohesion", "alignment", "separation", "perception"],
+	AbmConfig.Movement.TERRITORY: ["home_range", "trip_rate", "trip_days"],
+	AbmConfig.Movement.NOCTURNAL: ["night_range"],
+}
 
 var movement: AbmConfig.Movement = AbmConfig.Movement.RANDOM_WALK
 ## Velocidade (tiles/dia) do passeio aleatório, dos voos de Lévy e dentro dos lugares.
@@ -34,6 +42,17 @@ var school_share: float = 0.25
 ## Probabilidade diária de passar no mercado depois do trabalho, e por quantas horas.
 var market_share: float = 0.3
 var market_hours: float = 2.0
+## Rebanho: pesos das três regras e raio de percepção (tiles).
+var cohesion: float = 4.0
+var alignment: float = 0.3
+var separation: float = 1.0
+var perception: float = 3.0
+## Território: desvio-padrão da posição em torno do centro (tiles), saídas por dia e duração.
+var home_range: float = 2.0
+var trip_rate: float = 0.1
+var trip_days: float = 0.5
+## Fauna noturna: desvio-padrão da distância ao refúgio à noite (tiles).
+var night_range: float = 10.0
 
 
 ## Perfil a partir do JSON de uma população; campos ausentes vêm de `base`.
@@ -45,8 +64,9 @@ static func from_dict(d: Dictionary, base: AbmProfile) -> AbmProfile:
 	p.turn_sd = float(d.get("turn_sd", p.turn_sd))
 	p.levy_alpha = float(d.get("levy_alpha", p.levy_alpha))
 	p.dispersion_k = float(d.get("dispersion_k", p.dispersion_k))
-	for field: String in ROUTINE_FIELDS:
-		p.set(field, float(d.get(field, p.get(field))))
+	for fields: Array in FIELDS.values():
+		for field: String in fields:
+			p.set(field, float(d.get(field, p.get(field))))
 	return p
 
 
@@ -57,15 +77,15 @@ func copy() -> AbmProfile:
 	p.turn_sd = turn_sd
 	p.levy_alpha = levy_alpha
 	p.dispersion_k = dispersion_k
-	for field: String in ROUTINE_FIELDS:
-		p.set(field, get(field))
+	for fields: Array in FIELDS.values():
+		for field: String in fields:
+			p.set(field, get(field))
 	return p
 
 
 ## Identifica o que afeta a calibração (as posições, não a infecciosidade).
 func movement_key() -> String:
 	var key := "%d|%s|%s|%s" % [movement, speed, turn_sd, levy_alpha]
-	if movement == AbmConfig.Movement.ROUTINE:
-		for field: String in ROUTINE_FIELDS:
-			key += "|%s" % get(field)
+	for field: String in FIELDS.get(movement, []):
+		key += "|%s" % get(field)
 	return key
