@@ -13,9 +13,11 @@ extends RefCounted
 ##             h = espécie-fonte da aresta, r avaliado com β = β_gh (WAIFW)
 ##   LINEAR:   r · x_s     (espontânea, intervenção, morte, progressão entre subestágios)
 ##   BIRTH:    r · N_g (nascimentos na própria espécie)
+##   DOSE:     r (doses por dia), enquanto houver ao menos um indivíduo na origem
+##   CULL:     r · x_s · I_g / N_g (abate do grupo de cada caso detectado)
 ## Em todos os casos o fluxo sai de `src` (se ≥ 0) e entra em `dst` (se ≥ 0).
 
-enum EdgeKind { CONTACT, LINEAR, BIRTH }
+enum EdgeKind { CONTACT, LINEAR, BIRTH, DOSE, CULL }
 
 var definition: ModelDefinition
 var params: Dictionary
@@ -46,12 +48,18 @@ var edge_transition := PackedInt32Array()
 ## Espécie da aresta: fonte (CONTACT), espécie que nasce (BIRTH) ou da origem (LINEAR).
 var edge_group := PackedInt32Array()
 
+## Medidas ativas (null = nenhuma) e abatidos por caso detectado, definido pela cena.
+var modifiers: ModelModifiers = null
+var cull_group_size: float = 1.0
+var _culled_fraction := PackedFloat64Array()
 var _group_vars: Array[Dictionary] = []
 ## Cache da matriz de próxima geração (estados infectados, V⁻¹); ver R0Ngm.
 var ngm_cache: Dictionary = {}
 
 
-func _init(def: ModelDefinition, parameter_values: Dictionary, density_dependent: bool = false, pop: Population = null) -> void:
+func _init(def: ModelDefinition, parameter_values: Dictionary, density_dependent: bool = false, pop: Population = null,
+		mods: ModelModifiers = null) -> void:
+	modifiers = mods
 	definition = def
 	params = parameter_values.duplicate()
 	density = density_dependent
@@ -132,18 +140,19 @@ func _build() -> String:
 			var c := definition.compartments[ci]
 			var k: int = erlang_k.get(c.id, 1)
 			stage_offset[slot(g, ci)] = offset
-			stage_count[slot(g, ci)] = k
+			var parts := 2 if _is_split(ci) else 1
+			stage_count[slot(g, ci)] = k * parts
 			var w := 0.0
 			if typeof(c.infectivity) == TYPE_STRING:
 				w = vars[c.infectivity]
 			else:
 				w = float(c.infectivity)
-			for j in k:
-				infectious_weight.append(w)
+			for j in k * parts:
+				infectious_weight.append(w if j < k else w * (1.0 - modifiers.isolation_efficacy[g]))
 				alive_mask.append(1.0 if c.alive else 0.0)
 				state_compartment.append(ci)
 				state_group.append(g)
-			offset += k
+			offset += k * parts
 	accumulator_index = offset
 	size = offset + 1
 	infectious_weight.append(0.0)
@@ -171,6 +180,46 @@ func contact_rate(g: int, ti: int, h: int, unit: bool = false) -> float:
 	return Expr.evaluate(definition.transitions[ti].rate_expr, vars)
 
 
+func _is_split(compartment: int) -> bool:
+	return modifiers != null and modifiers.split and definition.compartments[compartment].is_infectious()
+
+
+## Arestas das medidas ativas na espécie g.
+func _build_modifiers(g: int) -> void:
+	for ci in definition.compartments.size():
+		var first := stage_offset[slot(g, ci)]
+		if _is_split(ci):
+			var k := stage_count[slot(g, ci)] / 2
+			for j in k:
+				_add_edge(EdgeKind.LINEAR, first + j, first + k + j, modifiers.detection[g], -1, g)
+		if modifiers.culling[g] > 0.0:
+			for j in stage_count[slot(g, ci)]:
+				if definition.compartments[ci].is_infectious():
+					_add_edge(EdgeKind.LINEAR, first + j, -1, modifiers.culling[g], -1, g)
+				_add_edge(EdgeKind.CULL, first + j, -1, modifiers.culling[g] * maxf(0.0, modifiers.group_size - 1.0), -1, g)
+	var ti := vaccine_transition(definition)
+	if ti >= 0 and modifiers.doses[g] > 0.0:
+		var t := definition.transitions[ti]
+		_add_edge(EdgeKind.DOSE, stage_offset[slot(g, definition.compartment_index(t.from_id))],
+			stage_offset[slot(g, definition.compartment_index(t.to_id))], modifiers.doses[g] * vaccine_response(g), ti, g)
+
+
+## Índice da transição de vacinação do modelo (−1 se não houver).
+static func vaccine_transition(def: ModelDefinition) -> int:
+	for ti in def.transitions.size():
+		if def.transitions[ti].type == TransitionDef.Type.INTERVENTION:
+			return ti
+	return -1
+
+
+## Fração das doses que protege: a taxa de vacinação do modelo com ν = 1 (ε na
+## tudo-ou-nada; 1 na leaky, em que todo vacinado muda de compartimento).
+func vaccine_response(g: int) -> float:
+	var vars := _group_vars[g].duplicate()
+	vars["nu"] = 1.0
+	return Expr.evaluate(definition.transitions[vaccine_transition(definition)].rate_expr, vars)
+
+
 func _build_group(g: int) -> String:
 	var vars := _group_vars[g]
 	for ti in definition.transitions.size():
@@ -195,14 +244,19 @@ func _build_group(g: int) -> String:
 			_:
 				var fi := slot(g, definition.compartment_index(t.from_id))
 				var first := stage_offset[fi]
-				var k := stage_count[fi]
-				if t.is_erlang():
-					for j in k - 1:
-						_add_edge(EdgeKind.LINEAR, first + j, first + j + 1, k * r, -1, g)
-					_add_edge(EdgeKind.LINEAR, first + k - 1, to_state, k * r, ti, g)
-				else:
-					for j in k:
-						_add_edge(EdgeKind.LINEAR, first + j, to_state, r, ti, g)
+				var parts := 2 if _is_split(definition.compartment_index(t.from_id)) else 1
+				var k := stage_count[fi] / parts
+				for part in parts:
+					if t.is_erlang():
+						for j in k - 1:
+							_add_edge(EdgeKind.LINEAR, first + j, first + j + 1, k * r, -1, g)
+						_add_edge(EdgeKind.LINEAR, first + k - 1, to_state, k * r, ti, g)
+					else:
+						for j in k:
+							_add_edge(EdgeKind.LINEAR, first + j, to_state, r, ti, g)
+					first += k
+	if modifiers != null:
+		_build_modifiers(g)
 	return ""
 
 
@@ -275,8 +329,19 @@ func infection_pressure(x: PackedFloat64Array) -> PackedFloat64Array:
 	foi.resize(species)
 	for i in accumulator_index:
 		foi[state_group[i]] += infectious_weight[i] * x[i]
+	if modifiers != null and modifiers.fixed_population:
+		_culled_fraction.resize(species)
+		_culled_fraction.fill(0.0)
+		var alive := species_alive(x)
+		for i in accumulator_index:
+			if definition.compartments[state_compartment[i]].is_infectious():
+				var g := state_group[i]
+				_culled_fraction[g] += x[i] / maxf(alive[g], 1.0)
 	if not density:
 		var n := species_alive(x)
+		if modifiers != null and modifiers.fixed_population:
+			for h in species:
+				n[h] = float(_group_vars[h]["N"])
 		for h in species:
 			foi[h] = foi[h] / n[h] if n[h] > 0.0 else 0.0
 	return foi
@@ -288,6 +353,10 @@ func _edge_flux(e: int, x: PackedFloat64Array, pressure: PackedFloat64Array, n_a
 			return edge_rate[e] * x[edge_src[e]] * pressure[edge_group[e]]
 		EdgeKind.BIRTH:
 			return edge_rate[e] * n_alive[edge_group[e]]
+		EdgeKind.DOSE:
+			return edge_rate[e] * minf(1.0, x[edge_src[e]])
+		EdgeKind.CULL:
+			return edge_rate[e] * x[edge_src[e]] * _culled_fraction[edge_group[e]]
 		_:
 			return edge_rate[e] * x[edge_src[e]]
 
