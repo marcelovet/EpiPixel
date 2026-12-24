@@ -605,7 +605,7 @@ TUT_SEIR_S4,"Mude σ para 0,1."
 TUT_SEIR_S4_DONE,"σ = 0,1: 10 dias em média até começar a transmitir."
 TUT_SEIR_S5,Rode até o dia 150.
 TUT_SEIR_S5_DONE,"O pico da EDO ficou mais baixo e mais tarde, perto do dia 78. Mas o total de infectados foi o mesmo nos dois casos: 94%."
-TUT_SEIR_S6,"Cada pessoa transmite pelos mesmos 1/γ dias, comece quando começar. Por isso R₀ = β/γ não depende de σ, e o total de infectados também não. O período latente só alonga o intervalo entre um caso e o seguinte: a epidemia cresce mais devagar, com o pico mais baixo e mais tarde."
+TUT_SEIR_S6,"Cada pessoa transmite pelos mesmos 1/γ dias, comece quando começar. Por isso, sem nascimentos nem mortes, R₀ = β/γ não depende de σ, e o total de infectados também não. O período latente só alonga o intervalo entre um caso e o seguinte: a epidemia cresce mais devagar, com o pico mais baixo e mais tarde."
 TUT_SEIR_Q1,"Com β = 0,3, γ = 0,1 e σ = 0,1, quanto vale R₀ (sem nascimentos nem mortes)?"
 TUT_SEIR_Q1_O1,"1,5"
 TUT_SEIR_Q1_O1_WHY,"O período latente adia a transmissão, mas não tira nenhum dia dela."

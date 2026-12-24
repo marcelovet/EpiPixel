@@ -35,12 +35,10 @@ tela avisa. Quando a EDO não representa a ação (abate), mostra um traço.
    induz ao erro?
 3. **SIRV:** usa vacina tudo-ou-nada, dada antes da epidemia (ν = 0), para chegar a (1 − 1/R₀)/ε. A versão *leaky* fica de fora. É
    suficiente para um primeiro contato?
-4. **SEIR:** "o total de infectados não depende de σ" vale sem nascimentos nem mortes. A ressalva está na pergunta 1 do quiz, não na
-   explicação. Basta?
 
 ## 4. Testes e pendências
 
-- **Testes:** @SUITE@
+- **Testes:** suíte completa com 255 aprovados, 0 reprovados (21 novos). Depois dela só mudou uma frase do tutorial SEIR, e os testes dos tutoriais passaram de novo.
 - **Janela real:** percorremos os cinco tutoriais por script numa janela real, com capturas de tela, mas não com o mouse. Isso
   mostrou que a tela entregava as respostas antes da previsão (curva da EDO inteira, equilíbrio, indicadores); foi corrigido e tem teste.
 - **Desempenho:** Comparador a 60 fps com 2 × 2000 indivíduos, com e sem réplicas. Laboratório, com 2000 na *Vila*: 60 fps com as réplicas
