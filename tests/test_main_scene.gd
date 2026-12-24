@@ -47,7 +47,7 @@ func test_step_cap() -> void:
 		scene.values["dt"] = 0.01
 		scene.recompute()
 		assert_true(scene.recorder.t[scene.recorder.t.size() - 1] >= 4999.0, "horizonte completo")
-		assert_true(scene.effective_dt >= 5000.0 / scene.MAX_STEPS - 1e-12, "Δt limitado")
+		assert_true(scene.effective_dt >= 5000.0 / ScenarioRun.MAX_STEPS - 1e-12, "Δt limitado")
 	)
 
 

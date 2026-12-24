@@ -7,14 +7,7 @@ extends Control
 ## com ABM, o tempo é o da simulação de agentes, que roda ao vivo e só avança
 ## (para voltar, reinicie).
 
-## Limite de passos de integração (custo por recálculo); Δt é aumentado se preciso.
-## Só animais vivem assim (`_setup_actions`).
-const ANIMAL_MOVEMENTS := [AbmConfig.Movement.CONFINED, AbmConfig.Movement.HERD, AbmConfig.Movement.TERRITORY,
-	AbmConfig.Movement.NOCTURNAL]
-const MAX_STEPS := 50000
 const DEFAULT_MODEL := "sir"
-## μ ao ligar a dinâmica vital (expectativa de vida 1/μ = 1000 dias).
-const DEFAULT_MU := 0.001
 ## Probabilidade de infecção por um só contato em meio subpasso a partir da qual avisar.
 const SATURATION_WARNING := 0.2
 const CHART_KEYS := ["CHART_COMPARTMENTS", "CHART_INCIDENCE", "CHART_RT"]
@@ -135,28 +128,72 @@ func select_map(index: int) -> void:
 
 
 func _apply_map(index: int) -> void:
-	var config := _abm_panel.config
 	_map_select.select(index)
-	config.set_map(_maps[index - 1] if index > 0 else null)
-	config.contact_rule = AbmConfig.ContactRule.MIXED if population != null and population.count() > 1 \
-		else AbmConfig.ContactRule.SAME_CONTACTS
+	_state().set_map(_maps[index - 1] if index > 0 else null)
 
 
-## Troca os comportamentos que não servem no mapa atual, e usa os lugares se houver.
 func _suit_movements() -> void:
-	var map := _abm_panel.config.map
-	for g in _abm_panel.config.profiles.size():
-		var profile := _abm_panel.config.profile(g)
-		var id := population.species_ids[g] if population != null else ""
-		if MovementBehavior.residence(profile.movement) >= 0:
-			profile.movement = AbmConfig.Movement.RANDOM_WALK
-		if map == null:
-			continue
-		for movement: AbmConfig.Movement in [AbmConfig.Movement.CONFINED, AbmConfig.Movement.ROUTINE, AbmConfig.Movement.HERD,
-				AbmConfig.Movement.NOCTURNAL]:
-			if not map.zones_for(MovementBehavior.residence(movement), id).is_empty():
-				profile.movement = movement
-				break
+	_state().suit_movements()
+
+
+func _map_index(id: String) -> int:
+	for i in _maps.size():
+		if _maps[i].id == id:
+			return i + 1
+	return 0
+
+
+## O cenário da tela, ligado aos mesmos objetos: mudar um muda o outro.
+func _state() -> Scenario:
+	var s := Scenario.new()
+	s.definition = definition
+	s.values = values
+	s.density = density
+	s.vital = vital
+	s.population = population
+	s.abm_enabled = abm_enabled
+	s.config = _abm_panel.config
+	s.actions = _actions_panel.actions
+	return s
+
+
+## Cópia do cenário da tela.
+func scenario() -> Scenario:
+	return _state().copy()
+
+
+## Põe um cenário inteiro na tela (uma cópia dele).
+func load_scenario(source: Scenario) -> void:
+	var s := source.copy()
+	definition = s.definition
+	values = s.values
+	density = s.density
+	vital = s.vital
+	population = s.population
+	abm_enabled = s.abm_enabled
+	reparam = false
+	for i in _paths.size():
+		if _paths[i].get_file().get_basename() == definition.id:
+			_model_select.select(i)
+	_pop_select.select(0)
+	for i in range(1, population_count()):
+		if population != null and population_id(i) == population.id:
+			_pop_select.select(i)
+	_map_select.select(_map_index(s.config.map.id) if s.config.map != null else 0)
+	_transmission.select(1 if density else 0)
+	_vital_check.set_pressed_no_signal(vital)
+	_reparam_check.set_pressed_no_signal(false)
+	_reparam_check.disabled = population != null
+	_abm_panel.load_config(s.config, population.species_names if population != null else PackedStringArray())
+	if _abm_panel.enabled != abm_enabled:
+		_abm_panel.set_enabled(abm_enabled)
+	_actions_panel.set_actions(s.actions)
+	playing = false
+	_time.set_playing(false)
+	cursor_t = 0.0
+	_update_description()
+	_setup_params()
+	recompute()
 
 
 func population_count() -> int:
@@ -175,22 +212,10 @@ func select_population(index: int) -> void:
 	if index > 0:
 		population = Population.load_file(_pop_paths[index - 1])
 		if density:
-			_scale_waifw(false)
-	var profiles: Array[AbmProfile] = []
-	var names := PackedStringArray()
-	if population == null:
-		profiles.append(AbmProfile.new())
-	else:
-		for g in population.count():
-			profiles.append(AbmProfile.from_dict(population.species_abm[g], AbmProfile.new()))
-			names.append(population.species_names[g])
-	_abm_panel.config.profiles = profiles
-	var map_index := 0
-	for i in _maps.size():
-		if population != null and _maps[i].id == population.map_id:
-			map_index = i + 1
-	_apply_map(map_index)
-	_abm_panel.set_species(names, profiles)
+			_state().scale_waifw(false)
+	_state().use_population_profiles()
+	_map_select.select(_map_index(population.map_id) if population != null else 0)
+	_abm_panel.set_species(population.species_names if population != null else PackedStringArray(), _abm_panel.config.profiles)
 	_abm_panel.refresh_map()
 	_reparam_check.disabled = population != null
 	if population != null and reparam:
@@ -229,14 +254,6 @@ func _update_description() -> void:
 		_description.text += "\n" + tr(_abm_panel.config.map.description_key)
 
 
-## Converte a WAIFW entre frequência e densidade (β_gh ÷ N_h ao ir para densidade).
-func _scale_waifw(to_frequency: bool) -> void:
-	for h in population.count():
-		var n_h := maxf(1.0, float(population.values_for(definition, h, values)["N"]))
-		for g in population.count():
-			population.set_beta(g, h, population.beta(g, h) * (n_h if to_frequency else 1.0 / n_h))
-
-
 func model_count() -> int:
 	return _paths.size()
 
@@ -246,9 +263,9 @@ func select_model(index: int) -> void:
 	_model_select.select(index)
 	values = definition.param_defaults()
 	if density:
-		_scale_transmission(1.0 / float(values["N"]))
+		_state().scale_transmission(1.0 / float(values["N"]))
 	if vital:
-		values["mu"] = DEFAULT_MU
+		values["mu"] = Scenario.DEFAULT_MU
 	playing = false
 	_time.set_playing(false)
 	cursor_t = 0.0
@@ -260,12 +277,9 @@ func select_model(index: int) -> void:
 func set_density(on: bool) -> void:
 	if on == density:
 		return
+	_state().set_density(on)
 	density = on
 	_transmission.select(1 if on else 0)
-	var n := float(values["N"])
-	_scale_transmission(1.0 / n if on else n)
-	if population != null:
-		_scale_waifw(not on)
 	_setup_params()
 	recompute()
 
@@ -273,10 +287,7 @@ func set_density(on: bool) -> void:
 func set_vital(on: bool) -> void:
 	vital = on
 	_vital_check.set_pressed_no_signal(on)
-	values["mu"] = DEFAULT_MU if on else 0.0
-	if population != null:
-		for d in population.species_params:
-			d.erase("mu")
+	_state().set_vital(on)
 	_setup_params()
 	recompute()
 
@@ -328,65 +339,23 @@ func _abm_active() -> bool:
 	return abm_enabled and abm.sim != null
 
 
-func _scale_transmission(factor: float) -> void:
-	for p in definition.parameters:
-		if p.transmission:
-			values[p.id] = float(values[p.id]) * factor
-
-
 func recompute() -> void:
-	var p := values.duplicate()
-	if not vital:
-		p["mu"] = 0.0
-	var warnings := PackedStringArray()
-	var t_max := float(p["t_max"])
-	effective_dt = float(p["dt"])
-	if t_max / effective_dt > MAX_STEPS:
-		effective_dt = t_max / MAX_STEPS
-		warnings.append(tr("WARN_STEPS") % [Fmt.num(effective_dt, 3), str(MAX_STEPS)])
-	model = CompiledModel.new(definition, p, density, population)
-	if model.error != "":
-		warnings.append(tr("WARN_MODEL_ERROR") % model.error)
+	_setup_actions()
+	var state := _state()
+	var run := ScenarioRun.new()
+	run.compute(state, abm)
+	var warnings := run.warnings
+	model = run.model
+	effective_dt = run.effective_dt
+	if run.failed:
 		_warnings.text = "\n".join(warnings)
 		return
-	if abm_enabled:
-		model = abm.prepare(model, _abm_panel.config, effective_dt)
-		p.merge(model.params, true)
-	_setup_actions()
-	timeline = abm.plan(model, _abm_panel.config, effective_dt, t_max)
-	abm.timeline = timeline
-	recorder = OdeRK4.integrate(model, t_max, effective_dt)
-	summary = Summary.compute(model, recorder)
-	free_recorder = null
-	var config := _abm_panel.config
-	if Intervention.resolve(config.actions, population).size() < config.actions.size():
-		warnings.append(tr("WARN_GATHERINGS"))
-	if not timeline.represented:
-		warnings.append(tr("WARN_CULLING"))
-		summary["averted"] = NAN
-		_integrate_events(t_max)
-	elif not config.actions.is_empty():
-		_integrate_actions(t_max)
-	recorder.rt.resize(recorder.t.size())
-	_flux_scale = 0.0
-	for i in recorder.t.size():
-		var current := timeline.model_for(recorder.t[i], recorder.states[i])
-		recorder.rt[i] = R0Ngm.compute(current, recorder.states[i])
-		for f in current.transition_fluxes(recorder.states[i]):
-			_flux_scale = maxf(_flux_scale, f)
-	var r0: float = summary["r0_ngm"]
-	if r0 < 1.0:
-		warnings.append(tr("WARN_R0_BELOW_1"))
-	elif summary["rv"] < 1.0:
-		warnings.append(tr("WARN_RV_BELOW_1"))
-	if population == null and float(p["I0"]) > float(p["N"]):
-		warnings.append(tr("WARN_I0_GT_N"))
-	if recorder.clipped:
-		warnings.append(tr("WARN_CLIPPED"))
-	if density:
-		warnings.append(tr("WARN_DENSITY"))
-	if definition.has_parameter("epsilon") and summary["critical_coverage"] > 1.0:
-		warnings.append(tr("WARN_PC_UNREACHABLE"))
+	var p := run.params
+	timeline = run.timeline
+	recorder = run.recorder
+	free_recorder = run.free_recorder
+	summary = run.summary
+	_flux_scale = run.flux_scale
 	_restart_abm(warnings)
 	_warnings.text = "\n".join(warnings)
 	_diagram.setup(definition, p, density)
@@ -401,71 +370,12 @@ func recompute() -> void:
 
 ## Medidas com efeito no modelo e no mapa atuais, para a EDO e o ABM.
 func _setup_actions() -> void:
-	var config := _abm_panel.config
-	var with_places := abm_enabled and config.map != null
-	var moves := []
-	for g in model.species:
-		moves.append(config.profile(g).movement)
-	var animals := population == null and abm_enabled and ANIMAL_MOVEMENTS.has(moves[0])
-	var routine := moves.has(AbmConfig.Movement.ROUTINE)
-	var pens := with_places and moves.has(AbmConfig.Movement.CONFINED)
-	var exposure := CompiledModel.exposure_transition(definition) >= 0
-	# Sem população definida, os indivíduos são genéricos, a menos que vivam como animais.
-	var people := population.people if population != null else PackedByteArray([1])
-	var human := people.has(1) and not animals
-	var available := [CompiledModel.vaccine_transition(definition) >= 0, human, true, with_places and routine, _can_cull(routine),
-		human, human, true, exposure, exposure and human, pens]
+	var state := _state()
 	var names := population.species_names if population != null and population.count() > 1 else PackedStringArray()
-	var cullable := population.cullable if population != null else PackedByteArray([1])
-	if _actions_panel.needs_setup(names, available, cullable, people):
-		_actions_panel.setup(names, available, cullable, people)
-	config.actions = _actions_panel.effective()
-
-
-## O abate só existe para animais. Sem população definida, os indivíduos são genéricos, a menos
-## que tenham rotina de casa e trabalho: aí são pessoas.
-func _can_cull(routine: bool) -> bool:
-	return population.cullable.has(1) if population != null else not routine
-
-
-## Integra a EDO com as ações. `free_recorder` é a mesma epidemia sem as medidas, com os
-## eventos; só com eventos, sem eles. Em `summary`, pico e casos são os com as ações; as demais
-## grandezas (R₀, tamanho final teórico...) são as da epidemia sem elas.
-func _integrate_actions(t_max: float) -> void:
-	var actions := _abm_panel.config.actions
-	var measures := Intervention.only_events(actions).size() < actions.size()
-	free_recorder = recorder
-	var with_events := _integrate_events(t_max)
-	if measures:
-		free_recorder = with_events
-		summary["free_peak"] = _infectious_peak(free_recorder).y
-		summary["free_cases"] = free_recorder.cumulative[-1]
-		recorder = timeline.integrate(t_max, effective_dt)
-		summary["averted"] = summary["free_cases"] - recorder.cumulative[-1]
-	else:
-		recorder = with_events
-	var peak := _infectious_peak(recorder)
-	summary["peak_t"] = peak.x
-	summary["peak_value"] = peak.y
-	summary["final_size_obs"] = (recorder.cumulative[-1] + summary["infected_initial"]) / float(model.expression_vars()["N"])
-
-
-## A epidemia só com os eventos (sem nenhum: a de `recorder`, sem ações), e o que eles
-## acrescentam, em `summary`.
-func _integrate_events(t_max: float) -> Recorder:
-	var events := Intervention.only_events(_abm_panel.config.actions)
-	if events.is_empty():
-		return recorder
-	var event_config := _abm_panel.config.copy()
-	event_config.actions = events
-	var out := abm.plan(model, event_config, effective_dt, t_max).integrate(t_max, effective_dt)
-	summary["event_cases"] = out.cumulative[-1] - recorder.cumulative[-1]
-	summary["event_peak"] = _infectious_peak(out).y - _infectious_peak(recorder).y
-	return out
-
-
-func _infectious_peak(rec: Recorder) -> Vector2:
-	return AbmMetrics.peak(Summary.infectious_series(model, rec), rec.t)
+	var available := state.available_actions()
+	if _actions_panel.needs_setup(names, available, state.cullable(), state.people()):
+		_actions_panel.setup(names, available, state.cullable(), state.people())
+	_abm_panel.config.actions = _actions_panel.effective()
 
 
 func _restart_abm(warnings: PackedStringArray) -> void:

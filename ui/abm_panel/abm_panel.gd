@@ -242,6 +242,15 @@ func set_species(names: PackedStringArray, profiles: Array[AbmProfile]) -> void:
 	_sync_profile_controls()
 
 
+## Mostra outra configuração inteira, sem avisar `changed`.
+func load_config(other: AbmConfig, names: PackedStringArray) -> void:
+	config = other
+	set_species(names, config.profiles)
+	_kernel.select(config.kernel)
+	_seed.set_value_no_signal(config.seed)
+	refresh_map()
+
+
 func _sync_profile_controls() -> void:
 	var prof := config.profile(_selected)
 	_movement.select(prof.movement)

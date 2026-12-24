@@ -77,6 +77,29 @@ static func from_dict(d: Dictionary) -> Intervention:
 	return a
 
 
+func to_dict() -> Dictionary:
+	var d := {"kind": KIND_IDS[kind], "species": species, "place": WorldMap.KIND_IDS[place]}
+	for field: String in FIELDS:
+		d[field] = get(field)
+	return d
+
+
+## Espécies que uma ação pode atingir: −1 (todas as possíveis) e cada uma. `cullable` e
+## `people`, por espécie: 1 = pode ser abatida, 1 = pessoas.
+static func possible_targets(k: Kind, count: int, cullable: PackedByteArray, people: PackedByteArray) -> Array:
+	var allowed := PackedByteArray()
+	if k == Kind.CULLING:
+		allowed = cullable
+	elif PEOPLE_ONLY.has(k):
+		allowed = people
+	# Uma aglomeração reúne uma só espécie.
+	var out := [] if k == Kind.GATHERING and count > 1 else [-1]
+	for g in count:
+		if allowed.is_empty() or allowed[g] == 1:
+			out.append(g)
+	return out
+
+
 func copy() -> Intervention:
 	var a := Intervention.new(kind)
 	for field: String in FIELDS + ["species", "place"]:

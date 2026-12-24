@@ -73,6 +73,15 @@ static func from_dict(d: Dictionary, base: AbmProfile) -> AbmProfile:
 	return p
 
 
+func to_dict() -> Dictionary:
+	var d := {"movement": MOVEMENT_NAMES.find_key(movement), "speed": speed, "turn_sd": turn_sd, "levy_alpha": levy_alpha,
+		"dispersion_k": dispersion_k}
+	for fields: Array in FIELDS.values():
+		for field: String in fields:
+			d[field] = get(field)
+	return d
+
+
 func copy() -> AbmProfile:
 	var p := AbmProfile.new()
 	p.movement = movement

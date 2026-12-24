@@ -105,21 +105,7 @@ func setup(species: PackedStringArray, available: Array, cullable: PackedByteArr
 
 ## Alvos possíveis de uma medida: −1 (todas as possíveis) e cada espécie.
 func targets_for(a: Intervention) -> Array:
-	var out := [-1]
-	var allowed := _allowed(a.kind)
-	for g in maxi(1, _species.size()):
-		if allowed.is_empty() or allowed[g] == 1:
-			out.append(g)
-	# Uma aglomeração reúne uma só espécie.
-	if a.kind == Intervention.Kind.GATHERING and _species.size() > 1:
-		out.erase(-1)
-	return out
-
-
-func _allowed(kind: Intervention.Kind) -> PackedByteArray:
-	if kind == Intervention.Kind.CULLING:
-		return _cullable
-	return _people if Intervention.PEOPLE_ONLY.has(kind) else PackedByteArray()
+	return Intervention.possible_targets(a.kind, maxi(1, _species.size()), _cullable, _people)
 
 
 ## Troca um alvo impossível nesta população pelo primeiro possível.
@@ -145,6 +131,12 @@ func add_action(kind: Intervention.Kind) -> Intervention:
 	_rebuild()
 	changed.emit()
 	return a
+
+
+## Troca a lista toda, sem avisar `changed`.
+func set_actions(list: Array[Intervention]) -> void:
+	actions.assign(list)
+	_rebuild()
 
 
 func clear_actions() -> void:

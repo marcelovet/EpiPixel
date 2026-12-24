@@ -153,6 +153,16 @@ static func species_parameters(def: ModelDefinition) -> Array[ParameterDef]:
 	return out
 
 
+func to_dict() -> Dictionary:
+	var species := []
+	var rows := []
+	for g in count():
+		species.append({"id": species_ids[g], "name": species_names[g], "params": species_params[g].duplicate(),
+			"abm": species_abm[g].duplicate(), "cullable": cullable[g] == 1, "people": people[g] == 1})
+		rows.append(Array(waifw.slice(g * count(), (g + 1) * count())))
+	return {"id": id, "name": name_key, "description": description_key, "map": map_id, "species": species, "waifw": rows}
+
+
 func copy() -> Population:
 	var c := Population.new()
 	c.id = id

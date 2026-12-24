@@ -45,6 +45,15 @@ static func list_files() -> PackedStringArray:
 	return out
 
 
+## O mapa com esse id; null se não houver.
+static func find(map_id: String) -> WorldMap:
+	for path in list_files():
+		var map := load_file(path)
+		if map.error == "" and map.id == map_id:
+			return map
+	return null
+
+
 static func load_file(path: String) -> WorldMap:
 	var data: Variant = null
 	if FileAccess.file_exists(path):
