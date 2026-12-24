@@ -62,6 +62,9 @@ const PARAMS := [
 const DEFAULT_K := 0.5
 ## Id do item "livre" no seletor de calibração (os outros são AbmConfig.ContactRule).
 const FREE_ID := 9
+## Na ordem de AbmConfig.Movement.
+const MOVEMENT_KEYS := ["ABM_RANDOM_WALK", "ABM_WELL_MIXED", "ABM_LEVY", "ABM_CONFINED", "ABM_ROUTINE", "ABM_HERD",
+	"ABM_TERRITORY", "ABM_NOCTURNAL"]
 const RULE_KEYS := ["ABM_RULE_SAME_CONTACTS", "ABM_RULE_MIXED", "ABM_RULE_SAME_PER_CONTACT"]
 
 var config := AbmConfig.new()
@@ -104,8 +107,7 @@ func _ready() -> void:
 	_species.item_selected.connect(func(i: int) -> void:
 		_selected = i
 		_sync_profile_controls())
-	_movement = _option("ABM_MOVEMENT", "ABM_MOVEMENT_TIP", ["ABM_RANDOM_WALK", "ABM_WELL_MIXED", "ABM_LEVY",
-		"ABM_CONFINED", "ABM_ROUTINE", "ABM_HERD", "ABM_TERRITORY", "ABM_NOCTURNAL"])
+	_movement = _option("ABM_MOVEMENT", "ABM_MOVEMENT_TIP", MOVEMENT_KEYS)
 	_movement.item_selected.connect(func(i: int) -> void:
 		config.profile(_selected).movement = i as AbmConfig.Movement
 		_rebuild_params()

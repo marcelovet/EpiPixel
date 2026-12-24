@@ -5,7 +5,7 @@ extends RefCounted
 ## `result` (vazio se cancelado):
 ##   t; mean/lo/hi: Array[PackedFloat64Array] por slot (espécie × compartimento); inc_mean/inc_lo/inc_hi
 ##   (incidência); inf_mean/inf_lo/inf_hi (infecciosos); lo/hi = percentis 2,5 e 97,5
-##   pontuais; peaks/peak_times por réplica; r0_emergent por réplica; early_extinct; n;
+##   pontuais; cases (novos casos), peaks e peak_times por réplica; r0_emergent por réplica; early_extinct; n;
 ##   places (só com mapa): infecções por tipo de lugar, somadas nas réplicas;
 ##   baseline (se paired): efeito das medidas em cada réplica e custos (_aggregate_pairs);
 ##   reference (se reference_runs > 0): modelo estocástico sem espaço, com
@@ -228,6 +228,7 @@ func _aggregate() -> void:
 		return
 	var early := 0
 	var r0s := PackedFloat64Array()
+	var cases := PackedFloat64Array()
 	var peaks := PackedFloat64Array()
 	var peak_times := PackedFloat64Array()
 	var t := PackedFloat64Array()
@@ -235,12 +236,13 @@ func _aggregate() -> void:
 		if run["early"]:
 			early += 1
 		r0s.append(run["r0"])
+		cases.append(run["cases"])
 		var p := AbmMetrics.peak(run["infectious"], run["t"])
 		peak_times.append(p.x)
 		peaks.append(p.y)
 		if run["t"].size() > t.size():
 			t = run["t"]
-	result = {"t": t, "n": n, "early_extinct": early, "r0_emergent": r0s, "peaks": peaks, "peak_times": peak_times}
+	result = {"t": t, "n": n, "early_extinct": early, "r0_emergent": r0s, "cases": cases, "peaks": peaks, "peak_times": peak_times}
 	if n > 0 and config.map != null:
 		var places := PackedFloat64Array()
 		places.resize(WorldMap.KIND_IDS.size() + 1)

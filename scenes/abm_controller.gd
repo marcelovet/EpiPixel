@@ -34,6 +34,9 @@ var alpha: float = 1.0
 var effective_rate: float = 0.0
 var ensemble_result: Dictionary = {}
 var ensemble: Ensemble
+## Rodar também a referência sem espaço e, com ações, cada réplica sem elas. O Comparador
+## dispensa as duas: compara cenários, não ações dentro de um.
+var full_report: bool = true
 ## Linha do tempo das medidas (null = nenhuma) e cache dos contatos com lugares fechados.
 var timeline: Timeline = null
 var _closure_cache: Dictionary = {}
@@ -161,6 +164,11 @@ func restart(model: CompiledModel, abm_config: AbmConfig, step: float, horizon: 
 	_pending_delay = ENSEMBLE_DELAY if config.replicas > 0 else -1.0
 
 
+## Só a rodada visível volta ao dia 0 (mesma seed); as réplicas continuam valendo.
+func rewind() -> void:
+	sim = AbmSim.new(rules, config, dt, t_max, config.seed, c_bar)
+
+
 static func _mean_contacts(r: AbmRules, matrix: PackedFloat64Array) -> float:
 	var total := 0.0
 	for g in r.species:
@@ -227,9 +235,9 @@ func _process(delta: float) -> void:
 		_pending_delay -= delta
 		if _pending_delay < 0.0 and sim != null:
 			ensemble = Ensemble.new(rules, config, dt, t_max, c_bar, config.replicas)
-			ensemble.reference_runs = REFERENCE_RUNS if _reference_applies() else 0
+			ensemble.reference_runs = REFERENCE_RUNS if full_report and _reference_applies() else 0
 			ensemble.timeline = timeline if not config.actions.is_empty() else null
-			ensemble.paired = not config.actions.is_empty()
+			ensemble.paired = full_report and not config.actions.is_empty()
 			ensemble.start()
 	if ensemble != null and ensemble.is_done():
 		ensemble.wait()

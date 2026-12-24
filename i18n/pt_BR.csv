@@ -440,3 +440,40 @@ MAP_RURAL,Vila rural
 MAP_RURAL_DESC,"Vila rural: casas, escola, mercado, posto de saúde e galpão de um lado do rio; pasto, currais e mata do outro. Parte das pessoas trabalha no pasto. O rio é só desenho: não barra ninguém."
 POP_RURAL,"Vila rural: pessoas, bovinos, cães e fauna"
 POP_RURAL_DESC,"Zoonose hipotética com quatro espécies: a fauna traz a doença e a passa a bovinos e cães, e as pessoas se infectam mais dos animais que umas das outras. Bovinos e cães não a devolvem à fauna. Os valores são ilustrativos, não de uma doença real."
+UI_MENU,☰ Menu
+UI_MENU_TIP,"Voltar ao menu. O Laboratório fica como está."
+MENU_COMPARATOR,Comparador
+FACTOR_GROUP_PARAMS,Parâmetros
+FACTOR_GROUP_WORLD,Mapa e comportamento
+FACTOR_GROUP_ACTIONS,Ações
+FACTOR_DISPERSION,"Superespalhadores: dispersão k (0 = todos iguais)"
+FACTOR_ADD_ACTION,Acrescentar uma ação
+FACTOR_NO_ACTION,nenhuma
+FACTOR_WITH,com ela
+FACTOR_WITHOUT,sem ela
+COMPARE_BASE,"Cenário A: %s · %s · %s · ações: %d"
+COMPARE_EDIT,Mudar o cenário A
+COMPARE_EDIT_TIP,"Abre o Laboratório. Ao voltar ao Comparador, o cenário da tela do Laboratório vira o A."
+COMPARE_FACTOR,O que muda em B:
+COMPARE_FACTOR_TIP,"Um único fator muda entre A e B. Trocar o fator desfaz a mudança anterior: com duas diferenças, não daria para saber qual delas causou o efeito."
+COMPARE_VALUE_A,A: %s
+COMPARE_WORLD,Cenário %s
+COMPARE_WORLD_TIP,"Uma rodada de cada cenário, no mesmo dia e com a mesma seed. Cor e forma indicam o estado, como no Laboratório."
+COMPARE_CASES,Casos novos
+COMPARE_PEAK,Pico (infecciosos)
+COMPARE_PEAK_DAY,Dia do pico
+COMPARE_ODE_A,EDO A
+COMPARE_ODE_B,EDO B
+COMPARE_DIFF,B − A
+COMPARE_ABM_A,ABM A
+COMPARE_ABM_B,ABM B
+COMPARE_DIFF_CI,B − A (IC 95%)
+COMPARE_CI,%s (%s a %s)
+COMPARE_TABLE_TIP,"ABM: média das réplicas. A réplica 1 de A e a de B usam a mesma seed, e assim por diante; a diferença é calculada par a par. Se o intervalo contém zero, estas réplicas não bastam para afirmar que houve efeito. Traço: a EDO não representa essa ação."
+COMPARE_SERIES_ODE,EDO %s
+COMPARE_SERIES_ABM,ABM %s (média)
+COMPARE_TAB_INFECTIOUS,Infecciosos
+COMPARE_Y_INFECTIOUS,infecciosos
+COMPARE_NOTE,"A mesma seed só mantém as duas rodadas iguais até a primeira diferença. Depois disso, elas se separam também pelo acaso. Por isso, conclua pelas réplicas (tabela e faixas), e não pelos dois mapas."
+COMPARE_NOTE_MAP,"Trocar o mapa traz junto o raio de contato e o comportamento que serve nele."
+COMPARE_PROGRESS,Réplicas de %s: %d%%.
