@@ -144,26 +144,30 @@ func _set_mobility(sim: AbmSim) -> void:
 
 
 ## Viajantes: chegadas de Poisson, menos as que a barreira impede. Cada uma toma o lugar de
-## um indivíduo sorteado e só vira caso se ele era suscetível.
+## um indivíduo sorteado e vira caso conforme o risco dele: 1 se suscetível, 1 − ε se vacinado
+## (leaky), 0 se imune.
 func _import(sim: AbmSim, t: float, step: float) -> void:
 	var model := sim.rules.model
-	var ti := CompiledModel.exposure_transition(model.definition)
 	for k in _actions.size():
 		var a := _actions[k]
-		if _active[k] == 0 or a.kind != Intervention.Kind.TRAVELLERS or ti < 0:
+		if _active[k] == 0 or a.kind != Intervention.Kind.TRAVELLERS:
 			continue
 		var rate := a.rate * (1.0 - _blocked)
-		var from := model.definition.compartment_index(model.definition.transitions[ti].from_id)
-		var to := model.definition.compartment_index(model.definition.transitions[ti].to_id)
 		var at := sim.rng.exponential(rate)
 		while at < step:
 			var i := sim.rng.randi_range(0, sim.n - 1)
 			if a.species >= 0:
 				i = sim.members[a.species][sim.rng.randi_range(0, sim.members[a.species].size() - 1)]
 			var g := sim.species[i]
-			if sim.comp[i] == model.slot(g, from):
-				imported += 1
-				sim.import_case(i, model.slot(g, to), t)
+			for ti in model.definition.transitions.size():
+				var way := model.definition.transitions[ti]
+				var risk := model.relative_risk(g, ti)
+				if risk <= 0.0 or sim.comp[i] != model.slot(g, model.definition.compartment_index(way.from_id)):
+					continue
+				if risk >= 1.0 or sim.rng.randf() < risk:
+					imported += 1
+					sim.import_case(i, model.slot(g, model.definition.compartment_index(way.to_id)), t)
+				break
 			at += sim.rng.exponential(rate)
 
 

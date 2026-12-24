@@ -115,8 +115,8 @@ func set_abm_visible(on: bool) -> void:
 		c.visible = on
 
 
-## Efeito das medidas e dos eventos: `s` = resumo da EDO (averted só com medidas, event_cases só
-## com eventos; NAN = a EDO não representa); `pairs` = Ensemble.result["baseline"].
+## Efeito das medidas e dos eventos: `s` = resumo da EDO (averted só com medidas, NAN = a
+## EDO não representa; event_cases só com eventos); `pairs` = Ensemble.result["baseline"].
 func show_actions(s: Dictionary, pairs: Dictionary) -> void:
 	var measures := s.has("averted")
 	var events := s.has("event_cases")
@@ -132,9 +132,8 @@ func show_actions(s: Dictionary, pairs: Dictionary) -> void:
 		_set_effect("IND_ACT_PEAK", is_nan(s["averted"]), Fmt.pct(1.0 - s["peak_value"] / s["free_peak"]) if spread else "—",
 			_ratio_text(pairs, "peak_reduction", "peaks"))
 	if events:
-		var hidden := is_nan(s["event_cases"])
-		_set_effect("IND_EVENT_CASES", hidden, "" if hidden else _signed(s["event_cases"]), _extra_text(pairs, "event_cases"))
-		_set_effect("IND_EVENT_PEAK", hidden, "" if hidden else _signed(s["event_peak"]), _extra_text(pairs, "event_peak"))
+		_set_effect("IND_EVENT_CASES", false, _signed(s["event_cases"]), _extra_text(pairs, "event_cases"))
+		_set_effect("IND_EVENT_PEAK", false, _signed(s["event_peak"]), _extra_text(pairs, "event_peak"))
 	var parts := PackedStringArray()
 	if pairs.has("costs"):
 		var c: PackedFloat64Array = pairs["costs"]

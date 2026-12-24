@@ -248,10 +248,12 @@ func _build_modifiers(g: int) -> void:
 	var ti := vaccine_transition(definition)
 	if ti >= 0 and modifiers.doses[g] > 0.0:
 		_add_flow(EdgeKind.DOSE, g, ti, modifiers.doses[g] * vaccine_response(g))
-	ti = exposure_transition(definition)
-	if ti >= 0 and modifiers.imports[g] > 0.0:
-		# Quem chega toma o lugar de alguém sorteado: só vira caso se era suscetível.
-		_add_flow(EdgeKind.IMPORT, g, ti, modifiers.imports[g] / maxf(1.0, float(group_vars(g)["N"])))
+	if modifiers.imports[g] > 0.0:
+		# Quem chega toma o lugar de alguém sorteado, e vira caso conforme o risco dele.
+		for k in definition.transitions.size():
+			var risk := relative_risk(g, k)
+			if risk > 0.0:
+				_add_flow(EdgeKind.IMPORT, g, k, risk * modifiers.imports[g] / maxf(1.0, float(group_vars(g)["N"])))
 	for gathering: ModelModifiers.Gathering in modifiers.gatherings[g]:
 		_add_gathering(g, gathering)
 
@@ -296,6 +298,15 @@ static func exposure_transition(def: ModelDefinition) -> int:
 		if def.transitions[ti].type == TransitionDef.Type.CONTACT and def.transitions[ti].from_id == str(def.initial["remainder"]):
 			return ti
 	return -1
+
+
+## Risco de infecção pela transição ti, em relação ao de um suscetível: 1 para S, 1 − ε para
+## o vacinado leaky, 0 se ti não é uma infecção.
+func relative_risk(g: int, ti: int) -> float:
+	var reference := exposure_transition(definition)
+	if reference < 0 or definition.transitions[ti].type != TransitionDef.Type.CONTACT:
+		return 0.0
+	return contact_rate(g, ti, 0, true) / contact_rate(g, reference, 0, true)
 
 
 ## Fração das doses que protege: a taxa de vacinação do modelo com ν = 1 (ε na

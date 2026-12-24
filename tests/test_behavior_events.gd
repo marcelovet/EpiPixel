@@ -119,6 +119,31 @@ func test_travellers_do_not_exhaust_the_susceptibles() -> void:
 	assert_near(total / 100.0, expected, 3.5 * sqrt(expected / 100.0), "ABM")
 
 
+## A25: na vacina leaky, o viajante também vira caso no lugar de um vacinado, com risco 1 − ε.
+## Alvos da EDO: oráculo da revisão. Sem transmissão, a referência e o ABM seguem 1 − e^(−(1 − ε)ρt/N).
+func test_travellers_reach_the_leaky_vaccinated() -> void:
+	var actions: Array[Intervention] = [_act(K.TRAVELLERS, {"start": 0.0, "rate": 0.5})]
+	var over := {"I0": 0, "nu": 0.0, "omega_v": 0.0}
+	for v: Array in [[0.0, 0.5, 947.2], [0.9, 0.5, 676.7], [1.0, 0.5, 626.0], [1.0, 0.3, 839.9]]:
+		over.merge({"p0": v[0], "epsilon": v[1]}, true)
+		assert_near(_run(_model("sirv_leaky", over), actions).cumulative[-1], v[2], 0.5, "p₀ %.1f, ε %.1f" % [v[0], v[1]])
+	assert_near(_run(_model("sirv_aon", {"I0": 0, "nu": 0.0, "omega_v": 0.0, "p0": 1.0, "epsilon": 1.0}), actions).cumulative[-1],
+		0.0, 1e-9, "tudo-ou-nada: protegido não vira caso")
+	over.merge({"beta": 0.0, "gamma": 0.001, "p0": 1.0, "epsilon": 0.7}, true)
+	actions[0].rate = 10.0
+	var m := _model("sirv_leaky", over)
+	var expected := 1000.0 * (1.0 - exp(-0.3 * 10.0 * 20.0 / 1000.0))
+	var abm := 0.0
+	for r in 60:
+		var sim := _sim(m, actions, r, 20.0)
+		sim.run()
+		abm += sim.control.imported / 60.0
+	assert_near(abm, expected, 3.5 * sqrt(expected / 60.0), "ABM")
+	var plan := Timeline.build(m, actions, 20.0)
+	var ref: Dictionary = MeanFieldReference.new(AbmRules.new(m), 0.1, 20.0, plan).run_batch(3, 200)
+	assert_near(ref["curve"][-1] / 200.0, plan.integrate(20.0, 0.1).totals[1][-1], 3.5 * sqrt(expected / 200.0), "referência")
+
+
 ## Aglomeração: entre os participantes, M vezes os contatos normais. Com todos, R = M·R₀.
 func test_gathering_in_the_ode() -> void:
 	var actions: Array[Intervention] = [_act(K.GATHERING, {"start": 0.0, "coverage": 1.0, "rate": 4.0})]

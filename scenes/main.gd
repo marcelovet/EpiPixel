@@ -8,6 +8,9 @@ extends Control
 ## (para voltar, reinicie).
 
 ## Limite de passos de integração (custo por recálculo); Δt é aumentado se preciso.
+## Só animais vivem assim (`_setup_actions`).
+const ANIMAL_MOVEMENTS := [AbmConfig.Movement.CONFINED, AbmConfig.Movement.HERD, AbmConfig.Movement.TERRITORY,
+	AbmConfig.Movement.NOCTURNAL]
 const MAX_STEPS := 50000
 const DEFAULT_MODEL := "sir"
 ## μ ao ligar a dinâmica vital (expectativa de vida 1/μ = 1000 dias).
@@ -352,8 +355,7 @@ func recompute() -> void:
 	if not timeline.represented:
 		warnings.append(tr("WARN_CULLING"))
 		summary["averted"] = NAN
-		if not Intervention.only_events(config.actions).is_empty():
-			summary["event_cases"] = NAN
+		_integrate_events(t_max)
 	elif not config.actions.is_empty():
 		_integrate_actions(t_max)
 	recorder.rt.resize(recorder.t.size())
@@ -395,12 +397,13 @@ func _setup_actions() -> void:
 	var moves := []
 	for g in model.species:
 		moves.append(config.profile(g).movement)
+	var animals := population == null and abm_enabled and ANIMAL_MOVEMENTS.has(moves[0])
 	var routine := moves.has(AbmConfig.Movement.ROUTINE)
 	var pens := with_places and moves.has(AbmConfig.Movement.CONFINED)
 	var exposure := CompiledModel.exposure_transition(definition) >= 0
-	# Sem população definida, os indivíduos são genéricos: valem como pessoas.
+	# Sem população definida, os indivíduos são genéricos, a menos que vivam como animais.
 	var people := population.people if population != null else PackedByteArray([1])
-	var human := people.has(1)
+	var human := people.has(1) and not animals
 	var available := [CompiledModel.vaccine_transition(definition) >= 0, human, true, with_places and routine, _can_cull(routine),
 		human, human, true, exposure, exposure and human, pens]
 	var names := population.species_names if population != null and population.count() > 1 else PackedStringArray()
@@ -421,28 +424,35 @@ func _can_cull(routine: bool) -> bool:
 ## grandezas (R₀, tamanho final teórico...) são as da epidemia sem elas.
 func _integrate_actions(t_max: float) -> void:
 	var actions := _abm_panel.config.actions
-	var events := Intervention.only_events(actions)
-	var measures := events.size() < actions.size()
+	var measures := Intervention.only_events(actions).size() < actions.size()
 	free_recorder = recorder
-	recorder = timeline.integrate(t_max, effective_dt)
-	if not events.is_empty():
-		var with_events := recorder
-		if measures:
-			var event_config := _abm_panel.config.copy()
-			event_config.actions = events
-			with_events = abm.plan(model, event_config, effective_dt, t_max).integrate(t_max, effective_dt)
-		summary["event_cases"] = with_events.cumulative[-1] - free_recorder.cumulative[-1]
-		summary["event_peak"] = _infectious_peak(with_events).y - _infectious_peak(free_recorder).y
-		if measures:
-			free_recorder = with_events
+	var with_events := _integrate_events(t_max)
 	if measures:
+		free_recorder = with_events
 		summary["free_peak"] = _infectious_peak(free_recorder).y
 		summary["free_cases"] = free_recorder.cumulative[-1]
-		summary["averted"] = free_recorder.cumulative[-1] - recorder.cumulative[-1]
+		recorder = timeline.integrate(t_max, effective_dt)
+		summary["averted"] = summary["free_cases"] - recorder.cumulative[-1]
+	else:
+		recorder = with_events
 	var peak := _infectious_peak(recorder)
 	summary["peak_t"] = peak.x
 	summary["peak_value"] = peak.y
 	summary["final_size_obs"] = (recorder.cumulative[-1] + summary["infected_initial"]) / float(model.expression_vars()["N"])
+
+
+## A epidemia só com os eventos (sem nenhum: a de `recorder`, sem ações), e o que eles
+## acrescentam, em `summary`.
+func _integrate_events(t_max: float) -> Recorder:
+	var events := Intervention.only_events(_abm_panel.config.actions)
+	if events.is_empty():
+		return recorder
+	var event_config := _abm_panel.config.copy()
+	event_config.actions = events
+	var out := abm.plan(model, event_config, effective_dt, t_max).integrate(t_max, effective_dt)
+	summary["event_cases"] = out.cumulative[-1] - recorder.cumulative[-1]
+	summary["event_peak"] = _infectious_peak(out).y - _infectious_peak(recorder).y
+	return out
 
 
 func _infectious_peak(rec: Recorder) -> Vector2:

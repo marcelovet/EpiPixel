@@ -417,3 +417,35 @@ func test_people_only_actions_in_the_interface() -> void:
 				scene.select_population(i)
 		scene.recompute()
 		assert_true(scene._abm_panel.config.actions.is_empty(), "medo não se aplica a animais"))
+
+
+## Com uma espécie, quem vive em baia ou rebanho é animal: abate sim, ações de pessoas não.
+func test_generic_individuals_in_pens_are_animals() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		for kind: Intervention.Kind in [Intervention.Kind.MASK, Intervention.Kind.FEAR, Intervention.Kind.SELF_ISOLATION,
+				Intervention.Kind.GATHERING, Intervention.Kind.CULLING]:
+			scene._actions_panel.add_action(kind)
+		scene.recompute()
+		assert_eq(scene._abm_panel.config.actions.size(), 5, "campo aberto: genéricos")
+		for i in scene.map_count():
+			if scene.map_id(i) == "pens":
+				scene.select_map(i)
+		var left: Array = scene._abm_panel.config.actions.map(func(a: Intervention) -> int: return a.kind)
+		assert_eq(left, [Intervention.Kind.CULLING], "granja"))
+
+
+## Com abate, a EDO não mostra o efeito das medidas, mas mostra o dos eventos.
+func test_event_effect_with_culling() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		var free: float = scene.recorder.cumulative[-1]
+		scene._actions_panel.load_scenario("festa")
+		scene.recompute()
+		var effect: float = scene.summary["event_cases"]
+		var peak: float = scene.summary["event_peak"]
+		scene._actions_panel.add_action(Intervention.Kind.CULLING)
+		scene.recompute()
+		assert_true(effect > 0.0 and peak > 0.0)
+		assert_near(scene.summary["event_cases"], effect, 1e-9)
+		assert_near(scene.summary["event_peak"], peak, 1e-9)
+		assert_true(is_nan(scene.summary["averted"]))
+		assert_near(scene.recorder.cumulative[-1], free, 1e-9, "a EDO exibida é a sem nenhuma ação"))

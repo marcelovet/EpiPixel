@@ -398,7 +398,7 @@ ACTION_FEAR_TIP,"Quanto maior a prevalência percebida, menos contatos: × (1 �
 ACTION_BARRIER,"Barreira sanitária"
 ACTION_BARRIER_TIP,"Impede uma fração dos viajantes infectados, do trânsito entre baias, das saídas do território e dos desvios de rotina. Não muda os contatos do dia a dia."
 ACTION_TRAVELLERS,"Viajantes infectados"
-ACTION_TRAVELLERS_TIP,"Pessoas ou animais que se infectaram fora daqui, tantos por dia em média. Cada um é sorteado na população toda: se já teve a doença ou está protegido, não vira caso. Contam como casos, mas não mudam o R₀: só importam se a infecção ainda não está espalhada."
+ACTION_TRAVELLERS_TIP,"Pessoas ou animais que se infectaram fora daqui, tantos por dia em média. Cada um é sorteado na população toda: se já é imune, não vira caso; se tomou uma vacina leaky, vira com probabilidade 1 − ε. Contam como casos, mas não mudam o R₀: só importam se a infecção ainda não está espalhada."
 ACTION_GATHERING,"Aglomeração"
 ACTION_GATHERING_TIP,"Durante o evento, uma parte das pessoas se junta num só lugar e tem várias vezes os contatos normais, entre si. Acaba, e cada um volta para onde estaria. Só uma por vez."
 ACTION_TRANSIT,"Trânsito entre baias"
