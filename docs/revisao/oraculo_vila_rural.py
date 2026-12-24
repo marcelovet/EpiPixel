@@ -1,10 +1,10 @@
 """Oráculo independente da Vila rural: Gillespie SIR com 4 espécies, sem espaço, e tamanho das cadeias.
 
 Uso: python3 -I oraculo_vila_rural.py. Os beta equivalentes do mapa vêm de harness_vila_rural.gd, CASO=edo.
-Ordem: pessoas, bovinos, cães, fauna; B[g][h] = de h para g, por frequência (I_h/N_h)."""
+Cães -> cães = 0,06 desde a versão 4a89b25 (antes, 0,1). Ordem: pessoas, bovinos, cães, fauna; B[g][h] = de h para g, por frequência (I_h/N_h)."""
 import numpy as np
 N = np.array([500, 120, 100, 100.0]); G = 0.1
-B0 = np.array([0.05, 0.002525, 0.006939, 0.0003, 0.0, 0.2, 0.0, 0.005773, 0.0, 0.0, 0.1, 0.012248, 0.0, 0.0, 0.0, 0.2]).reshape(4, 4)
+B0 = np.array([0.05, 0.002525, 0.006939, 0.0003, 0.0, 0.2, 0.0, 0.005773, 0.0, 0.0, 0.06, 0.012248, 0.0, 0.0, 0.0, 0.2]).reshape(4, 4)
 
 
 def ssa(rng, B, I0, runs):

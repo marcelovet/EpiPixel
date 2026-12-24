@@ -80,7 +80,7 @@ func _initialize() -> void:
 				var sim: AbmSim = scene.abm.sim
 				sim.run()
 				if pop == "":
-					print("roteiro 40: cadeias ", Array(sim.index_ids).map(func(id: int) -> int: return CaseHistory.of(sim, id).descendants.size()), "; total ", sim.ev_t.size())
+					print("roteiro 40: cadeias ", Array(sim.index_ids).map(func(id: int) -> int: return CaseHistory.of(sim, id).chain_cases), "; total ", sim.ev_t.size())
 				else:
 					var from := [0, 0, 0, 0]
 					for e in sim.ev_t.size():
@@ -106,18 +106,18 @@ func _initialize() -> void:
 					var example := ""
 					for id: int in infectors:
 						var h := CaseHistory.of(sim, id)
-						if h.infected.size() > h.descendants.size():
+						if h.infected.size() > h.chain_cases:
 							worse += 1
-							example = "nº %d infectou %d; cadeia de %d" % [id, h.infected.size(), h.descendants.size()]
+							example = "nº %d infectou %d; cadeia de %d" % [id, h.infected.size(), h.chain_cases]
 					var people := 0
 					for id in sim.index_ids:
-						people += CaseHistory.of(sim, id).descendants.size()
+						people += CaseHistory.of(sim, id).chain_cases
 					print("SIS: soma das cadeias dos casos iniciais, pela ficha: %d; infecções na rodada: %d" % [people, sim.ev_t.size()])
 					print("SIS: %d eventos; %d de %d transmissores com mais infecções diretas que casos na cadeia; ex.: %s" % [sim.ev_t.size(), worse, infectors.size(), example])
 				else:
 					var sizes := []
 					for id in sim.index_ids:
-						sizes.append(CaseHistory.of(sim, id).descendants.size())
+						sizes.append(CaseHistory.of(sim, id).chain_cases)
 					sizes.sort()
 					print("C ", " ".join(sizes.map(func(x: int) -> String: return str(x))), " total ", sim.ev_t.size())
 	quit()
