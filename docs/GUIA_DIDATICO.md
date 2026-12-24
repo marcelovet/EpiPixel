@@ -141,3 +141,18 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
 39. **Animais em trânsito.** No mapa *Granja*, escolha *Trânsito entre baias*. O pico no ABM fica cerca de 7 vezes
     maior, e a EDO não muda nada. Acrescente uma *Barreira sanitária* no dia 0, por 1000 dias: ela evita 60% dos
     casos no ABM e nenhum na EDO. O que a EDO não sabe sobre as baias?
+
+## Experimentos sugeridos com o mapa ampliado (Fase 4)
+
+Escolha *Ampliado* ao lado dos controles de tempo, ou use a roda do mouse sobre o mapa. *Esc* volta à visão geral.
+
+40. **Quem começou?** No SIR padrão, avance até o dia 200 e clique em alguns indivíduos. Cada caso leva, de infecção em
+    infecção, a um dos cinco casos iniciais. Nesta seed, um deles deu origem a 413 dos 935 casos, e outro, a 19. Eles são
+    iguais no modelo: o que explica a diferença?
+41. **De onde vem a doença das pessoas?** Escolha a população *Vila rural* e avance até o dia 200. Clique nas pessoas
+    infectadas (mapa *Aproximado*) e veja quem as infectou. Nesta seed, 17 dos 18 casos humanos vieram de bovinos, embora a
+    doença tenha entrado pela fauna. Quem trabalha onde?
+42. **Agir na fauna basta?** Na *Vila rural*, ponha em 0 a transmissão de fauna para fauna. Na EDO, os bovinos têm quase os
+    mesmos casos (de 97 para 96); no ABM, a média cai de 88 para 32. Por que poucos casos iniciais importam tanto no ABM
+    e quase nada na EDO? Volte a 0,2 e zere agora a fauna → bovinos e a fauna → cães. Por que isso protege os dois
+    por completo?

@@ -438,4 +438,4 @@ INSPECTOR_CHAIN,"No mapa: branco, ele; amarelo, de quem veio a infecção e quem
 MAP_RURAL,Vila rural
 MAP_RURAL_DESC,"Vila rural: casas, escola, mercado, posto de saúde e galpão de um lado do rio; pasto, currais e mata do outro. Parte das pessoas trabalha no pasto. O rio é só desenho: não barra ninguém."
 POP_RURAL,"Vila rural: pessoas, bovinos, cães e fauna"
-POP_RURAL_DESC,"Zoonose hipotética com quatro espécies: a fauna mantém a doença e a passa a bovinos e cães, e as pessoas se infectam sobretudo dos animais. Os valores são ilustrativos, não de uma doença real."
+POP_RURAL_DESC,"Zoonose hipotética com quatro espécies: a fauna traz a doença e a passa a bovinos e cães, e as pessoas se infectam sobretudo dos animais. Os valores são ilustrativos, não de uma doença real."

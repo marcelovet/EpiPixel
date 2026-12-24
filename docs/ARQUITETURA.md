@@ -53,7 +53,8 @@ scenes/main.gd (orquestra) ◄────────────────�
 - **`data/mapas/`**: mapas com lugares (`WorldMap`). Cada zona tem `kind` (`home`, `work`, `school`,
   `market`, `pasture`, `pen`, `refuge`), `x`, `y`, `w`, `h`, `capacity` (peso na distribuição dos
   moradores), `species` (ids; ausente = todas) e, para uma grade, `repeat` (`cols`, `rows`, `dx`,
-  `dy`). `radius` é o raio de contato do mapa. Uma população escolhe o seu com `"map"`.
+  `dy`). `look` (`clinic`, `barn`) troca só o desenho, e `scenery` (`river`, `path`, em tiles inteiros) é só
+  cenário: a simulação não os lê. `radius` é o raio de contato do mapa. Uma população escolhe o seu com `"map"`.
 - **`data/cenarios/`**: exemplos de medidas, comportamento e eventos (`actions`: `kind`, `start`, `delay`,
   `duration`, `coverage`, `efficacy`, `rate`, `stock`,
   `fatigue`, `threshold`, `lag`, `place`, `species`).
@@ -68,6 +69,11 @@ scenes/main.gd (orquestra) ◄────────────────�
   efeito dos eventos. Com medidas e eventos juntos, cada réplica roda três vezes.
 - **Calibração com lugares**: `AbmController.prepare` mede c̄ e devolve o modelo com os β do mapa
   (`ContactBasis`); a cena integra a EDO com ele, e o ABM usa o mesmo modelo.
+- **Mundo**: `WorldView` desenha o mapa em três níveis. `WorldArt` diz onde fica cada desenho em `assets/mundo.png`, pinta o
+  chão e os lugares numa imagem só, uma vez por mapa, e escolhe o quadro de cada indivíduo a partir de `px − prev_x`.
+  Arte e marcadores ficam numa textura única. Nada disso escreve no `AbmSim` nem sorteia dele.
+- **Ficha do indivíduo**: `CaseHistory` (em `core/abm/`) reconstrói a cadeia a partir dos eventos de infecção;
+  `Inspector` a mostra. Com reinfecção, cada caso é ligado ao episódio certo de quem o transmitiu.
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o
   diagrama são desenhados com `_draw()`.
 - **`scenes/main.gd`**: único ponto que liga núcleo e interface. Constrói a

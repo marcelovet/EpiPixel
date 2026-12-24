@@ -39,6 +39,8 @@ Especificação completa: [`instructions.md`](instructions.md).
   lugares e abate sanitário, na EDO (menos o abate) e no ABM, com o efeito medido réplica a réplica e os custos.
 - **Fase 3c, 2ª entrega — Comportamento e eventos**: cansaço da máscara, medo da doença com atraso,
   autoisolamento, aglomerações, viajantes infectados, trânsito entre baias e barreira sanitária.
+- **Fase 4, 1ª entrega — Mundo**: pixel art própria, mapa em três níveis (geral, ampliado e aproximado), mapa e
+  população *Vila rural* e ficha do indivíduo clicado, com a cadeia de infecção destacada.
 
 ## Como executar
 
@@ -68,6 +70,7 @@ core/      núcleo de simulação, sem dependência de cenas (testável headless
 models/    definições de modelos em JSON (um arquivo por modelo)
 data/      populações com várias espécies (populacoes/) e mapas com lugares (mapas/)
 ui/        componentes de interface
+assets/    pixel art (CC BY 4.0)
 scenes/    cenas
 i18n/      traduções (chaves → texto)
 tests/     testes headless
