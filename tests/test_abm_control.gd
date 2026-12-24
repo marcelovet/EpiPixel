@@ -53,9 +53,9 @@ func test_measures_match_the_reference() -> void:
 		e.reference_runs = 2000
 		e.start()
 		e.wait()
-		var abm := IndicatorsPanel._mean_ci(e.result["peaks"])
-		var ref := IndicatorsPanel._mean_ci(e.result["reference"]["peaks"])
-		var se := sqrt((abm.z - abm.x) ** 2 + (ref.z - ref.x) ** 2) / 1.96
+		var abm := IndicatorsPanel._mean_se(e.result["peaks"])
+		var ref := IndicatorsPanel._mean_se(e.result["reference"]["peaks"])
+		var se := sqrt(abm.y ** 2 + ref.y ** 2)
 		print("    %s: pico no ABM %.1f; referência %.1f (EP %.1f)" % [label, abm.x, ref.x, se])
 		assert_near(abm.x, ref.x, 0.005 * ref.x + 2.5 * se, label)
 

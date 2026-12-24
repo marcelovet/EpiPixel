@@ -93,8 +93,8 @@ func test_imported_cases_are_binomial() -> void:
 		sim.run()
 		counts.append(sim.ev_t.size())
 	var expected := 1000.0 * p * (1.0 - p)
-	var ci := IndicatorsPanel._mean_ci(counts)
-	var variance := ((ci.z - ci.x) / 1.96) ** 2 * counts.size()
+	var ci := IndicatorsPanel._mean_se(counts)
+	var variance := ci.y ** 2 * counts.size()
 	assert_near(ci.x, 1000.0 * p, 3.5 * sqrt(expected / 300.0), "média no ABM")
 	assert_near(variance, expected, 3.5 * expected * sqrt(2.0 / 299.0), "variância no ABM")
 	var seir := Timeline.build(_model("seir"), actions, 40.0).at(10.0)
@@ -184,9 +184,9 @@ func test_behaviors_match_the_reference() -> void:
 		e.reference_runs = 1000
 		e.start()
 		e.wait()
-		var abm := IndicatorsPanel._mean_ci(e.result["peaks"])
-		var ref := IndicatorsPanel._mean_ci(e.result["reference"]["peaks"])
-		var se := sqrt((abm.z - abm.x) ** 2 + (ref.z - ref.x) ** 2) / 1.96
+		var abm := IndicatorsPanel._mean_se(e.result["peaks"])
+		var ref := IndicatorsPanel._mean_se(e.result["reference"]["peaks"])
+		var se := sqrt(abm.y ** 2 + ref.y ** 2)
 		print("    %s: pico no ABM %.1f; referência %.1f (EP %.1f); EDO %.1f" % [label, abm.x, ref.x, se, ode])
 		assert_near(abm.x, ref.x, 0.01 * ref.x + 2.5 * se, label)
 		assert_near(e.result["reference"]["curve_peak"].y, ode, 0.07 * ode, label + ": curva média da referência e EDO")
@@ -303,7 +303,7 @@ func test_baseline_keeps_the_events() -> void:
 		e.wait()
 		return e.result["baseline"]
 	var both: Dictionary = run.call([_act(K.TRAVELLERS, {"start": 0.0, "rate": 1.0}), _act(K.BARRIER, {"start": 0.0, "efficacy": 1.0})] as Array[Intervention])
-	assert_near(IndicatorsPanel._mean_ci(both["cases"]).x, 39.2, 4.0, "com viajantes, sem barreira")
+	assert_near(IndicatorsPanel._mean_se(both["cases"]).x, 39.2, 4.0, "com viajantes, sem barreira")
 	assert_eq(both["averted"], both["cases"], "a barreira total evita todos")
 	assert_eq(both["event_cases"], both["cases"], "sem eventos, nenhum caso")
 	var event: Dictionary = run.call([_act(K.TRAVELLERS, {"start": 0.0, "rate": 1.0})] as Array[Intervention])

@@ -5,6 +5,9 @@
     "model": "sirv_aon",
     "values": {
       "nu": 0.0
+    },
+    "abm": {
+      "seed": 3
     }
   },
   "steps": [

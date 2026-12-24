@@ -184,7 +184,7 @@ func test_mixed_rule_incidence_with_two_species() -> void:
 		for g in 2:
 			counts[g].append(sim.ev_species.count(g))
 	for g in 2:
-		var ci := IndicatorsPanel._mean_ci(counts[g])
-		var se := (ci.z - ci.x) / 1.96
+		var ci := IndicatorsPanel._mean_se(counts[g])
+		var se := ci.y
 		print("    espécie %d: %.2f ± %.2f infecções no 1º dia; EDO %.2f" % [g, ci.x, se, expected[g]])
 		assert_near(ci.x, expected[g], 3.0 * se + 0.02 * expected[g], "espécie %d" % g)

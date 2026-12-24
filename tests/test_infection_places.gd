@@ -48,13 +48,13 @@ func test_half_time_step_keeps_peaks_and_places() -> void:
 		var e := Ensemble.new(rules, c, dt, 90.0, AbmCalibration.measure(rules, c, dt, 12), 240)
 		e.start()
 		e.wait()
-		peaks.append(IndicatorsPanel._mean_ci(e.result["peaks"]))
+		peaks.append(IndicatorsPanel._mean_se(e.result["peaks"]))
 		var places: PackedFloat64Array = e.result["places"]
 		var total := 0.0
 		for v in places:
 			total += v
 		homes.append(Vector2(places[WorldMap.Kind.HOME] / total, total))
-	var se := sqrt((peaks[0].z - peaks[0].x) ** 2 + (peaks[1].z - peaks[1].x) ** 2) / 1.96
+	var se := sqrt(peaks[0].y ** 2 + peaks[1].y ** 2)
 	var share_se := sqrt(homes[0].x * (1.0 - homes[0].x) * (1.0 / homes[0].y + 1.0 / homes[1].y))
 	print("    Δt 0,1 e 0,05: picos %.1f e %.1f (EP %.1f); em casa %.4f e %.4f (EP %.4f)" % [peaks[0].x, peaks[1].x, se,
 		homes[0].x, homes[1].x, share_se])

@@ -5,7 +5,8 @@ extends RefCounted
 ## `result` (vazio se cancelado):
 ##   t; mean/lo/hi: Array[PackedFloat64Array] por slot (espécie × compartimento); inc_mean/inc_lo/inc_hi
 ##   (incidência); inf_mean/inf_lo/inf_hi (infecciosos); lo/hi = percentis 2,5 e 97,5
-##   pontuais; cases (novos casos), peaks e peak_times por réplica; r0_emergent por réplica; early_extinct; n;
+##   pontuais; cases (novos casos), peaks e peak_times por réplica (NAN
+##   no dia do pico das que se apagaram cedo: não houve epidemia); r0_emergent por réplica; early_extinct; n;
 ##   places (só com mapa): infecções por tipo de lugar, somadas nas réplicas;
 ##   baseline (se paired): efeito das medidas em cada réplica e custos (_aggregate_pairs);
 ##   reference (se reference_runs > 0): modelo estocástico sem espaço, com
@@ -238,7 +239,7 @@ func _aggregate() -> void:
 		r0s.append(run["r0"])
 		cases.append(run["cases"])
 		var p := AbmMetrics.peak(run["infectious"], run["t"])
-		peak_times.append(p.x)
+		peak_times.append(NAN if run["early"] else p.x)
 		peaks.append(p.y)
 		if run["t"].size() > t.size():
 			t = run["t"]

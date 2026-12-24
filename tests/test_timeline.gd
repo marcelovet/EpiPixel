@@ -141,6 +141,6 @@ func test_reference_follows_the_timeline() -> void:
 		var values := PackedFloat64Array()
 		for c in curves:
 			values.append(c[k])
-		var ci := IndicatorsPanel._mean_ci(values)
-		print("    dia %d: %.1f ± %.1f; EDO %.1f" % [k / 10, ci.x, (ci.z - ci.x) / 1.96, ode.totals[i][k]])
-		assert_near(ci.x, ode.totals[i][k], 3.0 * (ci.z - ci.x) / 1.96 + 0.01 * ode.totals[i][k], "infecciosos no dia %d" % (k / 10))
+		var ci := IndicatorsPanel._mean_se(values)
+		print("    dia %d: %.1f ± %.1f; EDO %.1f" % [k / 10, ci.x, ci.y, ode.totals[i][k]])
+		assert_near(ci.x, ode.totals[i][k], 3.0 * ci.y + 0.01 * ode.totals[i][k], "infecciosos no dia %d" % (k / 10))

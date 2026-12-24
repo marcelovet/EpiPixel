@@ -189,7 +189,7 @@ IND_ABM_R0_TIP,"Média de casos secundários causados pelos casos iniciais (prim
 IND_ABM_R0_VALUE,%s (IC 95%%: %s–%s; %d réplicas)
 IND_ABM_R0_RUN,%s (rodada visível)
 IND_ABM_PEAKS,Pico (média das réplicas)
-IND_ABM_PEAKS_TIP,"Média, entre as réplicas, do maior número de infecciosos e do momento em que ocorre, e a diferença para o pico da EDO."
+IND_ABM_PEAKS_TIP,"Média, entre as réplicas, do maior número de infecciosos e do momento em que ocorre, e a diferença para o pico da EDO. O momento usa só as réplicas com epidemia (sem as extinções precoces)."
 IND_ABM_MEAN_CURVE,Pico da curva média
 IND_ABM_MEAN_CURVE_TIP,Pico da média das curvas das réplicas. Fica abaixo da média dos picos quando as réplicas atingem o pico em momentos diferentes: a média de curvas defasadas é mais achatada.
 IND_ABM_PEAK_VALUE,%s em t = %s d (%s da EDO)
@@ -464,17 +464,21 @@ COMPARE_PEAK,Pico (infecciosos)
 COMPARE_PEAK_DAY,Dia do pico
 COMPARE_ODE_A,EDO A
 COMPARE_ODE_B,EDO B
+COMPARE_EXTINCT,Rodadas que se apagaram cedo
+COMPARE_EXTINCT_VALUE,%d de %d
 COMPARE_DIFF,B − A
 COMPARE_ABM_A,ABM A
 COMPARE_ABM_B,ABM B
 COMPARE_DIFF_CI,B − A (IC 95%)
 COMPARE_CI,%s (%s a %s)
-COMPARE_TABLE_TIP,"ABM: média das réplicas. A réplica 1 de A e a de B usam a mesma seed, e assim por diante; a diferença é calculada par a par. Se o intervalo contém zero, estas réplicas não bastam para afirmar que houve efeito. Traço: a EDO não representa essa ação."
+COMPARE_TABLE_TIP,"ABM: média das réplicas. A réplica 1 de A e a de B usam a mesma seed, e assim por diante; a diferença é calculada par a par. Se o intervalo contém zero, estas réplicas não bastam para afirmar que houve efeito. Rodada que se apagou cedo: a infecção sumiu antes de atingir 5% de N; essas rodadas contam nos casos e no pico, mas não no dia do pico. Traço na EDO: ela não representa essa ação, ou não tem extinção."
 COMPARE_SERIES_ODE,EDO %s
 COMPARE_SERIES_ABM,ABM %s (média)
 COMPARE_TAB_INFECTIOUS,Infecciosos
 COMPARE_Y_INFECTIOUS,infecciosos
 COMPARE_NOTE,"A mesma seed só mantém as duas rodadas iguais até a primeira diferença. Depois disso, elas se separam também pelo acaso. Por isso, conclua pelas réplicas (tabela e faixas), e não pelos dois mapas."
+COMPARE_NOTE_EXTINCT,"Parte das rodadas se apagou cedo. O dia do pico usa só as rodadas com epidemia, e a diferença, os %d pares (de %d) em que as duas tiveram."
+COMPARE_NOTE_MORE,"Com poucas réplicas, o intervalo dos casos pode enganar, porque depende de quantas rodadas se apagaram por sorteio. Use %d réplicas (no Laboratório)."
 COMPARE_NOTE_MAP,"Trocar o mapa traz junto o raio de contato e o comportamento que serve nele."
 COMPARE_PROGRESS,Réplicas de %s: %d%%.
 TUT_SIR_TITLE,SIR: por que a epidemia acaba
@@ -515,7 +519,7 @@ TUT_SIR_Q3_O3,Quando não há mais suscetíveis
 TUT_SIR_Q3_O3_WHY,A queda começa muito antes: ainda há suscetíveis até no fim da epidemia.
 TUT_SIS_TITLE,SIS: a doença que não vai embora
 TUT_SIS_OBJECTIVE,ver uma doença sem imunidade se tornar endêmica e entender o limiar R₀ = 1.
-TUT_SIS_END,"Sem imunidade, a doença persiste sempre que R₀ > 1. Só abaixo desse limiar ela desaparece."
+TUT_SIS_END,"Sem imunidade, a doença persiste na EDO sempre que R₀ > 1. No mapa, ela ainda pode se apagar por acaso no começo; abaixo do limiar, desaparece sempre."
 TUT_SIS_S1,"No SIS, quem se recupera volta a ser suscetível. Com β = 0,3 e γ = 0,1, os mesmos do SIR, o que acontece a longo prazo?"
 TUT_SIS_S1_O1,"A epidemia acaba, como no SIR"
 TUT_SIS_S1_O2,Todos ficam infecciosos
@@ -557,10 +561,10 @@ TUT_SIS_Q3_O3,"Sim, mas demora mais"
 TUT_SIS_Q3_O3_WHY,"Com R₀ > 1, a EDO vai para o equilíbrio endêmico, e não para zero, por mais que se espere."
 TUT_SIRS_TITLE,SIRS: quando a imunidade passa
 TUT_SIRS_OBJECTIVE,"ver como a perda de imunidade traz novas ondas e mantém a doença, sem mudar R₀."
-TUT_SIRS_END,"A perda de imunidade não muda R₀, mas repõe suscetíveis: traz ondas e define o nível da doença no equilíbrio."
+TUT_SIRS_END,"A perda de imunidade não muda R₀, mas repõe suscetíveis: traz ondas cada vez menores, até o equilíbrio, e define o nível da doença nele."
 TUT_SIRS_S1,"No SIRS, a imunidade dura um tempo: em média 1/ω dias. Com ω = 0,01 por dia, são 100 dias. Depois disso, a pessoa volta a ser suscetível."
 TUT_SIRS_S2,"Rode até o dia 200 e observe o que vem depois do primeiro pico. Aumente a velocidade, se quiser."
-TUT_SIRS_S2_DONE,"Depois do primeiro pico, de 312 infecciosos na EDO, a curva cai e volta a subir: é uma segunda onda, menor. Se no seu mapa a doença sumiu no vale entre as ondas, foi o acaso; a EDO nunca chega a zero."
+TUT_SIRS_S2_DONE,"Depois do primeiro pico, de 312 infecciosos na EDO, a curva cai e volta a subir: é uma segunda onda, menor. As ondas vão diminuindo até o equilíbrio. Se no seu mapa a doença sumiu no vale entre as ondas, foi o acaso; a EDO nunca chega a zero."
 TUT_SIRS_S3,"E se a imunidade durar só 20 dias (ω = 0,05)? R₀ = β/γ não depende de ω. O que muda?"
 TUT_SIRS_S3_O1,"Nada: com o mesmo R₀, a epidemia é a mesma"
 TUT_SIRS_S3_O2,Haverá mais infecciosos no equilíbrio
@@ -593,7 +597,7 @@ TUT_SIRS_Q3_O3,Os suscetíveis se repõem até passar de N/R₀
 TUT_SIRS_Q3_O3_WHY,"Quando S volta a passar de 333, cada caso gera mais de um, e a curva sobe de novo."
 TUT_SEIR_TITLE,SEIR: o tempo escondido
 TUT_SEIR_OBJECTIVE,separar duas perguntas: que tamanho tem a epidemia e com que velocidade ela chega.
-TUT_SEIR_END,R₀ diz o tamanho da epidemia; os tempos da doença dizem a velocidade.
+TUT_SEIR_END,R₀ diz o tamanho da epidemia; o período latente muda só a velocidade e a altura do pico.
 TUT_SEIR_S1,"No SEIR há um estado a mais: exposto (E). A pessoa já se infectou, mas ainda não transmite. Esse período latente dura em média 1/σ dias. Com σ = 0,2 por dia, são 5 dias."
 TUT_SEIR_S2,Rode até o dia 100.
 TUT_SEIR_S2_DONE,"Na EDO, o pico foi de 198 infecciosos, perto do dia 58. No SIR com os mesmos β e γ, foi de 302, perto do dia 30."
@@ -629,12 +633,12 @@ TUT_SEIR_Q3_O3,Menos infectados no total
 TUT_SEIR_Q3_O3_WHY,"O total depende de R₀, que é igual para as duas."
 TUT_SIRV_TITLE,SIRV: quantos vacinar
 TUT_SIRV_OBJECTIVE,"descobrir quanta gente é preciso vacinar antes, e por que não precisa ser todo mundo."
-TUT_SIRV_END,A cobertura necessária cresce com R₀ e com a falta de eficácia: (1 − 1/R₀)/ε.
+TUT_SIRV_END,"A cobertura necessária cresce com R₀ e com a falta de eficácia: (1 − 1/R₀)/ε. Ela é a mesma se a vacina protege todos em parte (leaky); o que muda é o número de casos abaixo dela. Compare os dois tipos no Laboratório."
 TUT_SIRV_S1,"Aqui parte das pessoas foi vacinada antes de a doença chegar. p₀ é essa parte. A vacina protege por completo 90% de quem a recebe (ε = 0,9) e não faz efeito nos outros 10%. Sem vacinação, a EDO dá R₀ = 3 e um pico de 302 infecciosos."
 TUT_SIRV_S2,"Vacine metade: mude p₀ para 0,5."
 TUT_SIRV_S2_DONE,"p₀ = 0,5. No mapa, os protegidos (V) aparecem em rosa."
 TUT_SIRV_S3,Rode até o dia 100.
-TUT_SIRV_S3_DONE,"Ainda há epidemia, mas o pico da EDO caiu de 302 para 54. Metade vacinada cortou muito mais que metade do pico."
+TUT_SIRV_S3_DONE,"Ainda há epidemia, mas o pico da EDO caiu de 302 para 54. Metade vacinada cortou muito mais que metade do pico. No mapa, o acaso também conta: com esta cobertura, cerca de 1 de cada 12 rodadas se apaga sozinha no começo."
 TUT_SIRV_S4,"Com R₀ = 3 e uma vacina 90% eficaz, qual é a menor cobertura que impede a epidemia de crescer?"
 TUT_SIRV_S4_O1,67%
 TUT_SIRV_S4_O2,74%

@@ -33,8 +33,8 @@ func _ensemble(rules: AbmRules, seed: int, replicas: int, reference_runs: int, c
 
 ## Média (x) e erro-padrão (y).
 func _stats(values: PackedFloat64Array) -> Vector2:
-	var ci := IndicatorsPanel._mean_ci(values)
-	return Vector2(ci.x, (ci.z - ci.x) / 1.96)
+	var ci := IndicatorsPanel._mean_se(values)
+	return Vector2(ci.x, ci.y)
 
 
 ## Contra o Gillespie independente da revisão, N = 1000, I₀ = 5: curva média 280,9

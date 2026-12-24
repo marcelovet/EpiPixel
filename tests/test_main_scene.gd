@@ -341,7 +341,7 @@ func test_ratio_interval_uses_the_covariance() -> void:
 	var ss := 0.0
 	for i in 4:
 		ss += ((averted[i] - ratio * cases[i]) / 187.5) ** 2
-	assert_near(r.z - r.x, 1.96 * sqrt(ss / 3.0 / 4.0), 1e-6)
+	assert_near(r.z - r.x, 3.182446 * sqrt(ss / 3.0 / 4.0), 1e-5, "t de Student com 3 graus de liberdade")
 
 
 ## Comportamentos e eventos: cada exemplo tem o efeito esperado na EDO, no mapa certo.
@@ -449,3 +449,10 @@ func test_event_effect_with_culling() -> void:
 		assert_near(scene.summary["event_peak"], peak, 1e-9)
 		assert_true(is_nan(scene.summary["averted"]))
 		assert_near(scene.recorder.cumulative[-1], free, 1e-9, "a EDO exibida é a sem nenhuma ação"))
+
+
+## Quantil 97,5% da t de Student, contra a tabela.
+func test_student_t_quantile() -> void:
+	var table := {1: 12.706205, 2: 4.302653, 3: 3.182446, 5: 2.570582, 9: 2.262157, 10: 2.228139, 19: 2.093024, 39: 2.022691, 99: 1.984217, 100000: 1.959988}
+	for df: int in table:
+		assert_near(IndicatorsPanel._t975(df), table[df], 5e-4, "%d graus de liberdade" % df)

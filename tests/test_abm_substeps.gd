@@ -50,9 +50,9 @@ func test_no_bias_at_the_limit_of_the_controls() -> void:
 		e.reference_runs = 4000
 		e.start()
 		e.wait()
-		var abm := IndicatorsPanel._mean_ci(e.result["peaks"])
-		var ref := IndicatorsPanel._mean_ci(e.result["reference"]["peaks"])
-		var se := sqrt((abm.z - abm.x) ** 2 + (ref.z - ref.x) ** 2) / 1.96
+		var abm := IndicatorsPanel._mean_se(e.result["peaks"])
+		var ref := IndicatorsPanel._mean_se(e.result["reference"]["peaks"])
+		var se := sqrt(abm.y ** 2 + ref.y ** 2)
 		print("    β = 2, γ = 1, Δt = %.1f: ABM %.1f; referência %.1f (%+.2f%% ± %.2f%%)" % [dt, abm.x, ref.x,
 			100.0 * (abm.x / ref.x - 1.0), 100.0 * se / ref.x])
 		assert_near(abm.x, ref.x, 0.005 * ref.x + 2.0 * se, "Δt = %s" % dt)

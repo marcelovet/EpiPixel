@@ -74,12 +74,12 @@ func show_report(info: Dictionary) -> void:
 		lines.append(tr("REPORT_SUPERSPREADERS") % Fmt.num(dispersion, 2))
 	if species > 1:
 		lines.append(tr("REPORT_SPECIES"))
+	# Dia do pico das réplicas com epidemia.
+	var times := PackedFloat64Array()
 	if not result.is_empty() and result["n"] > 1:
-		var times: PackedFloat64Array = result["peak_times"]
-		var mean := 0.0
-		for v in times:
-			mean += v
-		mean /= times.size()
+		times = Array(result["peak_times"]).filter(func(v: float) -> bool: return not is_nan(v))
+	if times.size() > 1:
+		var mean := _mean(times)
 		var ss := 0.0
 		for v in times:
 			ss += (v - mean) * (v - mean)

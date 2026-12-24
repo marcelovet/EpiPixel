@@ -107,8 +107,8 @@ func test_initial_incidence_matches_the_equivalent_model() -> void:
 			var sim := AbmSim.new(rules, c, 0.1, 1.0, seed, contacts)
 			sim.run()
 			counts.append(sim.ev_t.size())
-		var ci := IndicatorsPanel._mean_ci(counts)
-		var se := (ci.z - ci.x) / 1.96
+		var ci := IndicatorsPanel._mean_se(counts)
+		var se := ci.y
 		print("    modo %d (β equivalente × %.2f): %.2f ± %.2f infecções no 1º dia; EDO %.2f" % [rule, factors[0], ci.x, se, expected])
 		assert_near(ci.x, expected, 3.0 * se + 0.01 * expected, "modo %d" % rule)
 
@@ -143,8 +143,8 @@ func test_calibration_noise_on_maps() -> void:
 		for seed in 12:
 			values.append(AbmCalibration.measure(_rules(), c, 0.1, seed)[0])
 		var ms := (Time.get_ticks_msec() - start) / 12.0
-		var ci := IndicatorsPanel._mean_ci(values)
-		var sd := (ci.z - ci.x) / 1.96 * sqrt(12.0) / ci.x
+		var ci := IndicatorsPanel._mean_se(values)
+		var sd := ci.y * sqrt(12.0) / ci.x
 		print("    %s: c̄ = %.2f, DP entre seeds %.2f%%, %.0f ms" % [case[0], ci.x, 100.0 * sd, ms])
 		assert_true(sd < 0.006, "%s: ruído de %.2f%%" % [case[0], 100.0 * sd])
 

@@ -91,7 +91,7 @@ func test_expected_secondary_cases_match_well_mixed_abm() -> void:
 	var e := Ensemble.new(rules, c, 0.1, 80.0, AbmCalibration.measure(rules, c, 0.1, c.seed), 200)
 	e.start()
 	e.wait()
-	var ci := IndicatorsPanel._mean_ci(e.result["r0_emergent"])
-	var se := (ci.z - ci.x) / 1.96
+	var ci := IndicatorsPanel._mean_se(e.result["r0_emergent"])
+	var se := ci.y
 	print("    R₀ emergente sem espaço: ABM %.2f (EP %.2f); esperado pela EDO %.2f" % [ci.x, se, expected])
 	assert_near(ci.x, expected, 3.0 * se, "R₀ emergente em mistura homogênea")

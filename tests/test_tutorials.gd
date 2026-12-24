@@ -51,6 +51,42 @@ func test_every_quoted_number_matches_the_engine() -> void:
 	abm.free()
 
 
+## A29: na seed do tutorial, a rodada visível tem o desfecho que o texto descreve. Os textos citam
+## a EDO; aqui, os infecciosos ou os casos do mapa precisam ficar perto dela.
+func test_the_visible_run_agrees_with_the_text() -> void:
+	# tutorial, mudança, dia do passo, grandeza, tolerância relativa e absoluta
+	var cases := [
+		["sir", {}, 60, "peak", 0.15, 0.0], ["sir", {"gamma": 0.2}, 60, "peak", 0.25, 0.0],
+		["sis", {}, 100, "final", 0.15, 0.0], ["sis", {"gamma": 0.2}, 100, "final", 0.25, 0.0],
+		["sis", {"gamma": 0.35}, 100, "final", 0.0, 2.0],
+		["sirs", {}, 200, "peak", 0.15, 0.0], ["sirs", {"omega": 0.05}, 150, "final", 0.25, 0.0],
+		["seir", {}, 100, "peak", 0.15, 0.0], ["seir", {"sigma": 0.1}, 150, "peak", 0.15, 0.0],
+		["sirv", {"p0": 0.5}, 100, "cases", 0.25, 0.0], ["sirv", {"p0": 0.5}, 100, "peak", 0.35, 0.0],
+		["sirv", {"p0": 0.8}, 60, "cases", 0.0, 10.0],
+	]
+	await _with_game(func(game: Game) -> void:
+		for case: Array in cases:
+			for index in game.tutorials.size():
+				if game.tutorials[index].id == case[0]:
+					game.open_tutorial(index)
+			var lab: Control = game.guided
+			lab.values.merge(case[1], true)
+			lab.recompute()
+			var sim: AbmSim = lab.abm.sim
+			while sim.t < case[2] - 0.05 and not sim.done():
+				sim.substep()
+			var on_map := AbmMetrics.infectious_series(sim.rules, sim.recorder)
+			var last: int = lab.recorder.t.bsearch(case[2] - 1e-6)
+			var ode := Summary.infectious_series(lab.model, lab.recorder).slice(0, last + 1)
+			var pair := Vector2(on_map[-1], ode[-1])
+			if case[3] == "peak":
+				pair = Vector2(AbmMetrics.peak(on_map, sim.recorder.t).y, AbmMetrics.peak(ode, lab.recorder.t).y)
+			elif case[3] == "cases":
+				pair = Vector2(sim.ev_t.size(), lab.recorder.cumulative[last])
+			print("    %s %s até o dia %d, %s: mapa %d; EDO %.1f" % [case[0], case[1], case[2], case[3], pair.x, pair.y])
+			assert_near(pair.x, pair.y, case[4] * pair.y + case[5], "%s %s, %s" % [case[0], case[1], case[3]]))
+
+
 func _quantity(run: ScenarioRun, what: String) -> float:
 	if what.begins_with("endemic:"):
 		return run.summary["endemic"][what.get_slice(":", 1)]

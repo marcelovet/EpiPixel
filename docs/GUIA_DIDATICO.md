@@ -180,11 +180,12 @@ Escolha *Ampliado* ao lado dos controles de tempo, ou use a roda do mouse sobre 
 O cenário A é o que está no Laboratório. Escolha o fator que muda em B.
 
 43. **Quase nada mudou?** No SIR padrão, escolha γ e ponha 0,105 em B. Aperte ▶: os dois mapas logo ficam diferentes. Isso é efeito de
-    γ? Olhe a tabela. Com 20 réplicas, o pico cai 12 no ABM, com intervalo de −26 a +1: inclui zero. Volte ao Laboratório, ponha 100
+    γ? Olhe a tabela. Com 20 réplicas, o pico cai 12 no ABM, com intervalo de −27 a +2: inclui zero. Volte ao Laboratório, ponha 100
     réplicas e compare de novo: cai 21, de −28 a −13. A EDO dá −18. O que mudou foi o efeito ou a precisão com que o medimos?
 44. **Curar mais depressa.** No SIR padrão, ponha γ = 0,2 em B. O pico cai de cerca de 300 para cerca de 65 na EDO e no ABM. Mas os
-    casos evitados diferem: 352 na EDO e cerca de 460 no ABM, com 20 réplicas. Por quê? (Com R₀ = 1,5, parte das rodadas se
-    apaga cedo, e a EDO não representa isso.)
+    casos evitados diferem: 352 na EDO e cerca de 440 no ABM, com 100 réplicas (com 20, varia mais). Por quê? Veja a linha
+    "Rodadas que se apagaram cedo": com R₀ = 1,5, mais de uma em cada dez rodadas de B não vira epidemia, e a EDO não
+    representa isso. O dia do pico usa só as rodadas com epidemia.
 45. **O mapa protege?** No Laboratório, escolha a população *Vila rural*. No Comparador, troque o mapa por *Campo aberto*. Sem os
     lugares, os casos sobem de 184 para cerca de 730 (100 réplicas). As matrizes de transmissão digitadas são iguais. O que os lugares
     impedem?

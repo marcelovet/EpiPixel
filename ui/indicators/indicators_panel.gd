@@ -248,25 +248,42 @@ static func _ratio_ci(a: PackedFloat64Array, b: PackedFloat64Array) -> Vector3:
 	return Vector3(ratio, ratio + ci.y - ci.x, ratio + ci.z - ci.x)
 
 
-## Média e IC 95% da média (±1,96·dp/√n), ignorando NAN: Vector3(média, inf, sup).
+## Média e IC 95% da média (±t·dp/√n, com t de Student), ignorando NAN: Vector3(média, inf, sup).
 static func _mean_ci(values: PackedFloat64Array) -> Vector3:
+	var stats := _mean_se(values)
+	var half := _t975(int(stats.z) - 1) * stats.y if stats.z > 1.0 else NAN
+	return Vector3(stats.x, stats.x - half, stats.x + half)
+
+
+## Quantil 97,5% da t de Student: tabela até 9 graus de liberdade; acima, a expansão de
+## Cornish-Fisher (erro < 0,0005).
+static func _t975(df: int) -> float:
+	const SMALL := [12.706205, 4.302653, 3.182446, 2.776445, 2.570582, 2.446912, 2.364624, 2.306004, 2.262157]
+	if df <= SMALL.size():
+		return SMALL[df - 1]
+	const Z := 1.959964
+	return Z + (Z ** 3 + Z) / (4.0 * df) + (5.0 * Z ** 5 + 16.0 * Z ** 3 + 3.0 * Z) / (96.0 * df * df) \
+		+ (3.0 * Z ** 7 + 19.0 * Z ** 5 + 17.0 * Z ** 3 - 15.0 * Z) / (384.0 * df ** 3)
+
+
+## Média, erro-padrão da média (NAN com menos de 2 valores) e quantos valores não são NAN.
+static func _mean_se(values: PackedFloat64Array) -> Vector3:
 	var clean := PackedFloat64Array()
 	for v in values:
 		if not is_nan(v):
 			clean.append(v)
 	if clean.is_empty():
-		return Vector3(NAN, NAN, NAN)
+		return Vector3(NAN, NAN, 0.0)
 	var mean := 0.0
 	for v in clean:
 		mean += v
 	mean /= clean.size()
 	if clean.size() < 2:
-		return Vector3(mean, NAN, NAN)
+		return Vector3(mean, NAN, clean.size())
 	var ss := 0.0
 	for v in clean:
 		ss += (v - mean) * (v - mean)
-	var half := 1.96 * sqrt(ss / (clean.size() - 1) / clean.size())
-	return Vector3(mean, mean - half, mean + half)
+	return Vector3(mean, sqrt(ss / (clean.size() - 1) / clean.size()), clean.size())
 
 
 static func _num_or_dash(v: float) -> String:

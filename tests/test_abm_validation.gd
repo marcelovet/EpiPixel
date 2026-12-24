@@ -32,7 +32,7 @@ func _check_against_ode(model_id: String, overrides: Dictionary, density: bool, 
 	var abm_peak := AbmMetrics.peak(e.result["inf_mean"], e.result["t"])
 	var how := "pico da curva média"
 	if not of_mean_curve:
-		abm_peak = Vector2(_mean(e.result["peak_times"]), _mean(e.result["peaks"]))
+		abm_peak = Vector2(IndicatorsPanel._mean_se(e.result["peak_times"]).x, IndicatorsPanel._mean_se(e.result["peaks"]).x)
 		how = "média dos picos"
 	print("    %s: pico EDO %.1f em t=%.1f; ABM (%s, %d réplicas) %.1f em t=%.1f" % [label, ode_peak.y, ode_peak.x,
 		how, replicas, abm_peak.y, abm_peak.x])
@@ -74,10 +74,3 @@ func test_7_early_extinction_probability() -> void:
 		var se := sqrt(p * (1.0 - p) / n)
 		print("    I₀=%d: extinção precoce observada %.3f; teórica %.3f (EP %.3f)" % [i0, p_hat, p, se])
 		assert_near(p_hat, p, 3.0 * se, "extinção precoce com I₀ = %d" % i0)
-
-
-func _mean(values: PackedFloat64Array) -> float:
-	var total := 0.0
-	for v in values:
-		total += v
-	return total / values.size()

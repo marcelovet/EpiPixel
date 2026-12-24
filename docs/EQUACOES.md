@@ -442,7 +442,11 @@ Implementação: `core/abm/abm_metrics.gd`, `core/abm/ensemble.gd`.
   comparado com q^I₀ (seção 4.5).
 - **Réplicas**: n rodadas com seeds derivadas da seed base; média pontual e faixa
   de 95% pelos percentis 2,5 e 97,5 com interpolação linear (tipo 7 de Hyndman &
-  Fan, 1996). Os indicadores mostram a média e o IC 95% da média (±1,96·dp/√n).
+  Fan, 1996). Os indicadores mostram a média e o IC 95% da média (±t·dp/√n,
+  com t de Student e n − 1 graus de liberdade). O dia do pico só conta as réplicas com epidemia, isto é, sem
+  extinção precoce. **Limite do intervalo:** quando a extinção é rara (3% das rodadas), metade dos conjuntos de 20
+  réplicas não tem nenhuma, e o intervalo de 95% da diferença de casos cobre o valor certo só em 58% das vezes; com
+  100 réplicas, em 92% (revisão independente, documento 24).
 
 ### 6.5 ABM × EDO: comportamentos sem correspondência direta na EDO
 

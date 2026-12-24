@@ -15,7 +15,10 @@ const UI_INTERVAL := 0.1
 ## Espera após a última mudança antes de recalcular B.
 const DEBOUNCE := 0.25
 const DEFAULT_REPLICAS := 20
-const ROWS := ["COMPARE_CASES", "COMPARE_PEAK", "COMPARE_PEAK_DAY"]
+## As três primeiras vêm de ode_outcome e paired_differences; a última, de early_extinct.
+const ROWS := ["COMPARE_CASES", "COMPARE_PEAK", "COMPARE_PEAK_DAY", "COMPARE_EXTINCT"]
+## Com alguma rodada extinta e menos réplicas que isto, a tela sugere aumentar.
+const ENOUGH_REPLICAS := 100
 const COLUMNS := ["", "COMPARE_ODE_A", "COMPARE_ODE_B", "COMPARE_DIFF", "COMPARE_ABM_A", "COMPARE_ABM_B", "COMPARE_DIFF_CI"]
 
 var a: Scenario
@@ -207,7 +210,18 @@ func _refresh() -> void:
 			notes.append(tr("WARN_ABM_OFF") % controllers[k].error)
 		elif controllers[k].ensemble != null:
 			notes.append(tr("COMPARE_PROGRESS") % ["AB"[k], int(round(100.0 * controllers[k].ensemble_progress()))])
+	_add_extinction_notes(notes)
 	_note.text = " ".join(notes)
+
+
+func _add_extinction_notes(notes: PackedStringArray) -> void:
+	var diffs := paired_differences()
+	if diffs.is_empty() or controllers[0].ensemble_result["early_extinct"] + controllers[1].ensemble_result["early_extinct"] == 0:
+		return
+	var pairs := int(IndicatorsPanel._mean_se(diffs[2]).z)
+	notes.append(tr("COMPARE_NOTE_EXTINCT") % [pairs, diffs[2].size()])
+	if diffs[2].size() < ENOUGH_REPLICAS:
+		notes.append(tr("COMPARE_NOTE_MORE") % ENOUGH_REPLICAS)
 
 
 func _update_chart() -> void:
@@ -238,7 +252,8 @@ func ode_outcome(k: int) -> PackedFloat64Array:
 	return PackedFloat64Array([run.recorder.cumulative[-1], run.summary["peak_value"], run.summary["peak_t"]])
 
 
-## B − A em cada réplica (mesma seed): casos, pico e dia do pico. Vazio enquanto rodam.
+## B − A em cada réplica (mesma seed): casos, pico e dia do pico (NAN se uma das duas rodadas
+## se apagou cedo). Vazio enquanto rodam.
 func paired_differences() -> Array[PackedFloat64Array]:
 	var out: Array[PackedFloat64Array] = []
 	var ra := controllers[0].ensemble_result
@@ -256,7 +271,7 @@ func paired_differences() -> Array[PackedFloat64Array]:
 func _update_table() -> void:
 	var ode := [ode_outcome(0), ode_outcome(1)]
 	var diffs := paired_differences()
-	for row in ROWS.size():
+	for row in 3:
 		var decimals := 1
 		var texts := [Fmt.num(ode[0][row], decimals), Fmt.num(ode[1][row], decimals), _signed(ode[1][row] - ode[0][row])]
 		for k in 2:
@@ -267,13 +282,24 @@ func _update_table() -> void:
 			texts.append("…")
 		else:
 			var ci := IndicatorsPanel._mean_ci(diffs[row])
-			texts.append(tr("COMPARE_CI") % [_signed(ci.x), _signed(ci.y), _signed(ci.z)])
-		for column in texts.size():
-			_cells[row * texts.size() + column].text = texts[column]
+			texts.append(tr("COMPARE_CI") % [_signed(ci.x), _signed(ci.y), _signed(ci.z)] if not is_nan(ci.y) else _signed(ci.x))
+		_set_row(row, texts)
+	var extinct := ["—", "—", "—"]
+	for k in 2:
+		var result := controllers[k].ensemble_result
+		extinct.append(tr("COMPARE_EXTINCT_VALUE") % [result["early_extinct"], result["n"]] if result.has("cases") else "…")
+	extinct.append("…" if diffs.is_empty() else _signed(controllers[1].ensemble_result["early_extinct"]
+		- controllers[0].ensemble_result["early_extinct"], 0))
+	_set_row(3, extinct)
 
 
-static func _signed(v: float) -> String:
-	return ("+" if v > 0.0 else "") + Fmt.num(v, 1)
+func _set_row(row: int, texts: Array) -> void:
+	for column in texts.size():
+		_cells[row * texts.size() + column].text = texts[column]
+
+
+static func _signed(v: float, decimals: int = 1) -> String:
+	return ("+" if v > 0.0 else "") + Fmt.num(v, decimals)
 
 
 # --- Construção da interface ----------------------------------------------------

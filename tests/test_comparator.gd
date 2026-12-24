@@ -125,3 +125,43 @@ func test_actions_without_ode_counterpart() -> void:
 		c.apply_now()
 		assert_true(is_nan(c.ode_outcome(1)[0]))
 		assert_eq(c._cells[1].text, "—"))
+
+
+## A30: as rodadas que se apagam cedo aparecem na tabela e não entram no dia do pico.
+func test_early_extinctions_are_shown_apart() -> void:
+	var s := _small()
+	s.config.replicas = 20
+	s.values["I0"] = 2.0
+	await _with_comparator(s, func(c: Comparator) -> void:
+		c.select_factor("gamma")
+		c.set_value(0.2)
+		c.apply_now()
+		_finish(c)
+		var ra := c.controllers[0].ensemble_result
+		var rb := c.controllers[1].ensemble_result
+		assert_true(rb["early_extinct"] > 0 and rb["early_extinct"] < 20, "há rodadas dos dois tipos em B")
+		var gone := 0
+		var pairs := 0
+		var total := 0.0
+		for i in 20:
+			gone += int(is_nan(rb["peak_times"][i]))
+			if not is_nan(ra["peak_times"][i]) and not is_nan(rb["peak_times"][i]):
+				pairs += 1
+				total += rb["peak_times"][i] - ra["peak_times"][i]
+		assert_eq(gone, rb["early_extinct"], "sem dia do pico só nas extintas")
+		assert_true(c._cells[17].text.begins_with(Comparator._signed(total / pairs)), c._cells[17].text)
+		var row: Array = c._cells.slice(18, 24).map(func(l: Label) -> String: return l.text)
+		assert_eq(row.slice(0, 3), ["—", "—", "—"], "a EDO não tem extinção")
+		assert_eq(row[4], "%d de 20" % rb["early_extinct"])
+		assert_true(c._note.text.contains("%d pares" % pairs), c._note.text)
+		assert_true(c._note.text.contains("100 réplicas"), "sugere mais réplicas"))
+
+
+## Sem epidemia em nenhuma rodada, não há dia do pico.
+func test_no_epidemic_has_no_peak_day() -> void:
+	var s := _small()
+	s.values["gamma"] = 3.0
+	await _with_comparator(s, func(c: Comparator) -> void:
+		_finish(c)
+		assert_eq(c._cells[15].text, "—", "dia do pico em A")
+		assert_eq(c._cells[17].text, "—", "diferença"))
