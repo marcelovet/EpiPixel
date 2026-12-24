@@ -51,6 +51,8 @@ var _map_select: OptionButton
 var _root: VBoxContainer
 var _top: Container
 var _guided: bool = false
+## Modo guiado, à espera de uma previsão: nada na tela pode dar a resposta.
+var _predicting: bool = false
 var _flux_scale: float = 1.0
 var _dirty: bool = false
 var _model_select: OptionButton
@@ -66,6 +68,8 @@ var _time: TimeControls
 var _diagram: CompartmentDiagram
 var _equations: EquationView
 var _indicators: IndicatorsPanel
+## Indicadores e quadro do ABM.
+var _results: VBoxContainer
 var _abm_panel: AbmPanel
 var _actions_panel: ActionsPanel
 var _world: WorldView
@@ -388,7 +392,7 @@ func _restart_abm(warnings: PackedStringArray) -> void:
 	_indicators.set_abm_visible(abm_enabled)
 	_abm_report.get_parent().visible = abm_enabled
 	_world.get_parent().visible = abm_enabled
-	_level_select.visible = abm_enabled
+	_level_select.visible = abm_enabled and not _guided
 	if not abm_enabled:
 		set_world_level(WorldView.Level.OVERVIEW)
 		abm.stop()
@@ -474,9 +478,24 @@ func start_guide(panel: Control) -> void:
 	_actions_panel.visible = false
 	_abm_panel.visible = false
 	_level_select.visible = false
+	_description.visible = false
 	_right_box.add_child(panel)
 	_right_box.move_child(panel, 0)
 	unlock_params(PackedStringArray())
+
+
+func set_predicting(on: bool) -> void:
+	_predicting = on
+	_results.visible = not on
+	_update_chart()
+
+
+## Corta a série no dia atual.
+func _until_now(series: Dictionary) -> void:
+	var last := (series.get("t", recorder.t) as PackedFloat64Array).bsearch(cursor_t + 1e-6, false)
+	for key: String in ["values", "band_lo", "band_hi"]:
+		if series.has(key):
+			series[key] = (series[key] as PackedFloat64Array).slice(0, last)
 
 
 ## Trava os parâmetros, menos os da lista, que ficam destacados.
@@ -568,6 +587,11 @@ func _update_chart() -> void:
 					"markers": false})
 			refs.append({"value": 1.0, "color": Color(0.9, 0.4, 0.4), "label": tr("CHART_RT_THRESHOLD")})
 			y_label = tr("CHART_Y_RT")
+	if _guided:
+		for s in series:
+			_until_now(s)
+	if _predicting:
+		refs.clear()
 	_chart.marks = _action_marks()
 	_chart.set_data(recorder.t, series, refs, tr("CHART_X"), y_label)
 	_chart.tooltip_text = tr(CHART_KEYS[chart_mode] + "_TIP")
@@ -926,11 +950,13 @@ func _build_ui() -> void:
 	_equations = EquationView.new()
 	_equations.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_box.add_child(_equations)
-	right_box.add_child(_header("PANEL_INDICATORS"))
+	_results = VBoxContainer.new()
+	right_box.add_child(_results)
+	_results.add_child(_header("PANEL_INDICATORS"))
 	_indicators = IndicatorsPanel.new()
-	right_box.add_child(_indicators)
+	_results.add_child(_indicators)
 	var report_box := VBoxContainer.new()
-	right_box.add_child(report_box)
+	_results.add_child(report_box)
 	report_box.add_child(_header("PANEL_ABM_REPORT"))
 	_abm_report = AbmReport.new()
 	_abm_report.size_flags_horizontal = Control.SIZE_EXPAND_FILL

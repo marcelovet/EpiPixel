@@ -70,6 +70,7 @@ func open_tutorial(index: int) -> void:
 	guided.start_guide(panel)
 	guided.load_scenario(tutorials[index].scenario)
 	panel.unlocked.connect(guided.unlock_params)
+	panel.predicting.connect(guided.set_predicting)
 	panel.finished.connect(func() -> void: Progress.mark(tutorials[tutorial_index].id))
 	panel.menu_requested.connect(open_menu, CONNECT_DEFERRED)
 	panel.next_requested.connect(func() -> void: open_tutorial(tutorial_index + 1), CONNECT_DEFERRED)

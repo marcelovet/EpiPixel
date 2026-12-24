@@ -98,6 +98,7 @@ func select_factor(id: String) -> void:
 
 func set_value(v: Variant) -> void:
 	_factor_value = v
+	_show_value()
 	_schedule()
 
 
@@ -394,13 +395,23 @@ func _build_value_control() -> void:
 		spin.step = factor.step
 		spin.custom_minimum_size.x = 110
 		spin.suffix = factor.unit
-		spin.set_value_no_signal(_factor_value)
 		spin.value_changed.connect(set_value)
 		_value_b.add_child(spin)
+		_show_value()
 		return
 	var option := OptionButton.new()
 	for name in factor.choice_names:
 		option.add_item(name)
-	option.select(maxi(0, factor.choices.find(_factor_value)))
 	option.item_selected.connect(func(i: int) -> void: set_value(factor.choices[i]))
 	_value_b.add_child(option)
+	_show_value()
+
+
+## Põe o valor de B no controle, sem disparar outra mudança.
+func _show_value() -> void:
+	var control := _value_b.get_child(1)
+	if control is SpinBox:
+		(control as SpinBox).set_value_no_signal(_factor_value)
+		(control as SpinBox).get_line_edit().text = "%s %s" % [_factor_value, factor.unit]
+	else:
+		(control as OptionButton).select(maxi(0, factor.choices.find(_factor_value)))

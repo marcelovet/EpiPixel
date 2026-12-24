@@ -169,10 +169,31 @@ func test_guided_lab_is_locked() -> void:
 		game.open_tutorial(0)
 		await _frames(2)
 		assert_true(not game.guided._actions_panel.is_visible_in_tree() and not game.guided._abm_panel.is_visible_in_tree())
-		assert_true(not game.guided._model_select.is_visible_in_tree())
+		assert_true(not game.guided._model_select.is_visible_in_tree() and not game.guided._level_select.is_visible_in_tree())
 		game.guided.set_world_level(WorldView.Level.CLOSE)
 		assert_eq(game.guided._world.level, WorldView.Level.OVERVIEW)
 		assert_true(game.panel.is_visible_in_tree()))
+
+
+## Antes de o estudante prever, a tela não mostra a resposta: curva só até o dia atual, sem a
+## linha de equilíbrio, sem indicadores e sem a descrição do modelo.
+func test_predictions_come_before_the_answer() -> void:
+	await _with_game(func(game: Game) -> void:
+		game.open_tutorial(1)
+		await _frames(2)
+		var lab: Control = game.guided
+		assert_eq(game.panel.tutorial.steps[0]["type"], "predict")
+		assert_true(not lab._description.is_visible_in_tree(), "descrição")
+		assert_true(not lab._indicators.is_visible_in_tree() and not lab._abm_report.is_visible_in_tree(), "indicadores")
+		assert_true(lab._chart._refs.is_empty(), "equilíbrio")
+		assert_eq(lab._chart._series[0]["values"].size(), 1, "EDO só no dia 0")
+		game.panel.choose(2)
+		game.panel.advance()
+		lab.set_cursor(20.0)
+		await _frames(2)
+		assert_true(lab._indicators.is_visible_in_tree(), "depois da previsão, aparecem")
+		var drawn: PackedFloat64Array = lab._chart._series[0]["values"]
+		assert_true(drawn.size() > 100 and drawn.size() < lab.recorder.t.size(), "até o dia 20"))
 
 
 func test_broken_progress_file_is_ignored() -> void:

@@ -5,6 +5,8 @@ extends VBoxContainer
 
 ## Parâmetros que o passo libera (vazio = todos travados).
 signal unlocked(params: PackedStringArray)
+## O passo pede uma previsão que ainda não foi feita.
+signal predicting(on: bool)
 signal finished
 signal next_requested
 signal menu_requested
@@ -58,6 +60,7 @@ func choose(choice: int) -> void:
 			_options[k].disabled = k != choice
 		_complete()
 		_feedback.text = tr("TUT_PREDICTED")
+		predicting.emit(false)
 		return
 	var question := tutorial.quiz[index - tutorial.steps.size()]
 	if not _tried.has(choice):
@@ -131,6 +134,7 @@ func _go(to: int) -> void:
 	add_child(_next)
 	add_child(HSeparator.new())
 	unlocked.emit(free)
+	predicting.emit(index < steps and tutorial.steps[index]["type"] == "predict")
 
 
 func _show_end() -> void:

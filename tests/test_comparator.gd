@@ -43,6 +43,7 @@ func test_changing_the_factor_undoes_the_previous_one() -> void:
 		c.set_value(0.2)
 		c.apply_now()
 		assert_near(c.b.values["gamma"], 0.2, 0.0)
+		assert_near((c._value_b.get_child(1) as SpinBox).value, 0.2, 1e-9, "o controle mostra o valor")
 		assert_near(c.a.values["gamma"], 0.1, 0.0, "A não muda")
 		c.select_factor("beta")
 		c.set_value(0.4)
