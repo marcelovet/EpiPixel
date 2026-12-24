@@ -136,15 +136,18 @@ confirmar na simulação, a missão muda, não o motor.
 - **Arrastar as ações no gráfico.**
 - **Vacinar por tipo de lugar** (escola, trabalho). A EDO recebe as mesmas doses ao acaso, e a tela avisa que o alvo não é representado.
 
-### A decidir antes da 3ª entrega (parecer 20 do consultor)
+### A decidir antes da 3ª entrega (pareceres 20 e 22 do consultor)
 
 Nada disto muda ainda as decisões aprovadas:
 
 - **Gatilho em vez de dia fixo:** nas réplicas, a epidemia começa antes ou depois, e um bom plano reativo pode ser reprovado só por isso.
   Opções: gravar a ação com a condição em que foi tomada ("20 infecciosos") ou usar I₀ alto o bastante para sincronizar as réplicas.
 - **Sucesso de não agir** ao lado do sucesso do plano, nas mesmas seeds: com poucos casos iniciais, a epidemia pode sumir por acaso.
-- **Corte de 80%:** com 32 acertos em 40, um plano de 75% passa em 30% dos sorteios de seeds, e um de 85% é reprovado em 13%. Com 80 em 100,
+- **Corte de 80%:** com 32 acertos em 40, um plano de 75% passa em 30% dos sorteios de seeds, e um de 85% é reprovado em 14%. Com 80 em 100,
   15% e 7%. Mostrar o intervalo ou usar 100 réplicas; planos de referência com pelo menos 90%.
+
+Ordem de preferência do consultor: mostrar o sucesso de não agir; gatilho (I₀ alto eliminaria a extinção precoce, que é parte do que se quer
+ensinar); 100 réplicas se o tempo permitir, senão 40 com o intervalo à vista.
 
 ## 7. Critério de aceite
 

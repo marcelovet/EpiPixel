@@ -21,6 +21,9 @@ A explicação pelo acaso se confirma. **O ajuste:** com mais réplicas, o mapa 
 casos e 3 nas rodadas sem introdução). Se houver efeito do mapa nos bovinos, ele é da ordem de 10%. Não isolamos a causa. Uma hipótese é que os
 animais silvestres diferem em quanto chegam ao pasto, conforme o abrigo.
 
+**Nota posterior** ([parecer 22](22-parecer-ajustes-mundo.md)): com mais 1200 rodadas do consultor, a diferença nos casos cai para 1,2 ± 0,8 bovino, compatível
+com zero. O efeito de "cerca de 10%" não se confirma. Sobra um sinal fraco nas rodadas sem introdução (73,6% ± 0,8 no mapa, contra 71,5%).
+
 O guia agora diz "de cerca de 79 para cerca de 12", conta que em seis de cada sete rodadas quase nenhum bovino adoece, e aponta o indicador
 *β no mapa / β digitado*.
 
