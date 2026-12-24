@@ -134,9 +134,10 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
     ABM evita cerca de 75% dos casos, e a EDO, 29%. Quem o doente encontra em casa, e quantas vezes?
 37. **A festa.** No SIR padrão, escolha *Aglomeração no dia 12*. O pico sobe 5% na EDO e chega três dias antes, mas
     o total de casos quase não muda. Mude a festa para o dia 40: o pico não se altera. Por quê?
-38. **Fechar a fronteira.** No SIR padrão, ponha I₀ = 0 e escolha *Viajantes e barreira*. Depois, remova a barreira.
-    No ABM, ela reduz os casos trazidos de 80 para cerca de 9 e atrasa o pico do dia 35 para o 71, mas o pico tem
-    quase o mesmo tamanho. O que uma barreira de 90% consegue, e o que não consegue?
+38. **Fechar a fronteira.** No SIR padrão, ponha I₀ = 0 e escolha *Viajantes e barreira*. Os eventos acrescentam
+    mais de 900 casos: sem viajantes, não haveria epidemia. Quantos desses casos a barreira de 90% evita? (Cerca de
+    1%.) Agora remova a barreira e compare: ela reduz os casos trazidos de fora de 20 para 4 e atrasa o pico do ABM
+    do dia 35 para o 73. O que uma barreira consegue, e o que não consegue?
 39. **Animais em trânsito.** No mapa *Granja*, escolha *Trânsito entre baias*. O pico no ABM fica cerca de 7 vezes
-    maior, e a EDO não muda nada. Acrescente uma *Barreira sanitária* no dia 0, por 1000 dias. O que a EDO não
-    sabe sobre as baias?
+    maior, e a EDO não muda nada. Acrescente uma *Barreira sanitária* no dia 0, por 1000 dias: ela evita 60% dos
+    casos no ABM e nenhum na EDO. O que a EDO não sabe sobre as baias?

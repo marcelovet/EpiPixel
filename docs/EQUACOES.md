@@ -788,6 +788,9 @@ mudança). As correspondências abaixo são derivações próprias.
 - **Vacinação:** as doses vão só para suscetíveis, isto é, supõe-se triagem. No SIRV *leaky* (ε = 0,9; 30
   doses/dia; estoque de 500), sem triagem o programa evitaria 52% dos casos em vez de 55%, se começasse no dia
   0, e 12% em vez de 25%, no dia 25 (cálculo da revisão independente, `docs/revisao/12-parecer-fase-3c.md`, §3).
+- **Quem cada ação atinge** (`Intervention.resolve`): o abate, só espécies `cullable`; máscara, medo,
+  autoisolamento e aglomeração, só espécies `people` (`data/populacoes/*.json`). Com *Uma espécie*, os indivíduos
+  são genéricos e valem como pessoas.
 - O R₀, o tamanho final teórico, o equilíbrio e a extinção exibidos são os da epidemia **sem** medidas. Rₜ,
   pico e casos são os observados.
 
@@ -813,6 +816,11 @@ medida, a referência não aparece, e o efeito é medido só no ABM. Só espéci
 `data/populacoes/*.json` podem ser abatidas.
 
 ### 10.3 Efeito das medidas
+
+A comparação retira só medidas e comportamentos. Os **eventos** (viajantes, aglomeração, trânsito) ficam nos dois
+lados, porque a pergunta é o que a medida evita, e não o que aconteceria sem o evento (revisão independente, A24).
+O efeito dos eventos aparece à parte: casos e pico com eventos menos os sem eventos, numa epidemia sem nenhuma
+medida, em números absolutos, porque sem eventos pode não haver caso nenhum.
 
 Cada réplica do ABM roda com e sem as medidas, com a mesma seed. As duas são idênticas até a primeira medida. A
 fração de casos evitados é a razão das médias, r = Σ(evitados)/Σ(casos sem medidas), com IC 95% pelo método
@@ -849,10 +857,16 @@ com m a redução máxima, h a prevalência que produz metade dela e L o atraso.
 a ideia de Capasso & Serio (1978); a forma exata e o atraso são escolhas deste projeto. Só a exposição de quem
 se infecta cai: a infecciosidade não muda. Antes do início, P = 0.
 
+- **Por que φ, e não φ².** A definição é "contatos por pessoa × φ". Se todos reduzem a atividade a φ e os contatos
+  se repartem entre os que circulam, as chances de encontro são φ·φ/φ = φ. O φ² corresponde a pessoas que deixam
+  de ir a um espaço que continua do mesmo tamanho (revisão independente).
+- **Várias espécies.** Contato é recíproco, mas aqui só cai a exposição de quem tem medo: com medo nas pessoas, os
+  contatos bovino → pessoa caem, e os pessoa → bovino, não.
 - **Rₜ** inclui φ. O R₀ exibido, não.
 - **EDO:** a prevalência passada é interpolada na grade de tempo. L deve ser zero ou ao menos Δt.
 - **Referência:** φ é atualizado uma vez por passo Δt, com a prevalência da própria rodada. Com medo, portanto,
-  ela deixa de ser um Gillespie exato.
+  ela deixa de ser um Gillespie exato. O erro é desprezível: pico médio de 103,49 ± 0,08 com φ fixo por 0,1 dia e
+  103,36 ± 0,08 com φ contínuo (revisão independente, 20 000 rodadas).
 - **Ondas:** com atraso, as pessoas relaxam depois que a prevalência já caiu. No SIR padrão com m = 0,9, h = 0,01
   e L = 14 dias, a EDO tem picos nos dias 21 (94 infectados) e 100 (13). Sem atraso, há um só.
 
@@ -864,6 +878,11 @@ densidade de participantes é aN, logo o par participante–participante tem β�
     λ_participante = β·I/N + β·(M/a − 1)·I_p/N
 
 com I_p os infecciosos que participam. Com a = 1, R = M·R₀. Os contatos com quem não participa não mudam.
+Isso vale em campo aberto. Num mapa, quem vai ao evento deixa de encontrar quem ficou em casa, e o ABM se afasta um
+pouco da fórmula.
+
+Só acontece uma aglomeração por vez, em toda a população: a que começaria durante outra é descartada, na EDO e no
+ABM, com um aviso (revisão independente, A23).
 
 No ABM, os participantes se misturam num quadrado, e cada um volta para onde estaria quando o evento acaba. O lado
 do quadrado é o que dá M·c̄ contatos, a partir da densidade exata da distância entre dois pontos ao acaso num
@@ -872,9 +891,16 @@ todos: a EDO usa M ≤ aN/c̄.
 
 ### 10.7 Viajantes
 
-Chegadas de Poisson à taxa ρ. Cada uma leva um suscetível sorteado ao compartimento de infectado, sem infectante
-local. Sem transmissão local (β = 0), os casos seguem uma Poisson de média ρ·t. Viajantes contam como casos, mas
-não mudam a matriz de próxima geração, nem o R₀.
+Chegadas de Poisson à taxa ρ. Cada viajante toma o lugar de um indivíduo sorteado na população toda, e só vira
+caso se ele era suscetível: na EDO e na referência, S → infectado à taxa ρ·S/N, sem infectante local. Equivale a uma
+força de infecção externa constante, ρ/N (Keeling & Rohani, 2008, p. 209–212, conforme a revisão independente).
+Viajantes contam como casos, mas não mudam a matriz de próxima geração, nem o R₀.
+
+Sem transmissão local (β = 0), cada pessoa é sorteada ao menos uma vez com probabilidade p = 1 − e^(−ρt/N), e os
+casos são binomiais (N, p), quase uma Poisson de média ρ·t enquanto ρt ≪ N.
+
+Até o commit `b13de6b`, cada chegada infectava um suscetível com certeza. No SIR padrão com 0,5 viajante por dia,
+isso levava a epidemia a 995 casos em 200 dias, todos os suscetíveis; o correto é 942, contra 936 sem viajantes (A20).
 
 ### 10.8 Autoisolamento
 
@@ -887,8 +913,9 @@ mapa (`AbmCalibration.stay_home_ratio`). Na vila, quem fica em casa tem 0,32 dos
 
 ### 10.9 Trânsito e barreira
 
-- **Trânsito:** cada animal muda para uma baia sorteada à taxa θ. O número médio de contatos não muda, então a EDO
-  não vê efeito nenhum.
+- **Trânsito:** cada animal muda de baia à taxa θ, trocando de lugar com outro sorteado. A ocupação das baias não
+  varia, logo o número médio de contatos não muda, e a EDO não vê efeito nenhum. (Com mudança para uma baia ao
+  acaso, a ocupação passaria a variar, e os contatos médios subiriam 6%: A21.)
 - **Barreira de eficácia e:** multiplica por 1 − e as chegadas de viajantes, o trânsito, as saídas do território e
   os desvios de rotina. Quando muda os contatos do mapa, o β_eq é medido de novo.
 
@@ -901,7 +928,7 @@ dos picos; `tests/test_behavior_events.gd`):
 | Autoisolamento | 156,4 | 159,9 | 2,2 | 147,0 |
 | Medo sem atraso | 101,8 | 103,4 | 0,9 | 91,4 |
 | Medo com atraso | 162,6 | 159,0 | 2,3 | 152,9 |
-| Viajantes e barreira | 343,2 | 341,9 | 1,9 | 332,4 |
+| Viajantes e barreira | 336,5 | 335,6 | 1,9 | 326,7 |
 | Aglomeração | 386,0 | 382,9 | 2,2 | 376,5 |
 
 A média dos picos fica acima da EDO porque cada rodada tem o pico em outro dia e escolhe o seu máximo.
@@ -909,8 +936,10 @@ A média dos picos fica acima da EDO porque cada rodada tem o pico em outro dia 
 20. **Autoisolamento em casa:** na vila, com adesão 0,8, ele evita 75% dos casos no ABM, contra 29% na EDO. A
     redução dos contatos está certa: com transmissão muito fraca, os casos caem como o previsto. A diferença
     aparece com transmissão forte, quando o doente em casa só alcança os mesmos poucos moradores, que se esgotam.
+    A revisão independente isolou esse mecanismo em casas de 5 pessoas, com o isolado mantendo 0,32 dos contatos:
+    sorteados na população toda, evitam-se 33% dos casos; sempre com os mesmos 4 moradores, 72%.
 21. **Trânsito entre baias:** sem ele, a infecção fica nas baias iniciais. Com 0,05 troca por animal por dia, o
-    pico médio na granja vai a 220 infectados, 7 vezes o de sem trânsito; a EDO não muda.
+    pico médio na granja vai a 202 infectados, 7 vezes o de sem trânsito (30); a EDO não muda.
 
 ---
 
@@ -942,5 +971,5 @@ A média dos picos fica acima da EDO porque cada rodada tem o pico em outro dia 
 
 **Nota sobre os capítulos citados:** os números de capítulo de Keeling & Rohani
 (2: modelos simples; 3: heterogeneidades do hospedeiro; 6: dinâmica estocástica;
-8: controle) foram citados de memória e devem ser conferidos no livro antes de
-uso em material didático.
+8: controle) foram conferidos no sumário do livro pela revisão independente
+(`docs/revisao/15-parecer-comportamento.md`).

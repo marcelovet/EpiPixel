@@ -62,6 +62,10 @@ scenes/main.gd (orquestra) ◄────────────────�
   parcial, o `CompiledModel` de cada trecho tem camadas (quem adere e quem não). O medo depende do passado: é um
   fator dos contatos (`contact_scale`) que a `Timeline` atualiza a cada avaliação. O abate só existe no ABM e só atinge
   espécies com `"cullable": true` na população.
+  `Intervention.resolve` aplica as regras de alcance num ponto só, para EDO, referência e ABM: máscara, medo,
+  autoisolamento e aglomeração só atingem espécies com `"people": true`, e só há uma aglomeração por vez.
+- **Efeito**: `Ensemble` compara cada réplica com ela mesma sem as medidas, mantendo os eventos, e mostra à parte o
+  efeito dos eventos. Com medidas e eventos juntos, cada réplica roda três vezes.
 - **Calibração com lugares**: `AbmController.prepare` mede c̄ e devolve o modelo com os β do mapa
   (`ContactBasis`); a cena integra a EDO com ele, e o ABM usa o mesmo modelo.
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o
