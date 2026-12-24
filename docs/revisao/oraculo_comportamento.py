@@ -1,6 +1,6 @@
 """Oráculo independente da 2ª entrega da Fase 3c. Só numpy; não lê o código do jogo.
 
-Uso: python3 -I oraculo_comportamento.py [edo|medo|casa|viajantes]
+Uso: python3 -I oraculo_comportamento.py [edo|medo|casa|viajantes|leaky]
 """
 import sys
 import numpy as np
@@ -105,7 +105,7 @@ def home(rng, runs, fixed, a, r=0.32, d=0.5, size=5, I0=5):
     return x.mean(), x.std(ddof=1) / np.sqrt(runs)
 
 
-what = sys.argv[1:] or ["edo", "medo", "casa", "viajantes"]
+what = sys.argv[1:] or ["edo", "medo", "casa", "viajantes", "leaky"]
 rng = np.random.default_rng(314)
 if "edo" in what:
     c0, y0, h, _ = ode()
@@ -129,3 +129,16 @@ if "viajantes" in what:
         for T in (200, 1000):
             a = ode(T=T, trav=rate); b = ode(T=T, trav=rate, scaled=True)
             print("viajantes %.1f/dia, %d dias: chegadas fixas %.0f casos (%.0f de fora) | x S/N %.0f (%.0f)" % (rate, T, a[0], a[3], b[0], b[3]))
+if "leaky" in what:
+    # Vacina leaky, I0 = 0, 0,5 viajante/dia: força externa rho/N só em S, ou também em V com (1 - eps).
+    for p0, eps in ((0, .5), (.9, .5), (1, .5), (1, .3)):
+        out = []
+        for ext in (0.0, 1 - eps):
+            S, V, I, c, h = N * (1 - p0), N * p0, 0.0, 0.0, 0.01
+            f = lambda S, V, I: ((B * I / N + .5 / N) * S, (B * I / N * (1 - eps) + ext * .5 / N) * V, G * I)
+            for _ in range(20000):
+                a = f(S, V, I); b = f(S - h * a[0], V - h * a[1], I + h * (a[0] + a[1] - a[2]))
+                d = [h * (x + y) / 2 for x, y in zip(a, b)]
+                S -= d[0]; V -= d[1]; I += d[0] + d[1] - d[2]; c += d[0] + d[1]
+            out.append(c)
+        print("leaky p0 %.1f eps %.1f: só S %.1f casos | S e (1-eps)V %.1f" % (p0, eps, *out))
