@@ -23,7 +23,7 @@ func test_example_files_load_and_fit_every_model() -> void:
 	for path in files:
 		var pop := Population.load_file(path)
 		assert_eq(pop.error, "", "erro em " + path)
-		assert_eq(pop.count(), 2, "duas espécies em " + path)
+		assert_true(pop.count() >= 2, "várias espécies em " + path)
 		for mpath in ModelLoader.list_models():
 			assert_eq(pop.validate_for(ModelLoader.load_model(mpath)), "", "%s com %s" % [path, mpath])
 

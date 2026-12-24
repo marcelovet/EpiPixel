@@ -71,3 +71,49 @@ func test_close_homes_are_detected() -> void:
 	for path in WorldMap.list_files():
 		var example := WorldMap.load_file(path)
 		assert_true(not example.homes_closer_than(example.radius), path)
+
+
+func test_scenery_and_looks_are_checked() -> void:
+	var home := {"kind": "home", "x": 1, "y": 1, "w": 2, "h": 2, "capacity": 4}
+	var dressed := home.duplicate()
+	dressed["look"] = "barn"
+	var m := _map([home, dressed], {"scenery": [{"kind": "river", "x": 0, "y": 5, "w": 20, "h": 2}]})
+	assert_eq(m.error, "")
+	assert_eq(m.look, PackedStringArray(["home", "barn"]), "sem look, o desenho é o do tipo")
+	assert_eq(m.scenery[0]["rect"], Rect2i(0, 5, 20, 2))
+	dressed["look"] = "castle"
+	assert_true(_map([dressed]).error != "", "aparência desconhecida")
+	assert_true(_map([home], {"scenery": [{"kind": "lava", "x": 0, "y": 0, "w": 1, "h": 1}]}).error != "", "cenário desconhecido")
+	assert_true(_map([home], {"scenery": [{"kind": "river", "x": 15, "y": 0, "w": 9, "h": 1}]}).error != "", "rio fora do mapa")
+
+
+## O rio, o caminho e o desenho dos lugares não podem mudar a rodada.
+func test_scenery_does_not_change_the_run() -> void:
+	var path := WorldMap.DATA_DIR.path_join("vila_rural.json")
+	var plain: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	plain.erase("scenery")
+	for z: Dictionary in plain["zones"]:
+		z.erase("look")
+	var pop := Population.load_file("res://data/populacoes/vila_rural.json")
+	assert_eq(pop.error, "")
+	var def := ModelLoader.load_model("res://models/sir.json")
+	var runs: Array[PackedFloat32Array] = []
+	for map: WorldMap in [WorldMap.load_file(path), WorldMap.parse(plain)]:
+		var config := AbmConfig.new()
+		config.set_map(map)
+		config.profiles.clear()
+		for g in pop.count():
+			config.profiles.append(AbmProfile.from_dict(pop.species_abm[g], AbmProfile.new()))
+		var rules := AbmRules.new(CompiledModel.new(def, def.param_defaults(), false, pop))
+		assert_eq(MovementBehavior.problem(config, rules), "", "toda espécie tem o seu lugar")
+		for g in pop.count():
+			var kind := MovementBehavior.residence(config.profile(g).movement)
+			if kind >= 0:
+				assert_true(map.capacity(kind, pop.species_ids[g]) >= rules.species_agents[g], "cabem: " + pop.species_ids[g])
+		var c_bar := PackedFloat64Array()
+		c_bar.resize(16)
+		c_bar.fill(2.0)
+		var sim := AbmSim.new(rules, config, 0.1, 20.0, 7, c_bar)
+		sim.run()
+		runs.append(sim.px)
+	assert_true(runs[0].size() == 820 and runs[0] == runs[1], "posições idênticas depois de 20 dias")

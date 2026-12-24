@@ -13,6 +13,10 @@ signal cursor_requested(time: float)
 const PAD_LEFT := 64.0
 const PAD_RIGHT := 14.0
 const PAD_TOP := 30.0
+const LEGEND_ROW := 15.0
+const FONT_SIZE := 12
+## Abaixo desta largura, o cursor não mostra os valores: o quadro cobriria o gráfico.
+const READOUT_MIN_WIDTH := 320.0
 const PAD_BOTTOM := 38.0
 const MARKER_SPACING := 110.0
 
@@ -26,6 +30,8 @@ var marks: Array[Dictionary] = []
 var _t := PackedFloat64Array()
 var _series: Array[Dictionary] = []
 var _refs: Array[Dictionary] = []
+## Espaço acima do gráfico: cresce com as linhas da legenda.
+var _pad_top: float = PAD_TOP
 
 
 func _ready() -> void:
@@ -57,7 +63,24 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _plot_rect() -> Rect2:
-	return Rect2(PAD_LEFT, PAD_TOP, maxf(10.0, size.x - PAD_LEFT - PAD_RIGHT), maxf(10.0, size.y - PAD_TOP - PAD_BOTTOM))
+	return Rect2(PAD_LEFT, _pad_top, maxf(10.0, size.x - PAD_LEFT - PAD_RIGHT), maxf(10.0, size.y - _pad_top - PAD_BOTTOM))
+
+
+## Posição de cada item da legenda (série → ponto), quebrando linha quando não cabe.
+func _legend_positions(font: Font) -> Dictionary:
+	var out := {}
+	var x := maxf(PAD_LEFT + 6.0, 20.0 + font.get_string_size(y_label, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
+	var y := PAD_TOP - 12.0
+	for k in _series.size():
+		if not _series[k].get("legend", true):
+			continue
+		var width := 24.0 + font.get_string_size(_series[k]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+		if x + width - 10.0 > size.x and x > 4.0:
+			x = 4.0
+			y += LEGEND_ROW
+		out[k] = Vector2(x, y)
+		x += width
+	return out
 
 
 ## Passo "bonito" (1, 2 ou 5 × 10^n) para cerca de `target` divisões.
@@ -79,7 +102,11 @@ static func _tick(value: float, step: float) -> String:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
-	var fs := 12
+	var fs := FONT_SIZE
+	var legend := _legend_positions(font)
+	_pad_top = PAD_TOP
+	for at: Vector2 in legend.values():
+		_pad_top = maxf(_pad_top, at.y + 12.0)
 	var plot := _plot_rect()
 	draw_rect(plot, Color(0.08, 0.09, 0.12))
 	if _t.size() < 2:
@@ -179,13 +206,10 @@ func _draw() -> void:
 						next_marker += MARKER_SPACING
 
 	# Legenda
-	var lx := maxf(plot.position.x + 6.0, 4.0 + font.get_string_size(y_label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16.0)
-	for s in _series:
-		if not s.get("legend", true):
-			continue
-		ShapeIcons.draw(self, s["shape"], Vector2(lx + 5, PAD_TOP - 12), 4.5, s["color"])
-		draw_string(font, Vector2(lx + 14, PAD_TOP - 7), s["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, s["color"])
-		lx += 24.0 + font.get_string_size(s["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	for k: int in legend:
+		var at: Vector2 = legend[k]
+		ShapeIcons.draw(self, _series[k]["shape"], at + Vector2(5, 0), 4.5, _series[k]["color"])
+		draw_string(font, at + Vector2(14, 5), _series[k]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _series[k]["color"])
 
 	for k in marks.size():
 		var span: float = _t[_t.size() - 1] if not _t.is_empty() else 0.0
@@ -214,13 +238,17 @@ func _draw() -> void:
 			if times.is_empty() or si >= values.size() or is_nan(values[si]):
 				continue
 			rows.append([s, times[si], values[si]])
-		draw_rect(Rect2(label_x - 3.0, ty - 12.0, 194.0, 14.0 * rows.size() + 4.0), Color(0.05, 0.06, 0.08, 0.82))
+		var readout := size.x >= READOUT_MIN_WIDTH
+		if readout:
+			draw_rect(Rect2(label_x - 3.0, ty - 12.0, 194.0, 14.0 * rows.size() + 4.0), Color(0.05, 0.06, 0.08, 0.82))
 		for row in rows:
 			var s: Dictionary = row[0]
 			var times_v: float = row[1]
 			var v: float = row[2]
 			var p: Vector2 = to_px.call(times_v, v)
 			draw_circle(p, 3.5, s["color"])
+			if not readout:
+				continue
 			draw_string(font, Vector2(label_x, ty), "%s: %s" % [s["name"], Fmt.smart(v)], HORIZONTAL_ALIGNMENT_LEFT, 190, fs - 1, s["color"])
 			ty += 14.0
 

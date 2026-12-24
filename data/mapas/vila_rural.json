@@ -1,0 +1,24 @@
+{
+  "id": "rural_village", "name": "MAP_RURAL", "description": "MAP_RURAL_DESC",
+  "width": 64, "height": 36, "radius": 1.0,
+  "zones": [
+    {"kind": "home", "x": 1.2, "y": 0.8, "w": 1.6, "h": 1.6, "capacity": 5, "species": ["human"],
+     "repeat": {"cols": 13, "rows": 4, "dx": 3.1, "dy": 2.8}},
+    {"kind": "home", "x": 1.2, "y": 20.6, "w": 1.6, "h": 1.6, "capacity": 5, "species": ["human"],
+     "repeat": {"cols": 13, "rows": 5, "dx": 3.1, "dy": 2.8}},
+    {"kind": "market", "x": 1.2, "y": 12, "w": 7, "h": 4.5, "capacity": 150, "species": ["human"]},
+    {"kind": "work", "look": "clinic", "x": 10, "y": 12, "w": 6, "h": 4.5, "capacity": 40, "species": ["human"]},
+    {"kind": "school", "x": 18, "y": 12, "w": 9, "h": 4.5, "capacity": 200, "species": ["human"]},
+    {"kind": "work", "look": "barn", "x": 29, "y": 12, "w": 11, "h": 4.5, "capacity": 200, "species": ["human"]},
+    {"kind": "pasture", "x": 48, "y": 1, "w": 15, "h": 15, "capacity": 200, "species": ["cattle"]},
+    {"kind": "work", "x": 48, "y": 1, "w": 15, "h": 15, "capacity": 40, "species": ["human"]},
+    {"kind": "pen", "x": 48, "y": 20.5, "w": 7, "h": 5, "capacity": 100, "species": ["cattle"]},
+    {"kind": "pen", "x": 56, "y": 20.5, "w": 7, "h": 5, "capacity": 100, "species": ["cattle"]},
+    {"kind": "refuge", "x": 48, "y": 28, "w": 15, "h": 7, "capacity": 200, "species": ["wildlife"]}
+  ],
+  "scenery": [
+    {"kind": "river", "x": 43, "y": 0, "w": 3, "h": 25},
+    {"kind": "river", "x": 42, "y": 24, "w": 3, "h": 12},
+    {"kind": "path", "x": 0, "y": 17, "w": 64, "h": 2}
+  ]
+}

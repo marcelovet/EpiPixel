@@ -213,7 +213,7 @@ CHART_ABM_RUN,%s · ABM
 CHART_ABM_MEAN,%s · média ABM
 CHART_RT_COHORT,Rₜ de coorte · ABM
 CHART_STYLE_LEGEND,Grossa: EDO · fina: rodada visível do ABM · tracejada com faixa: média e 95%% de %d réplicas
-WORLD_TIP,Mapa do ABM: cada marcador é um agente; cor e forma indicam o compartimento (as mesmas do gráfico e do diagrama). O círculo no canto mostra o raio de contato r.
+WORLD_TIP,"Mapa do ABM: a cor e a forma de cada marcador indicam o compartimento (as mesmas do gráfico e do diagrama). Clique num indivíduo para ver como ele se infectou. A roda do mouse aproxima e afasta. O círculo no canto mostra o raio de contato r."
 WARN_ABM_OFF,ABM desligado: %s
 CHART_INCIDENCE_SHORT,Incidência
 CHART_STYLE_LEGEND_RUN,Grossa: EDO · fina: rodada visível do ABM (réplicas desligadas)
@@ -418,3 +418,24 @@ SCENARIO_GATHERING,"Aglomeração no dia 12"
 SCENARIO_BARRIER,"Viajantes e barreira"
 SCENARIO_TRANSIT,"Trânsito entre baias"
 COST_IMPORTED,"%s casos trazidos de fora"
+WORLD_LEVEL_TIP,"Tamanho do mapa. Ampliado: o mundo inteiro, com os desenhos. Aproximado: em dobro; arraste para mover. Esc volta à visão geral. O tamanho não muda a simulação."
+WORLD_LEVEL_OVERVIEW,Geral
+WORLD_LEVEL_ENLARGED,Ampliado
+WORLD_LEVEL_CLOSE,Aproximado
+PANEL_INSPECTOR,Indivíduo
+INSPECTOR_CLOSE,Fechar a ficha
+INSPECTOR_WHO,Nº %d
+INSPECTOR_STATE,Estado: %s
+INSPECTOR_REPLACED,"Morreu e foi reposto por outro indivíduo."
+INSPECTOR_REMOVED,"Retirado pelo abate sanitário."
+INSPECTOR_INDEX,"Caso inicial: já estava infectado no dia 0."
+INSPECTOR_NEVER,"Não se infectou nesta rodada."
+INSPECTOR_INFECTED,"Infectado no dia %s%s pelo nº %d."
+INSPECTOR_IMPORTED,"Infectado no dia %s por alguém de fora."
+INSPECTOR_MORE,"Infectou-se %d vezes; aparecem as últimas."
+INSPECTOR_SECONDARY,"Infectou %d; a cadeia que saiu dele tem %d casos."
+INSPECTOR_CHAIN,"No mapa: branco, ele; amarelo, de quem veio a infecção e quem veio dele."
+MAP_RURAL,Vila rural
+MAP_RURAL_DESC,"Vila rural: casas, escola, mercado, posto de saúde e galpão de um lado do rio; pasto, currais e mata do outro. Parte das pessoas trabalha no pasto. O rio é só desenho: não barra ninguém."
+POP_RURAL,"Vila rural: pessoas, bovinos, cães e fauna"
+POP_RURAL_DESC,"Zoonose hipotética com quatro espécies: a fauna mantém a doença e a passa a bovinos e cães, e as pessoas se infectam sobretudo dos animais. Os valores são ilustrativos, não de uma doença real."

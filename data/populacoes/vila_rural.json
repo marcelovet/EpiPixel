@@ -1,0 +1,24 @@
+{
+  "id": "vila_rural",
+  "name": "POP_RURAL",
+  "description": "POP_RURAL_DESC",
+  "map": "rural_village",
+  "species": [
+    {"id": "human", "name": "SPECIES_HUMAN", "people": true,
+     "params": {"N": 500, "I0": 0},
+     "abm": {"movement": "routine", "speed": 5}},
+    {"id": "cattle", "name": "SPECIES_CATTLE", "cullable": true,
+     "params": {"N": 120, "I0": 0},
+     "abm": {"movement": "herd", "speed": 3}},
+    {"id": "dog", "name": "SPECIES_DOG",
+     "params": {"N": 100, "I0": 0},
+     "abm": {"movement": "territory", "speed": 8, "home_range": 3, "trip_rate": 0.1, "trip_days": 0.5}},
+    {"id": "wildlife", "name": "SPECIES_WILDLIFE",
+     "params": {"N": 100, "I0": 5},
+     "abm": {"movement": "nocturnal", "speed": 8, "night_range": 12}}
+  ],
+  "waifw": [[0.05, 0.1, 0.1, 0.05],
+            [0.0, 0.2, 0.0, 0.2],
+            [0.0, 0.0, 0.1, 0.2],
+            [0.0, 0.0, 0.0, 0.2]]
+}

@@ -21,6 +21,8 @@ const CHART_KEYS := ["CHART_COMPARTMENTS", "CHART_INCIDENCE", "CHART_RT"]
 const PANEL_BG := Color(0.12, 0.13, 0.17)
 ## Atualização do gráfico e dos indicadores durante a simulação (~10 Hz).
 const UI_INTERVAL := 0.1
+## Coluna ao lado do mapa ampliado.
+const SIDE_WIDTH := 230.0
 ## Tempo máximo (ms) que um pedido de avanço do cursor roda de uma vez com ABM;
 ## o restante continua nos quadros seguintes, sem congelar a interface.
 const SEEK_SYNC_MS := 1500.0
@@ -71,6 +73,13 @@ var _indicators: IndicatorsPanel
 var _abm_panel: AbmPanel
 var _actions_panel: ActionsPanel
 var _world: WorldView
+var _inspector: Inspector
+var _level_select: OptionButton
+## Partes que somem no mapa ampliado, a coluna que as substitui e os lugares de origem.
+var _side_panels: Array[Control] = []
+var _side: VBoxContainer
+var _center: VBoxContainer
+var _right_box: VBoxContainer
 var _style_legend: Label
 var _abm_report: AbmReport
 var _ui_timer: float = 0.0
@@ -460,11 +469,15 @@ func _infectious_peak(rec: Recorder) -> Vector2:
 
 
 func _restart_abm(warnings: PackedStringArray) -> void:
-	_world.setup(definition, _abm_panel.config, model.species)
+	clear_selection()
+	_world.setup(definition, _abm_panel.config, model.species,
+		population.species_ids if population != null else PackedStringArray())
 	_indicators.set_abm_visible(abm_enabled)
 	_abm_report.get_parent().visible = abm_enabled
 	_world.get_parent().visible = abm_enabled
+	_level_select.visible = abm_enabled
 	if not abm_enabled:
+		set_world_level(WorldView.Level.OVERVIEW)
 		abm.stop()
 		return
 	abm.restart(model, _abm_panel.config, effective_dt, float(values["t_max"]))
@@ -502,10 +515,56 @@ func _warn_capacity(warnings: PackedStringArray) -> void:
 func restart_abm() -> void:
 	if not abm_enabled or model == null:
 		return
+	clear_selection()
 	abm.restart(model, _abm_panel.config, effective_dt, float(values["t_max"]))
 	cursor_t = 0.0
 	_seek_target = -1.0
 	_refresh_abm_views()
+
+
+## Nível do mapa. Fora da visão geral, os painéis dão lugar ao mapa; gráfico e ficha vão
+## para uma coluna estreita. Não mexe na rodada.
+func set_world_level(level: WorldView.Level) -> void:
+	var large := level != WorldView.Level.OVERVIEW
+	for panel: Control in _side_panels:
+		panel.visible = not large
+	_side.visible = large
+	for part: Control in [_chart_tabs, _chart, _style_legend]:
+		part.reparent(_side if large else _center, false)
+	if not large:
+		_center.move_child(_time, -1)
+	_description.reparent(_center if large else _root, false)
+	if not large:
+		_root.move_child(_description, 1)
+	# Na coluna estreita, a legenda quebra em linhas.
+	_style_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if large else TextServer.AUTOWRAP_OFF
+	_inspector.reparent(_side if large else _right_box, false)
+	_inspector.get_parent().move_child(_inspector, 0)
+	_world.set_level(level)
+	_level_select.select(level)
+
+
+## Mostra a ficha do indivíduo e destaca a cadeia dele no mapa (−1 = fecha).
+func inspect(id: int) -> void:
+	if id < 0 or not _abm_active():
+		clear_selection()
+		return
+	var names := population.species_names if population != null else PackedStringArray()
+	var history := _inspector.show_agent(abm.sim, id, definition, names)
+	var chain := history.ancestors.duplicate()
+	chain.append_array(history.descendants)
+	_world.select(id, chain)
+
+
+func clear_selection() -> void:
+	_inspector.clear()
+	_world.select(-1)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _world.level != WorldView.Level.OVERVIEW:
+		set_world_level(WorldView.Level.OVERVIEW)
+		get_viewport().set_input_as_handled()
 
 
 func _t_end() -> float:
@@ -662,6 +721,8 @@ func _refresh_abm_views() -> void:
 	_update_chart()
 	_update_cursor()
 	_update_abm_info()
+	if _inspector.agent >= 0:
+		inspect(_inspector.agent)
 
 
 func _update_abm_info() -> void:
@@ -846,6 +907,7 @@ func _build_ui() -> void:
 	left_box.add_child(_warnings)
 
 	var center := VBoxContainer.new()
+	_center = center
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(center)
 	var world_row := HBoxContainer.new()
@@ -854,6 +916,8 @@ func _build_ui() -> void:
 	_world = WorldView.new()
 	_world.tooltip_text = tr("WORLD_TIP")
 	world_row.add_child(_world)
+	_world.agent_clicked.connect(inspect)
+	_world.level_requested.connect(set_world_level)
 	_chart_tabs = TabBar.new()
 	for key in CHART_KEYS:
 		_chart_tabs.add_tab(tr(key))
@@ -888,6 +952,16 @@ func _build_ui() -> void:
 			set_cursor(cursor_t + 1.0))
 	_time.speed_changed.connect(func(s: float) -> void: speed = s)
 	_time.scrubbed.connect(set_cursor)
+	_level_select = OptionButton.new()
+	_level_select.tooltip_text = tr("WORLD_LEVEL_TIP")
+	for key in ["WORLD_LEVEL_OVERVIEW", "WORLD_LEVEL_ENLARGED", "WORLD_LEVEL_CLOSE"]:
+		_level_select.add_item(tr(key))
+	_level_select.item_selected.connect(func(i: int) -> void: set_world_level(i as WorldView.Level))
+	_time.add_child(_level_select)
+	_side = VBoxContainer.new()
+	_side.custom_minimum_size.x = SIDE_WIDTH
+	_side.visible = false
+	body.add_child(_side)
 
 	var right := _panel(390)
 	body.add_child(right)
@@ -897,6 +971,11 @@ func _build_ui() -> void:
 	var right_box := VBoxContainer.new()
 	right_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_scroll.add_child(right_box)
+	_right_box = right_box
+	_inspector = Inspector.new()
+	_inspector.closed.connect(clear_selection)
+	right_box.add_child(_inspector)
+	_side_panels = [top, left, right]
 	right_box.add_child(_header("PANEL_DIAGRAM"))
 	_diagram = CompartmentDiagram.new()
 	_diagram.custom_minimum_size = Vector2(370, 200)

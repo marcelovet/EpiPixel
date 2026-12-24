@@ -24,9 +24,11 @@ func setup(pop: Population, density: bool) -> void:
 	corner.tooltip_text = tr("WAIFW_TIP")
 	corner.mouse_filter = Control.MOUSE_FILTER_PASS
 	corner.add_theme_font_size_override("font_size", 11)
+	corner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if g_count > 2 else TextServer.AUTOWRAP_OFF
+	corner.custom_minimum_size.x = 46 if g_count > 2 else 0
 	add_child(corner)
 	for h in g_count:
-		add_child(_name_label(tr("WAIFW_FROM") % tr(pop.species_names[h])))
+		add_child(_name_label(tr("WAIFW_FROM") % tr(pop.species_names[h]) if g_count <= 2 else tr(pop.species_names[h])))
 	for g in g_count:
 		add_child(_name_label(tr(pop.species_names[g])))
 		for h in g_count:
@@ -34,7 +36,10 @@ func setup(pop: Population, density: bool) -> void:
 			var n_h := maxf(1.0, float(pop.species_params[h].get("N", 1.0)))
 			spin.max_value = 2.0 / n_h if density else 2.0
 			spin.step = spin.max_value / 20000.0
-			spin.custom_minimum_size.x = 84
+			spin.custom_minimum_size.x = 84 if g_count <= 2 else 56
+			if g_count > 2:
+				spin.get_line_edit().add_theme_constant_override("minimum_character_width", 2)
+				spin.get_line_edit().add_theme_font_size_override("font_size", 11)
 			spin.set_value_no_signal(pop.beta(g, h))
 			spin.get_line_edit().text = str(spin.value)
 			spin.tooltip_text = tr("WAIFW_CELL_TIP") % [tr(pop.species_names[h]), tr(pop.species_names[g])]

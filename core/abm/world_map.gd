@@ -10,6 +10,10 @@ const DATA_DIR := "res://data/mapas"
 const KIND_IDS := ["home", "work", "school", "market", "pasture", "pen", "refuge"]
 const KIND_NAMES := ["ZONE_HOME", "ZONE_WORK", "ZONE_SCHOOL", "ZONE_MARKET", "ZONE_PASTURE", "ZONE_PEN", "ZONE_REFUGE"]
 const MAX_SIZE := 128.0
+## Aparências além dos próprios tipos de lugar, e o cenário. Só o desenho os consulta: o rio
+## não barra ninguém.
+const EXTRA_LOOKS := ["clinic", "barn"]
+const SCENERY_KINDS := ["river", "path"]
 
 var id: String = ""
 var name_key: String = ""
@@ -25,6 +29,10 @@ var x1 := PackedFloat64Array()
 var y1 := PackedFloat64Array()
 var zone_capacity := PackedInt32Array()
 var zone_species: Array[PackedStringArray] = []
+## Por zona, o desenho (o próprio tipo ou um de EXTRA_LOOKS).
+var look := PackedStringArray()
+## Cenário: {"kind": um de SCENERY_KINDS, "rect": Rect2i em tiles}.
+var scenery: Array[Dictionary] = []
 var error: String = ""
 
 
@@ -60,6 +68,9 @@ static func parse(d: Dictionary) -> WorldMap:
 	for z: Dictionary in d.get("zones", []):
 		if m.error == "":
 			m.error = m._add(z)
+	for item: Dictionary in d.get("scenery", []):
+		if m.error == "":
+			m.error = m._add_scenery(item)
 	if m.error == "" and m.zone_count() == 0:
 		m.error = "o mapa %s não tem zonas" % m.id
 	return m
@@ -85,6 +96,9 @@ func _add(z: Dictionary) -> String:
 	var places := int(z.get("capacity", 0))
 	if w <= 0.0 or h <= 0.0 or places <= 0:
 		return "zona %s do mapa %s precisa de largura, altura e capacidade > 0" % [KIND_IDS[k], id]
+	var drawn := str(z.get("look", KIND_IDS[k]))
+	if drawn != KIND_IDS[k] and not drawn in EXTRA_LOOKS:
+		return "aparência desconhecida no mapa %s: '%s'" % [id, drawn]
 	var grid: Dictionary = z.get("repeat", {})
 	for row in maxi(1, int(grid.get("rows", 1))):
 		for col in maxi(1, int(grid.get("cols", 1))):
@@ -99,6 +113,17 @@ func _add(z: Dictionary) -> String:
 			y1.append(y + h)
 			zone_capacity.append(places)
 			zone_species.append(PackedStringArray(z.get("species", [])))
+			look.append(drawn)
+	return ""
+
+
+func _add_scenery(item: Dictionary) -> String:
+	var r := Rect2i(int(item.get("x", 0)), int(item.get("y", 0)), int(item.get("w", 0)), int(item.get("h", 0)))
+	if not str(item.get("kind", "")) in SCENERY_KINDS:
+		return "cenário desconhecido no mapa %s: '%s'" % [id, item.get("kind", "")]
+	if not r.has_area() or not Rect2i(0, 0, int(width), int(height)).encloses(r):
+		return "cenário fora do mapa %s: %s" % [id, r]
+	scenery.append({"kind": str(item["kind"]), "rect": r})
 	return ""
 
 

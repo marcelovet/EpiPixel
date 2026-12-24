@@ -36,3 +36,22 @@ func test_overlay_draws() -> void:
 	await tree.process_frame
 	assert_true(drawn[0] > 0, "_draw executado (%d vez(es)) sem erro de script" % drawn[0])
 	chart.queue_free()
+
+
+## Com muitas séries, a legenda quebra em linhas em vez de sair do gráfico.
+func test_legend_wraps_inside_the_chart() -> void:
+	var chart := LineChart.new()
+	chart.size = Vector2(460, 250)
+	var series: Array[Dictionary] = []
+	for k in 12:
+		series.append({"name": "S (espécie %d)" % k, "color": Color.WHITE, "shape": "circle", "values": PackedFloat64Array([0.0, 1.0])})
+	chart.set_data(PackedFloat64Array([0.0, 1.0]), series, [], "t", "indivíduos")
+	var font := ThemeDB.fallback_font
+	var spots := chart._legend_positions(font)
+	assert_eq(spots.size(), 12)
+	var rows := {}
+	for k: int in spots:
+		rows[spots[k].y] = true
+		assert_true(spots[k].x + 14.0 + font.get_string_size(series[k]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= 460.0, "item %d cabe" % k)
+	assert_true(rows.size() > 1, "mais de uma linha")
+	chart.free()
