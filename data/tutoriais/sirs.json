@@ -1,0 +1,150 @@
+{
+  "id": "sirs",
+  "order": 3,
+  "scenario": {
+    "model": "sirs",
+    "values": {
+      "omega": 0.01,
+      "t_max": 300.0
+    }
+  },
+  "steps": [
+    {
+      "type": "text"
+    },
+    {
+      "type": "do",
+      "check": {
+        "day": 200
+      }
+    },
+    {
+      "type": "predict",
+      "options": 3
+    },
+    {
+      "type": "do",
+      "unlock": [
+        "omega"
+      ],
+      "check": {
+        "param": "omega",
+        "value": 0.05
+      }
+    },
+    {
+      "type": "do",
+      "check": {
+        "day": 150
+      }
+    },
+    {
+      "type": "text",
+      "recall": true
+    }
+  ],
+  "quiz": [
+    {
+      "options": 3,
+      "answer": 1
+    },
+    {
+      "options": 3,
+      "answer": 1
+    },
+    {
+      "options": 3,
+      "answer": 2
+    }
+  ],
+  "facts": [
+    {
+      "in": "S2_DONE",
+      "shown": "312",
+      "get": "peak_value",
+      "set": {
+        "omega": 0.01
+      }
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "312",
+      "get": "peak_value",
+      "set": {
+        "omega": 0.01
+      }
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "347",
+      "get": "peak_value",
+      "set": {
+        "omega": 0.05
+      }
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "61",
+      "get": "endemic:I",
+      "set": {
+        "omega": 0.01
+      }
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "222",
+      "get": "endemic:I",
+      "set": {
+        "omega": 0.05
+      }
+    },
+    {
+      "in": "S6",
+      "shown": "333",
+      "get": "endemic:S",
+      "set": {
+        "omega": 0.01
+      }
+    },
+    {
+      "in": "S6",
+      "shown": "333",
+      "get": "endemic:S",
+      "set": {
+        "omega": 0.05
+      }
+    },
+    {
+      "in": "Q1_O2",
+      "shown": "111",
+      "get": "endemic:I",
+      "set": {
+        "omega": 0.02
+      }
+    },
+    {
+      "in": "Q1_O1",
+      "shown": "333",
+      "get": "endemic:S",
+      "set": {
+        "omega": 0.02
+      }
+    },
+    {
+      "in": "Q1_O3",
+      "shown": "222",
+      "get": "endemic:I",
+      "set": {
+        "omega": 0.05
+      }
+    },
+    {
+      "in": "Q3_O3_WHY",
+      "shown": "333",
+      "get": "n_over_r0",
+      "set": {
+        "omega": 0.01
+      }
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "id": "sirv",
+  "order": 5,
+  "scenario": {
+    "model": "sirv_aon",
+    "values": {
+      "nu": 0.0
+    }
+  },
+  "steps": [
+    {
+      "type": "text"
+    },
+    {
+      "type": "do",
+      "unlock": [
+        "p0"
+      ],
+      "check": {
+        "param": "p0",
+        "value": 0.5
+      }
+    },
+    {
+      "type": "do",
+      "check": {
+        "day": 100
+      }
+    },
+    {
+      "type": "predict",
+      "options": 3
+    },
+    {
+      "type": "do",
+      "unlock": [
+        "p0"
+      ],
+      "check": {
+        "param": "p0",
+        "value": 0.8
+      }
+    },
+    {
+      "type": "do",
+      "check": {
+        "day": 60
+      }
+    },
+    {
+      "type": "text",
+      "recall": true
+    }
+  ],
+  "quiz": [
+    {
+      "options": 3,
+      "answer": 2
+    },
+    {
+      "options": 3,
+      "answer": 1
+    },
+    {
+      "options": 3,
+      "answer": 2
+    }
+  ],
+  "facts": [
+    {
+      "in": "S1",
+      "shown": "3",
+      "get": "r0_ngm",
+      "set": {}
+    },
+    {
+      "in": "S1",
+      "shown": "302",
+      "get": "peak_value",
+      "set": {}
+    },
+    {
+      "in": "S3_DONE",
+      "shown": "302",
+      "get": "peak_value",
+      "set": {}
+    },
+    {
+      "in": "S3_DONE",
+      "shown": "54",
+      "get": "peak_value",
+      "set": {
+        "p0": 0.5
+      }
+    },
+    {
+      "in": "S4_O2",
+      "shown": "74%",
+      "get": "critical_coverage",
+      "set": {}
+    },
+    {
+      "in": "S4_O1",
+      "shown": "67%",
+      "get": "hit",
+      "set": {}
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "0,84",
+      "get": "rv",
+      "set": {
+        "p0": 0.8
+      }
+    },
+    {
+      "in": "S6_DONE",
+      "shown": "20",
+      "get": "cases",
+      "set": {
+        "p0": 0.8
+      }
+    },
+    {
+      "in": "S6_DONE",
+      "shown": "936",
+      "get": "cases",
+      "set": {}
+    },
+    {
+      "in": "S7",
+      "shown": "67%",
+      "get": "hit",
+      "set": {}
+    },
+    {
+      "in": "S7",
+      "shown": "74%",
+      "get": "critical_coverage",
+      "set": {}
+    },
+    {
+      "in": "Q1_O3",
+      "shown": "89%",
+      "get": "critical_coverage",
+      "set": {
+        "beta": 0.5
+      }
+    },
+    {
+      "in": "Q1_O2",
+      "shown": "80%",
+      "get": "hit",
+      "set": {
+        "beta": 0.5
+      }
+    },
+    {
+      "in": "Q1_O1",
+      "shown": "74%",
+      "get": "critical_coverage",
+      "set": {}
+    },
+    {
+      "in": "Q3_O3_WHY",
+      "shown": "111%",
+      "get": "critical_coverage",
+      "set": {
+        "epsilon": 0.6
+      }
+    }
+  ]
+}

@@ -477,3 +477,209 @@ COMPARE_Y_INFECTIOUS,infecciosos
 COMPARE_NOTE,"A mesma seed só mantém as duas rodadas iguais até a primeira diferença. Depois disso, elas se separam também pelo acaso. Por isso, conclua pelas réplicas (tabela e faixas), e não pelos dois mapas."
 COMPARE_NOTE_MAP,"Trocar o mapa traz junto o raio de contato e o comportamento que serve nele."
 COMPARE_PROGRESS,Réplicas de %s: %d%%.
+TUT_SIR_TITLE,SIR: por que a epidemia acaba
+TUT_SIR_OBJECTIVE,entender o que β e γ fazem com a epidemia e por que ela acaba antes de atingir todos.
+TUT_SIR_END,R₀ = β/γ decide se há epidemia; a falta de suscetíveis decide quando ela acaba.
+TUT_SIR_S1,"No mapa, cada indivíduo está suscetível (S, verde), infeccioso (I, vermelho) ou recuperado (R, azul). Quem se recupera fica imune. O gráfico conta quantos há em cada estado: a linha contínua é a EDO e a linha fina é a rodada do mapa. Começamos com 5 infecciosos entre 1000."
+TUT_SIR_S2,"Aperte ▶ e deixe a epidemia correr até o dia 60. Se quiser, aumente a velocidade."
+TUT_SIR_S2_DONE,"Na EDO, o pico foi de 302 infecciosos, perto do dia 30. A rodada do mapa não é igual, porque nela há acaso."
+TUT_SIR_S3,"Agora vamos dobrar γ, de 0,1 para 0,2 por dia: cada pessoa passa a transmitir por 5 dias, em média, e não por 10. O que acontece com o pico de infecciosos?"
+TUT_SIR_S3_O1,Cai para a metade
+TUT_SIR_S3_O2,Cai para menos da metade
+TUT_SIR_S3_O3,"Não muda, só chega antes"
+TUT_SIR_S4,"No painel da esquerda, mude γ para 0,2. É o único controle livre."
+TUT_SIR_S4_DONE,"γ = 0,2. A simulação voltou ao dia 0."
+TUT_SIR_S5,Rode de novo até o dia 60.
+TUT_SIR_S5_DONE,O pico da EDO caiu de 302 para 66: menos de um quarto.
+TUT_SIR_S6,"A equação dos infecciosos é dI/dt = β·S·I/N − γ·I. O número básico de reprodução, R₀ = β/γ, caiu de 3 para 1,5. A epidemia só cresce enquanto S/N > 1/R₀. Com R₀ = 1,5, basta que um terço das pessoas deixe de ser suscetível para ela começar a cair; com R₀ = 3, dois terços. Por isso o pico cai mais do que R₀."
+TUT_SIR_Q1,"Com β = 0,4 e γ = 0,2 por dia, quanto vale R₀?"
+TUT_SIR_Q1_O1,"0,08"
+TUT_SIR_Q1_O1_WHY,Isso é β × γ. R₀ é a divisão: transmissões por dia vezes os dias de infecção (1/γ).
+TUT_SIR_Q1_O2,2
+TUT_SIR_Q1_O2_WHY,"0,4 transmissão por dia, durante 1/0,2 = 5 dias, dá 2 casos por caso inicial."
+TUT_SIR_Q1_O3,"0,5"
+TUT_SIR_Q1_O3_WHY,"Isso é γ/β, o inverso: a fração de suscetíveis em que a epidemia para de crescer."
+TUT_SIR_Q2,Por que a epidemia do SIR acaba antes de atingir todos?
+TUT_SIR_Q2_O1,A doença perde força com o tempo
+TUT_SIR_Q2_O1_WHY,β e γ não mudam no modelo. O que muda é quantos suscetíveis restam.
+TUT_SIR_Q2_O2,Os infecciosos encontram cada vez menos suscetíveis
+TUT_SIR_Q2_O2_WHY,"Quando S fica abaixo de N/R₀, cada caso gera menos de um caso novo, e a epidemia se apaga com suscetíveis ainda sobrando."
+TUT_SIR_Q2_O3,Todos já se infectaram
+TUT_SIR_Q2_O3_WHY,"Quase, mas não: com R₀ = 3, a EDO termina com 94% infectados, e os outros escapam."
+TUT_SIR_Q3,"Com R₀ = 3 e 1000 pessoas, quando o número de infecciosos começa a cair?"
+TUT_SIR_Q3_O1,Quando restam 333 suscetíveis
+TUT_SIR_Q3_O1_WHY,"S = N/R₀ = 1000/3. Daí em diante, cada caso gera menos de um."
+TUT_SIR_Q3_O2,Quando metade das pessoas já se infectou
+TUT_SIR_Q3_O2_WHY,A metade só seria o limite com R₀ = 2.
+TUT_SIR_Q3_O3,Quando não há mais suscetíveis
+TUT_SIR_Q3_O3_WHY,A queda começa muito antes: ainda há suscetíveis até no fim da epidemia.
+TUT_SIS_TITLE,SIS: a doença que não vai embora
+TUT_SIS_OBJECTIVE,ver uma doença sem imunidade se tornar endêmica e entender o limiar R₀ = 1.
+TUT_SIS_END,"Sem imunidade, a doença persiste sempre que R₀ > 1. Só abaixo desse limiar ela desaparece."
+TUT_SIS_S1,"No SIS, quem se recupera volta a ser suscetível. Com β = 0,3 e γ = 0,1, os mesmos do SIR, o que acontece a longo prazo?"
+TUT_SIS_S1_O1,"A epidemia acaba, como no SIR"
+TUT_SIS_S1_O2,Todos ficam infecciosos
+TUT_SIS_S1_O3,O número de infecciosos se estabiliza
+TUT_SIS_S2,Rode até o dia 100.
+TUT_SIS_S2_DONE,"Na EDO, os infecciosos param em 667. No mapa, o número continua oscilando, por causa do acaso."
+TUT_SIS_S3,"Sem imunidade, os suscetíveis se repõem o tempo todo. O equilíbrio aparece quando infecções e recuperações por dia se igualam: β·S·I/N = γ·I. Daí S = N/R₀ e I* = N·(1 − 1/R₀). Isso é uma doença endêmica: a transmissão não para, mas os números ficam estáveis."
+TUT_SIS_S4,"Se γ dobrar, de 0,1 para 0,2, R₀ cai de 3 para 1,5. Para onde vai o número de infecciosos no equilíbrio?"
+TUT_SIS_S4_O1,Cai para a metade
+TUT_SIS_S4_O2,"Cai para menos de um quarto, como o pico do SIR"
+TUT_SIS_S4_O3,Não muda
+TUT_SIS_S5,"Mude γ para 0,2."
+TUT_SIS_S5_DONE,"O equilíbrio da EDO agora é de 333 infecciosos: I* = 1000 × (1 − 1/1,5), a metade de antes."
+TUT_SIS_S6,"Agora ultrapasse o limiar: mude γ para 0,35."
+TUT_SIS_S6_DONE,"R₀ = 0,86: menor que 1."
+TUT_SIS_S7,Rode até o dia 100.
+TUT_SIS_S7_DONE,"A doença se apaga: na EDO, os infecciosos só diminuem desde o dia 0."
+TUT_SIS_S8,"Com R₀ < 1, cada caso gera menos de um caso novo, e a doença some mesmo sem imunidade. R₀ = 1 é o limiar entre desaparecer e se manter."
+TUT_SIS_Q1,"Com β = 0,5 e γ = 0,1, quantos de 1000 ficam infecciosos no equilíbrio da EDO?"
+TUT_SIS_Q1_O1,500
+TUT_SIS_Q1_O1_WHY,"Seria assim com R₀ = 2. Aqui R₀ = 0,5/0,1 = 5."
+TUT_SIS_Q1_O2,800
+TUT_SIS_Q1_O2_WHY,"R₀ = 5, então I* = 1000 × (1 − 1/5)."
+TUT_SIS_Q1_O3,1000
+TUT_SIS_Q1_O3_WHY,Sempre há quem acabou de se recuperar e está suscetível.
+TUT_SIS_Q2,"No equilíbrio, o número de infecciosos não muda. O que isso quer dizer?"
+TUT_SIS_Q2_O1,A transmissão parou
+TUT_SIS_Q2_O1_WHY,"Ela continua todos os dias. Sem transmissão, I cairia a zero."
+TUT_SIS_Q2_O2,São sempre as mesmas pessoas doentes
+TUT_SIS_Q2_O2_WHY,As pessoas se revezam: umas se recuperam enquanto outras se infectam.
+TUT_SIS_Q2_O3,"A cada dia, tantos se infectam quantos se recuperam"
+TUT_SIS_Q2_O3_WHY,As duas taxas se igualam; por isso o total fica parado.
+TUT_SIS_Q3,"Uma medida leva R₀ de 3 para 1,5 no SIS. Ela elimina a doença?"
+TUT_SIS_Q3_O1,Não: R₀ continua acima do limiar
+TUT_SIS_Q3_O1_WHY,"A doença segue endêmica, com menos infecciosos: 333 em vez de 667 na EDO."
+TUT_SIS_Q3_O2,Sim: a transmissão caiu à metade
+TUT_SIS_Q3_O2_WHY,"Cair à metade não basta. Para eliminar, R₀ precisa ficar abaixo de 1."
+TUT_SIS_Q3_O3,"Sim, mas demora mais"
+TUT_SIS_Q3_O3_WHY,"Com R₀ > 1, a EDO vai para o equilíbrio endêmico, e não para zero, por mais que se espere."
+TUT_SIRS_TITLE,SIRS: quando a imunidade passa
+TUT_SIRS_OBJECTIVE,"ver como a perda de imunidade traz novas ondas e mantém a doença, sem mudar R₀."
+TUT_SIRS_END,"A perda de imunidade não muda R₀, mas repõe suscetíveis: traz ondas e define o nível da doença no equilíbrio."
+TUT_SIRS_S1,"No SIRS, a imunidade dura um tempo: em média 1/ω dias. Com ω = 0,01 por dia, são 100 dias. Depois disso, a pessoa volta a ser suscetível."
+TUT_SIRS_S2,"Rode até o dia 200 e observe o que vem depois do primeiro pico. Aumente a velocidade, se quiser."
+TUT_SIRS_S2_DONE,"Depois do primeiro pico, de 312 infecciosos na EDO, a curva cai e volta a subir: é uma segunda onda, menor. Se no seu mapa a doença sumiu no vale entre as ondas, foi o acaso; a EDO nunca chega a zero."
+TUT_SIRS_S3,"E se a imunidade durar só 20 dias (ω = 0,05)? R₀ = β/γ não depende de ω. O que muda?"
+TUT_SIRS_S3_O1,"Nada: com o mesmo R₀, a epidemia é a mesma"
+TUT_SIRS_S3_O2,Haverá mais infecciosos no equilíbrio
+TUT_SIRS_S3_O3,O primeiro pico dobra
+TUT_SIRS_S4,"Mude ω para 0,05."
+TUT_SIRS_S4_DONE,"ω = 0,05: imunidade média de 20 dias."
+TUT_SIRS_S5,Rode até o dia 150.
+TUT_SIRS_S5_DONE,"O primeiro pico quase não mudou (de 312 para 347 na EDO), mas o equilíbrio subiu de 61 para 222 infecciosos."
+TUT_SIRS_S6,"No equilíbrio, S* = N/R₀, igual nos dois casos: 333. O que muda é como os outros se dividem entre infecciosos e recuperados: I* = (N − S*)·ω/(ω + γ). Quanto mais rápido a imunidade passa, mais gente volta a poder se infectar, e mais infecciosos há a cada dia. R₀ diz se a doença se mantém; ω ajuda a dizer em que nível."
+TUT_SIRS_Q1,"Com ω = 0,02 (imunidade de 50 dias), quantos infecciosos há no equilíbrio da EDO?"
+TUT_SIRS_Q1_O1,333
+TUT_SIRS_Q1_O1_WHY,"Esse é o número de suscetíveis no equilíbrio, N/R₀, que não depende de ω."
+TUT_SIRS_Q1_O2,111
+TUT_SIRS_Q1_O2_WHY,"I* = (1000 − 333) × 0,02/(0,02 + 0,1)."
+TUT_SIRS_Q1_O3,222
+TUT_SIRS_Q1_O3_WHY,"Esse é o valor com ω = 0,05."
+TUT_SIRS_Q2,"Se ω = 0, o SIRS vira qual modelo?"
+TUT_SIRS_Q2_O1,"SIS, e a doença fica endêmica"
+TUT_SIRS_Q2_O1_WHY,"No SIS não há imunidade nenhuma. Ele aparece no extremo oposto, com ω muito grande."
+TUT_SIRS_Q2_O2,"SIR, e a epidemia acaba"
+TUT_SIRS_Q2_O2_WHY,"Com ω = 0, a imunidade nunca passa, e os suscetíveis não se repõem."
+TUT_SIRS_Q2_O3,Nenhum: ω precisa ser maior que zero
+TUT_SIRS_Q2_O3_WHY,ω = 0 é válido: quer dizer imunidade permanente.
+TUT_SIRS_Q3,Por que surge uma segunda onda?
+TUT_SIRS_Q3_O1,O agente da doença ficou mais transmissível
+TUT_SIRS_Q3_O1_WHY,β não muda no modelo. A onda aparece mesmo com a doença igual.
+TUT_SIRS_Q3_O2,Os recuperados voltam a transmitir
+TUT_SIRS_Q3_O2_WHY,"Eles voltam a ser suscetíveis, e não infecciosos. Só transmitem se pegarem a doença outra vez."
+TUT_SIRS_Q3_O3,Os suscetíveis se repõem até passar de N/R₀
+TUT_SIRS_Q3_O3_WHY,"Quando S volta a passar de 333, cada caso gera mais de um, e a curva sobe de novo."
+TUT_SEIR_TITLE,SEIR: o tempo escondido
+TUT_SEIR_OBJECTIVE,separar duas perguntas: que tamanho tem a epidemia e com que velocidade ela chega.
+TUT_SEIR_END,R₀ diz o tamanho da epidemia; os tempos da doença dizem a velocidade.
+TUT_SEIR_S1,"No SEIR há um estado a mais: exposto (E). A pessoa já se infectou, mas ainda não transmite. Esse período latente dura em média 1/σ dias. Com σ = 0,2 por dia, são 5 dias."
+TUT_SEIR_S2,Rode até o dia 100.
+TUT_SEIR_S2_DONE,"Na EDO, o pico foi de 198 infecciosos, perto do dia 58. No SIR com os mesmos β e γ, foi de 302, perto do dia 30."
+TUT_SEIR_S3,"Vamos dobrar o período latente, de 5 para 10 dias (σ = 0,1). O que acontece com o total de infectados até o fim da epidemia?"
+TUT_SEIR_S3_O1,Diminui
+TUT_SEIR_S3_O2,Não muda
+TUT_SEIR_S3_O3,Aumenta
+TUT_SEIR_S4,"Mude σ para 0,1."
+TUT_SEIR_S4_DONE,"σ = 0,1: 10 dias em média até começar a transmitir."
+TUT_SEIR_S5,Rode até o dia 150.
+TUT_SEIR_S5_DONE,"O pico da EDO ficou mais baixo e mais tarde, perto do dia 78. Mas o total de infectados foi o mesmo nos dois casos: 94%."
+TUT_SEIR_S6,"Cada pessoa transmite pelos mesmos 1/γ dias, comece quando começar. Por isso R₀ = β/γ não depende de σ, e o total de infectados também não. O período latente só alonga o intervalo entre um caso e o seguinte: a epidemia cresce mais devagar, com o pico mais baixo e mais tarde."
+TUT_SEIR_Q1,"Com β = 0,3, γ = 0,1 e σ = 0,1, quanto vale R₀ (sem nascimentos nem mortes)?"
+TUT_SEIR_Q1_O1,"1,5"
+TUT_SEIR_Q1_O1_WHY,"O período latente adia a transmissão, mas não tira nenhum dia dela."
+TUT_SEIR_Q1_O2,3
+TUT_SEIR_Q1_O2_WHY,R₀ = β/γ. σ não entra na conta.
+TUT_SEIR_Q1_O3,6
+TUT_SEIR_Q1_O3_WHY,Dobrar o período latente não dobra as transmissões: exposto não transmite.
+TUT_SEIR_Q2,"Qual é a diferença entre exposto e infeccioso, neste modelo?"
+TUT_SEIR_Q2_O1,"O exposto não tem sintomas, o infeccioso tem"
+TUT_SEIR_Q2_O1_WHY,"O modelo não fala de sintomas. Em muitas doenças, transmite-se antes de adoecer."
+TUT_SEIR_Q2_O2,"O exposto teve contato, mas talvez não se infecte"
+TUT_SEIR_Q2_O2_WHY,"No SEIR, exposto já está infectado: vai ficar infeccioso."
+TUT_SEIR_Q2_O3,"O exposto está infectado, mas ainda não transmite"
+TUT_SEIR_Q2_O3_WHY,"É o que define E: infecção sem transmissão, por 1/σ dias em média."
+TUT_SEIR_Q3,"Duas doenças têm o mesmo β e o mesmo γ, mas uma tem período latente maior. O que se espera dela, na EDO?"
+TUT_SEIR_Q3_O1,"Um pico mais baixo e mais tarde, com o mesmo total"
+TUT_SEIR_Q3_O1_WHY,"Como você viu: o tempo muda, o tamanho não."
+TUT_SEIR_Q3_O2,"O mesmo pico, só que mais tarde"
+TUT_SEIR_Q3_O2_WHY,"O pico também baixa: em cada momento, parte dos infectados ainda está em E."
+TUT_SEIR_Q3_O3,Menos infectados no total
+TUT_SEIR_Q3_O3_WHY,"O total depende de R₀, que é igual para as duas."
+TUT_SIRV_TITLE,SIRV: quantos vacinar
+TUT_SIRV_OBJECTIVE,"descobrir quanta gente é preciso vacinar antes, e por que não precisa ser todo mundo."
+TUT_SIRV_END,A cobertura necessária cresce com R₀ e com a falta de eficácia: (1 − 1/R₀)/ε.
+TUT_SIRV_S1,"Aqui parte das pessoas foi vacinada antes de a doença chegar. p₀ é essa parte. A vacina protege por completo 90% de quem a recebe (ε = 0,9) e não faz efeito nos outros 10%. Sem vacinação, a EDO dá R₀ = 3 e um pico de 302 infecciosos."
+TUT_SIRV_S2,"Vacine metade: mude p₀ para 0,5."
+TUT_SIRV_S2_DONE,"p₀ = 0,5. No mapa, os protegidos (V) aparecem em rosa."
+TUT_SIRV_S3,Rode até o dia 100.
+TUT_SIRV_S3_DONE,"Ainda há epidemia, mas o pico da EDO caiu de 302 para 54. Metade vacinada cortou muito mais que metade do pico."
+TUT_SIRV_S4,"Com R₀ = 3 e uma vacina 90% eficaz, qual é a menor cobertura que impede a epidemia de crescer?"
+TUT_SIRV_S4_O1,67%
+TUT_SIRV_S4_O2,74%
+TUT_SIRV_S4_O3,100%
+TUT_SIRV_S5,"Vacine mais: mude p₀ para 0,8."
+TUT_SIRV_S5_DONE,"p₀ = 0,8. Cada caso inicial agora gera, em média, 0,84 caso: menos de um."
+TUT_SIRV_S6,Rode até o dia 60.
+TUT_SIRV_S6_DONE,"Não há epidemia: na EDO, 20 casos novos em 200 dias, contra 936 sem vacina."
+TUT_SIRV_S7,"A epidemia não cresce se cada caso gerar menos de um: R₀·(1 − protegidos) < 1. Os protegidos precisam passar de 1 − 1/R₀ = 67%, o limiar de imunidade de rebanho. Como a vacina só protege 90% de quem a recebe, a cobertura precisa ser maior: 67% ÷ 0,9 = 74%."
+TUT_SIRV_Q1,"Com R₀ = 5 e a mesma vacina (ε = 0,9), qual é a cobertura mínima?"
+TUT_SIRV_Q1_O1,74%
+TUT_SIRV_Q1_O1_WHY,Essa é a cobertura para R₀ = 3. Doença mais transmissível exige mais.
+TUT_SIRV_Q1_O2,80%
+TUT_SIRV_Q1_O2_WHY,"Esse é o limiar de protegidos, 1 − 1/5. Falta dividir pela eficácia."
+TUT_SIRV_Q1_O3,89%
+TUT_SIRV_Q1_O3_WHY,"80% ÷ 0,9."
+TUT_SIRV_Q2,Quem não se vacinou também fica mais seguro quando muitos se vacinam. Por quê?
+TUT_SIRV_Q2_O1,A vacina passa de uma pessoa para outra
+TUT_SIRV_Q2_O1_WHY,"Neste modelo, não. A proteção de quem não se vacinou é indireta."
+TUT_SIRV_Q2_O2,Há menos infecciosos para encontrar
+TUT_SIRV_Q2_O2_WHY,"Cadeias de transmissão param cedo, e quem é suscetível raramente cruza com um caso. É a imunidade de rebanho."
+TUT_SIRV_Q2_O3,O R₀ da doença diminui
+TUT_SIRV_Q2_O3_WHY,R₀ supõe todos suscetíveis e continua 3. O que cai é o número efetivo de reprodução.
+TUT_SIRV_Q3,"E se a eficácia for de só 60%, com R₀ = 3?"
+TUT_SIRV_Q3_O1,Vacinar 67% resolve
+TUT_SIRV_Q3_O1_WHY,"67% é a parte que precisa estar protegida, e não vacinada."
+TUT_SIRV_Q3_O2,Vacinar 90% resolve
+TUT_SIRV_Q3_O2_WHY,"90% vacinados dão só 54% protegidos, abaixo dos 67% necessários."
+TUT_SIRV_Q3_O3,Nem vacinar todos resolve
+TUT_SIRV_Q3_O3_WHY,"Seria preciso vacinar 111% das pessoas. A vacina ainda reduz muito os casos, mas é preciso somar outra medida."
+TUT_OBJECTIVE,Objetivo: %s
+TUT_NEXT,Próximo ▸
+TUT_STEP,Passo %d de %d
+TUT_QUESTION,Quiz: pergunta %d de %d
+TUT_PREDICTED,Previsão anotada. Vamos ver o que acontece.
+TUT_RECALL,Sua previsão: %s
+TUT_END,✔ Tutorial concluído
+TUT_NEXT_TUTORIAL,Próximo tutorial ▸
+MENU_SUBTITLE,Epidemias em pixels: modelos compartimentais ao lado de indivíduos simulados.
+MENU_TUTORIALS,Tutoriais
+MENU_TUTORIALS_DESC,"Cinco modelos, um de cada vez: prever, experimentar, entender e responder a três perguntas. Cerca de 10 minutos cada."
+MENU_COMPARATOR_DESC,Dois cenários lado a lado que diferem em um único fator. O cenário A é o do Laboratório.
+MENU_LAB,Laboratório
+MENU_LAB_DESC,"Liberdade total: modelo, parâmetros, população, mapa, comportamentos e ações."
+MENU_MISSIONS,Missões
+MENU_MISSIONS_DESC,Controlar surtos com recursos limitados.
+MENU_OPEN,Abrir
+MENU_SOON,Em breve

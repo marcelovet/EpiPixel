@@ -1,0 +1,119 @@
+{
+  "id": "sir",
+  "order": 1,
+  "scenario": {
+    "model": "sir"
+  },
+  "steps": [
+    {
+      "type": "text"
+    },
+    {
+      "type": "do",
+      "check": {
+        "day": 60
+      }
+    },
+    {
+      "type": "predict",
+      "options": 3
+    },
+    {
+      "type": "do",
+      "unlock": [
+        "gamma"
+      ],
+      "check": {
+        "param": "gamma",
+        "value": 0.2
+      }
+    },
+    {
+      "type": "do",
+      "check": {
+        "day": 60
+      }
+    },
+    {
+      "type": "text",
+      "recall": true
+    }
+  ],
+  "quiz": [
+    {
+      "options": 3,
+      "answer": 1
+    },
+    {
+      "options": 3,
+      "answer": 1
+    },
+    {
+      "options": 3,
+      "answer": 0
+    }
+  ],
+  "facts": [
+    {
+      "in": "S2_DONE",
+      "shown": "302",
+      "get": "peak_value",
+      "set": {}
+    },
+    {
+      "in": "S2_DONE",
+      "shown": "30",
+      "get": "peak_t",
+      "set": {}
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "302",
+      "get": "peak_value",
+      "set": {}
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "66",
+      "get": "peak_value",
+      "set": {
+        "gamma": 0.2
+      }
+    },
+    {
+      "in": "S6",
+      "shown": "3",
+      "get": "r0_ngm",
+      "set": {}
+    },
+    {
+      "in": "S6",
+      "shown": "1,5",
+      "get": "r0_ngm",
+      "set": {
+        "gamma": 0.2
+      }
+    },
+    {
+      "in": "Q1_O2",
+      "shown": "2",
+      "get": "r0_ngm",
+      "set": {
+        "beta": 0.4,
+        "gamma": 0.2
+      }
+    },
+    {
+      "in": "Q2_O3_WHY",
+      "shown": "94%",
+      "get": "final_size_obs",
+      "set": {}
+    },
+    {
+      "in": "Q3_O1",
+      "shown": "333",
+      "get": "n_over_r0",
+      "set": {}
+    }
+  ]
+}

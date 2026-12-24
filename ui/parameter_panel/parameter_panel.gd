@@ -14,6 +14,7 @@ const GROUP_KEYS := {
 	"epi": "GROUP_EPI", "intervention": "GROUP_INTERVENTION", "population": "GROUP_POPULATION",
 	"vital": "GROUP_VITAL", "advanced": "GROUP_ADVANCED", "sim": "GROUP_SIM", "abm": "GROUP_ABM",
 }
+const HIGHLIGHT := Color("#fbf236")
 const R0_RANGE := Vector2(0.0, 20.0)
 
 var definition: ModelDefinition
@@ -27,6 +28,9 @@ var r0_target: float = 3.0
 var population: Population = null
 var waifw: WaifwGrid
 var _controls: Dictionary = {}
+## Só estes parâmetros aceitam mudança, e ficam destacados (null = todos aceitam).
+var _unlocked: Variant = null
+var _titles: Dictionary = {}
 ## Contêiner que recebe as próximas linhas (o painel ou a aba de uma espécie).
 var _target: Container
 
@@ -49,6 +53,7 @@ func _rebuild() -> void:
 		remove_child(child)
 		child.queue_free()
 	_controls.clear()
+	_titles.clear()
 	_target = self
 	waifw = null
 	if population != null:
@@ -196,8 +201,28 @@ func _add_row(key: String, name_key: String, symbol: String, unit_key: String, d
 	row.add_child(unit)
 	_target.add_child(row)
 	_controls[key] = [slider, spin]
+	if _unlocked != null:
+		_restrict_row(key, title)
+	_titles[key] = title
 	slider.value_changed.connect(_on_changed.bind(key, spin))
 	spin.value_changed.connect(_on_changed.bind(key, slider))
+
+
+## Trava todos os parâmetros, menos os de `keys`.
+func restrict(keys: PackedStringArray) -> void:
+	_unlocked = keys
+	for key: String in _controls:
+		_restrict_row(key, _titles[key])
+
+
+func _restrict_row(key: String, title: Label) -> void:
+	var free: bool = (_unlocked as PackedStringArray).has(key)
+	(_controls[key][0] as HSlider).editable = free
+	(_controls[key][1] as SpinBox).editable = free
+	title.remove_theme_color_override("font_color")
+	title.modulate.a = 1.0 if free else 0.45
+	if free:
+		title.add_theme_color_override("font_color", HIGHLIGHT)
 
 
 func _on_changed(value: float, key: String, mirror: Range) -> void:

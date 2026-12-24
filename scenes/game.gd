@@ -1,0 +1,97 @@
+class_name Game
+extends Control
+## Cena de abertura: mostra o menu e troca de modo. O Laboratório e o Comparador são criados
+## na primeira visita e ficam em pausa, não descartados, quando se sai deles.
+
+const LAB := preload("res://scenes/main.tscn")
+
+var menu: GameMenu
+var lab: Control
+var comparator: Comparator
+## Laboratório do tutorial aberto (outra instância; null fora dos tutoriais).
+var guided: Control
+var panel: TutorialPanel
+var tutorials: Array[Tutorial] = []
+var tutorial_index: int = -1
+
+## Cenário do Laboratório já entregue ao Comparador.
+var _compared: String = ""
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tutorials = Tutorial.load_all()
+	menu = GameMenu.new()
+	add_child(menu)
+	menu.setup(tutorials)
+	menu.lab_requested.connect(open_lab)
+	menu.comparator_requested.connect(open_comparator)
+	menu.tutorial_requested.connect(open_tutorial)
+
+
+func open_menu() -> void:
+	_close_tutorial()
+	menu.refresh()
+	_show_only(menu)
+
+
+func open_lab() -> void:
+	_close_tutorial()
+	if lab == null:
+		lab = LAB.instantiate()
+		add_child(lab)
+		lab.add_menu_button(open_menu)
+	_show_only(lab)
+
+
+## O cenário A é o do Laboratório (o SIR padrão, se ele ainda não foi aberto).
+func open_comparator() -> void:
+	_close_tutorial()
+	if comparator == null:
+		comparator = Comparator.new()
+		add_child(comparator)
+		comparator.menu_requested.connect(open_menu)
+		comparator.lab_requested.connect(open_lab)
+	var base: Scenario = lab.scenario() if lab != null else Scenario.new("sir")
+	var text := base.to_json()
+	if text != _compared:
+		_compared = text
+		comparator.set_base(base)
+	_show_only(comparator)
+
+
+func open_tutorial(index: int) -> void:
+	_close_tutorial()
+	tutorial_index = index
+	guided = LAB.instantiate()
+	add_child(guided)
+	guided.add_menu_button(open_menu)
+	panel = TutorialPanel.new()
+	guided.start_guide(panel)
+	guided.load_scenario(tutorials[index].scenario)
+	panel.unlocked.connect(guided.unlock_params)
+	panel.finished.connect(func() -> void: Progress.mark(tutorials[tutorial_index].id))
+	panel.menu_requested.connect(open_menu, CONNECT_DEFERRED)
+	panel.next_requested.connect(func() -> void: open_tutorial(tutorial_index + 1), CONNECT_DEFERRED)
+	panel.start(tutorials[index], index + 1 < tutorials.size())
+	_show_only(guided)
+
+
+func _process(_delta: float) -> void:
+	if guided != null:
+		panel.observe(guided.values, guided.cursor_t)
+
+
+func _close_tutorial() -> void:
+	if guided != null:
+		remove_child(guided)
+		guided.queue_free()
+		guided = null
+		panel = null
+
+
+func _show_only(mode: Control) -> void:
+	for other: Control in [menu, lab, comparator, guided]:
+		if other != null:
+			other.visible = other == mode
+			other.process_mode = Node.PROCESS_MODE_INHERIT if other == mode else Node.PROCESS_MODE_DISABLED

@@ -1,0 +1,100 @@
+{
+  "id": "seir",
+  "order": 4,
+  "scenario": {
+    "model": "seir"
+  },
+  "steps": [
+    {
+      "type": "text"
+    },
+    {
+      "type": "do",
+      "check": {
+        "day": 100
+      }
+    },
+    {
+      "type": "predict",
+      "options": 3
+    },
+    {
+      "type": "do",
+      "unlock": [
+        "sigma"
+      ],
+      "check": {
+        "param": "sigma",
+        "value": 0.1
+      }
+    },
+    {
+      "type": "do",
+      "check": {
+        "day": 150
+      }
+    },
+    {
+      "type": "text",
+      "recall": true
+    }
+  ],
+  "quiz": [
+    {
+      "options": 3,
+      "answer": 1
+    },
+    {
+      "options": 3,
+      "answer": 2
+    },
+    {
+      "options": 3,
+      "answer": 0
+    }
+  ],
+  "facts": [
+    {
+      "in": "S2_DONE",
+      "shown": "198",
+      "get": "peak_value",
+      "set": {}
+    },
+    {
+      "in": "S2_DONE",
+      "shown": "58",
+      "get": "peak_t",
+      "set": {}
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "78",
+      "get": "peak_t",
+      "set": {
+        "sigma": 0.1
+      }
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "94%",
+      "get": "final_size_obs",
+      "set": {
+        "sigma": 0.1
+      }
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "94%",
+      "get": "final_size_obs",
+      "set": {}
+    },
+    {
+      "in": "Q1_O2",
+      "shown": "3",
+      "get": "r0_ngm",
+      "set": {
+        "sigma": 0.1
+      }
+    }
+  ]
+}

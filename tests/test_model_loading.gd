@@ -123,7 +123,7 @@ func test_ui_translation_keys_exist() -> void:
 	var needed: Array[String] = []
 	var re := RegEx.create_from_string("tr\\(\"([A-Z0-9_]+)\"\\)")
 	for dir in ["res://ui", "res://ui/charts", "res://ui/compartment_diagram", "res://ui/parameter_panel",
-			"res://ui/indicators", "res://ui/equations", "res://ui/time_controls", "res://scenes"]:
+			"res://ui/indicators", "res://ui/equations", "res://ui/time_controls", "res://ui/game", "res://scenes"]:
 		for f in DirAccess.get_files_at(dir):
 			if f.ends_with(".gd"):
 				for m in re.search_all(FileAccess.get_file_as_string(dir.path_join(f))):

@@ -1,5 +1,6 @@
 extends Control
-## Cena principal. Único ponto que liga o núcleo (`core/`) aos componentes de
+## Laboratório: liberdade total. Também serve aos tutoriais, com os controles travados
+## (`start_guide`). Único ponto que liga o núcleo (`core/`) aos componentes de
 ## interface (`ui/`).
 ## Cada mudança de parâmetro recalcula a trajetória inteira da EDO e reinicia o
 ## ABM (mesma seed). Com uma população (várias espécies), a EDO e o ABM têm um bloco
@@ -48,6 +49,8 @@ var _pop_select: OptionButton
 var _maps: Array[WorldMap] = []
 var _map_select: OptionButton
 var _root: VBoxContainer
+var _top: Container
+var _guided: bool = false
 var _flux_scale: float = 1.0
 var _dirty: bool = false
 var _model_select: OptionButton
@@ -435,6 +438,9 @@ func restart_abm() -> void:
 ## Nível do mapa. Fora da visão geral, os painéis dão lugar ao mapa; gráfico e ficha vão
 ## para uma coluna estreita. Não mexe na rodada.
 func set_world_level(level: WorldView.Level) -> void:
+	# O mapa ampliado esconderia o roteiro.
+	if _guided:
+		return
 	var large := level != WorldView.Level.OVERVIEW
 	for panel: Control in _side_panels:
 		panel.visible = not large
@@ -452,6 +458,30 @@ func set_world_level(level: WorldView.Level) -> void:
 	_inspector.get_parent().move_child(_inspector, 0)
 	_world.set_level(level)
 	_level_select.select(level)
+
+
+func add_menu_button(on_press: Callable) -> void:
+	_top.add_child(GameUi.menu_button(on_press))
+	_top.move_child(_top.get_child(-1), 0)
+
+
+## Modo guiado: `panel` abre a coluna direita, e só ficam os parâmetros que ele liberar.
+func start_guide(panel: Control) -> void:
+	_guided = true
+	# Da barra de cima ficam o botão de menu e o título.
+	for i in range(2, _top.get_child_count()):
+		(_top.get_child(i) as Control).visible = false
+	_actions_panel.visible = false
+	_abm_panel.visible = false
+	_level_select.visible = false
+	_right_box.add_child(panel)
+	_right_box.move_child(panel, 0)
+	unlock_params(PackedStringArray())
+
+
+## Trava os parâmetros, menos os da lista, que ficam destacados.
+func unlock_params(ids: PackedStringArray) -> void:
+	_params.restrict(ids)
 
 
 ## Mostra a ficha do indivíduo e destaca a cadeia dele no mapa (−1 = fecha).
@@ -737,6 +767,7 @@ func _build_ui() -> void:
 	var top := HFlowContainer.new()
 	top.add_theme_constant_override("h_separation", 14)
 	root.add_child(top)
+	_top = top
 	var title := Label.new()
 	title.text = tr("APP_TITLE")
 	title.add_theme_font_size_override("font_size", 20)

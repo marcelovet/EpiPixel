@@ -1,0 +1,148 @@
+{
+  "id": "sis",
+  "order": 2,
+  "scenario": {
+    "model": "sis"
+  },
+  "steps": [
+    {
+      "type": "predict",
+      "options": 3
+    },
+    {
+      "type": "do",
+      "check": {
+        "day": 100
+      }
+    },
+    {
+      "type": "text",
+      "recall": true
+    },
+    {
+      "type": "predict",
+      "options": 3
+    },
+    {
+      "type": "do",
+      "unlock": [
+        "gamma"
+      ],
+      "check": {
+        "param": "gamma",
+        "value": 0.2
+      }
+    },
+    {
+      "type": "do",
+      "unlock": [
+        "gamma"
+      ],
+      "check": {
+        "param": "gamma",
+        "value": 0.35
+      }
+    },
+    {
+      "type": "do",
+      "check": {
+        "day": 100
+      }
+    },
+    {
+      "type": "text",
+      "recall": true
+    }
+  ],
+  "quiz": [
+    {
+      "options": 3,
+      "answer": 1
+    },
+    {
+      "options": 3,
+      "answer": 2
+    },
+    {
+      "options": 3,
+      "answer": 0
+    }
+  ],
+  "facts": [
+    {
+      "in": "S2_DONE",
+      "shown": "667",
+      "get": "endemic:I",
+      "set": {}
+    },
+    {
+      "in": "S4",
+      "shown": "3",
+      "get": "r0_ngm",
+      "set": {}
+    },
+    {
+      "in": "S4",
+      "shown": "1,5",
+      "get": "r0_ngm",
+      "set": {
+        "gamma": 0.2
+      }
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "333",
+      "get": "endemic:I",
+      "set": {
+        "gamma": 0.2
+      }
+    },
+    {
+      "in": "S6_DONE",
+      "shown": "0,86",
+      "get": "r0_ngm",
+      "set": {
+        "gamma": 0.35
+      }
+    },
+    {
+      "in": "S7_DONE",
+      "shown": "0",
+      "get": "peak_t",
+      "set": {
+        "gamma": 0.35
+      }
+    },
+    {
+      "in": "Q1_O2",
+      "shown": "800",
+      "get": "endemic:I",
+      "set": {
+        "beta": 0.5
+      }
+    },
+    {
+      "in": "Q1_O1_WHY",
+      "shown": "2",
+      "get": "r0_ngm",
+      "set": {
+        "gamma": 0.2,
+        "beta": 0.4
+      }
+    },
+    {
+      "in": "Q3_O1_WHY",
+      "shown": "333",
+      "get": "endemic:I",
+      "set": {
+        "gamma": 0.2
+      }
+    },
+    {
+      "in": "Q3_O1_WHY",
+      "shown": "667",
+      "get": "endemic:I",
+      "set": {}
+    }
+  ]
+}
