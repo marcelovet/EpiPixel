@@ -790,7 +790,8 @@ mudança). As correspondências abaixo são derivações próprias.
   0, e 12% em vez de 25%, no dia 25 (cálculo da revisão independente, `docs/revisao/12-parecer-fase-3c.md`, §3).
 - **Quem cada ação atinge** (`Intervention.resolve`): o abate, só espécies `cullable`; máscara, medo,
   autoisolamento e aglomeração, só espécies `people` (`data/populacoes/*.json`). Com *Uma espécie*, os indivíduos
-  são genéricos e valem como pessoas.
+  são genéricos e aceitam todas, com duas exceções na interface: quem tem rotina de casa e trabalho é pessoa (sem
+  abate), e quem vive em baia, rebanho, território ou refúgio é animal (sem as ações de pessoas).
 - O R₀, o tamanho final teórico, o equilíbrio e a extinção exibidos são os da epidemia **sem** medidas. Rₜ,
   pico e casos são os observados.
 
@@ -820,7 +821,8 @@ medida, a referência não aparece, e o efeito é medido só no ABM. Só espéci
 A comparação retira só medidas e comportamentos. Os **eventos** (viajantes, aglomeração, trânsito) ficam nos dois
 lados, porque a pergunta é o que a medida evita, e não o que aconteceria sem o evento (revisão independente, A24).
 O efeito dos eventos aparece à parte: casos e pico com eventos menos os sem eventos, numa epidemia sem nenhuma
-medida, em números absolutos, porque sem eventos pode não haver caso nenhum.
+medida, em números absolutos, porque sem eventos pode não haver caso nenhum. Como essa comparação não tem medidas, a EDO a
+mostra mesmo quando há abate.
 
 Cada réplica do ABM roda com e sem as medidas, com a mesma seed. As duas são idênticas até a primeira medida. A
 fração de casos evitados é a razão das médias, r = Σ(evitados)/Σ(casos sem medidas), com IC 95% pelo método
@@ -895,6 +897,11 @@ Chegadas de Poisson à taxa ρ. Cada viajante toma o lugar de um indivíduo sort
 caso se ele era suscetível: na EDO e na referência, S → infectado à taxa ρ·S/N, sem infectante local. Equivale a uma
 força de infecção externa constante, ρ/N (Keeling & Rohani, 2008, p. 209–212, conforme a revisão independente).
 Viajantes contam como casos, mas não mudam a matriz de próxima geração, nem o R₀.
+
+**Vacina *leaky*.** A força externa também age sobre os vacinados, com o risco deles: V → infectado à taxa
+(1 − ε)·ρ·V/N. No ABM, o vacinado sorteado vira caso com probabilidade 1 − ε. Sem isso, com cobertura total a
+infecção nunca entraria, mesmo com R efetivo acima de 1: com p₀ = 1 e ε = 0,5 (R = 1,5), 0 casos em vez de 626
+(revisão independente, A25). Na tudo-ou-nada, quem está em V é imune, e nada muda.
 
 Sem transmissão local (β = 0), cada pessoa é sorteada ao menos uma vez com probabilidade p = 1 − e^(−ρt/N), e os
 casos são binomiais (N, p), quase uma Poisson de média ρ·t enquanto ρt ≪ N.
