@@ -1,6 +1,6 @@
 # Fase 4 — O jogo (proposta de design)
 
-**Situação: proposta, aguardando aprovação.** Nada foi implementado. Implementação em três entregas (seção 8).
+**Situação: aprovada em 24/12/2026, com as quatro recomendações da seção 10.** Implementação em três entregas (seção 8).
 
 ## Intenção
 
@@ -165,7 +165,7 @@ Cada entrega termina com um parecer para o consultor. Para ele interessam sobret
 - **Suíte longa** (cerca de 40 min). As missões acrescentam simulações; os testes delas usarão populações pequenas.
 - **Tempo de arte** é o mais difícil de prever. Se faltar algo, o desenho simples atual continua no lugar.
 
-## 10. Decisões para aprovar
+## 10. Decisões (aprovadas: a primeira opção de cada uma)
 
 - **A. Arte:** desenhada por mim no Pixelwright, pacote CC0 ou gerada por código.
 - **B. Missões:** decidir durante a epidemia ou planejar antes.
