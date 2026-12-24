@@ -89,3 +89,44 @@ func test_rural_village_in_the_interface() -> void:
 		scene.set_cursor(40.0)
 		await _frames(2)
 		assert_true(scene.abm.sim.ev_t.size() > 0, "a doença circula"))
+
+
+## Clique, roda, arraste e Esc chegando pela janela, como do mouse.
+func test_mouse_and_keyboard_reach_the_map() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		scene.set_cursor(20.0)
+		await _frames(3)
+		var world: WorldView = scene._world
+		var viewport: Viewport = scene.get_viewport()
+		var send := func(button: MouseButton, at: Vector2, pressed: bool) -> void:
+			var e := InputEventMouseButton.new()
+			e.button_index = button
+			e.position = world.global_position + at
+			e.global_position = e.position
+			e.pressed = pressed
+			viewport.push_input(e, true)
+		var spot := world.to_view(world._position(5))
+		send.call(MOUSE_BUTTON_LEFT, spot, true)
+		send.call(MOUSE_BUTTON_LEFT, spot, false)
+		assert_true(scene._inspector.agent >= 0, "o clique abre a ficha")
+		for level in [1, 2]:
+			send.call(MOUSE_BUTTON_WHEEL_UP, Vector2(200, 100), true)
+			await _frames(3)
+			assert_eq(int(world.level), level, "a roda aproxima")
+		world.move_camera(Vector2(5, 5))
+		scene.clear_selection()
+		send.call(MOUSE_BUTTON_LEFT, Vector2(300, 300), true)
+		var move := InputEventMouseMotion.new()
+		move.position = world.global_position + Vector2(236, 300)
+		move.global_position = move.position
+		move.relative = Vector2(-64, 0)
+		move.button_mask = MOUSE_BUTTON_MASK_LEFT
+		viewport.push_input(move, true)
+		send.call(MOUSE_BUTTON_LEFT, Vector2(236, 300), false)
+		assert_eq(world.camera, Vector2(6, 5), "arrastar 64 px move um tile")
+		assert_eq(scene._inspector.agent, -1, "arrastar não abre ficha")
+		var key := InputEventKey.new()
+		key.keycode = KEY_ESCAPE
+		key.pressed = true
+		viewport.push_input(key)
+		assert_eq(int(world.level), 0, "Esc volta à visão geral"))
