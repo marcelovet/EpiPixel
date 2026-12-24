@@ -250,12 +250,14 @@ func _build_modifiers(g: int) -> void:
 		_add_flow(EdgeKind.DOSE, g, ti, modifiers.doses[g] * vaccine_response(g))
 	ti = exposure_transition(definition)
 	if ti >= 0 and modifiers.imports[g] > 0.0:
-		_add_flow(EdgeKind.IMPORT, g, ti, modifiers.imports[g])
+		# Quem chega toma o lugar de alguém sorteado: só vira caso se era suscetível.
+		_add_flow(EdgeKind.IMPORT, g, ti, modifiers.imports[g] / maxf(1.0, float(group_vars(g)["N"])))
 	for gathering: ModelModifiers.Gathering in modifiers.gatherings[g]:
 		_add_gathering(g, gathering)
 
 
-## Indivíduos por dia, repartidos entre as camadas, pelo caminho da transição ti.
+## Fluxo em cada camada pelo caminho da transição ti: DOSE em indivíduos por dia, repartidos
+## entre as camadas; IMPORT por suscetível, por dia.
 func _add_flow(kind: EdgeKind, g: int, ti: int, rate: float) -> void:
 	var t := definition.transitions[ti]
 	for l in layer_count(g):
@@ -452,7 +454,7 @@ func _edge_flux(e: int, x: PackedFloat64Array, pressure: PackedFloat64Array, n_a
 				if state_group[i] == edge_group[e] and state_layer[i] == state_layer[edge_dst[e]]:
 					alive += alive_mask[i] * x[i]
 			return edge_rate[e] * alive
-		EdgeKind.DOSE, EdgeKind.IMPORT:
+		EdgeKind.DOSE:
 			var pool := 0.0
 			for l in layer_count(edge_group[e]):
 				pool += x[layer_offset(slot(edge_group[e], state_compartment[edge_src[e]]), l)]

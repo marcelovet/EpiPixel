@@ -1,2 +1,2 @@
 {"id": "festa", "name": "SCENARIO_GATHERING", "actions": [
-  {"kind": "gathering", "start": 12, "duration": 1, "coverage": 0.3, "rate": 5, "place": "market", "species": 0}]}
+  {"kind": "gathering", "start": 12, "duration": 1, "coverage": 0.3, "rate": 5, "place": "market"}]}

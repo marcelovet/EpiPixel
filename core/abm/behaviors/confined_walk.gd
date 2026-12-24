@@ -1,10 +1,9 @@
 class_name ConfinedWalk
 extends PlaceBehavior
-## Confinamento: passeio aleatório restrito à baia de cada animal. Com trânsito, animais
-## sorteados mudam para outra baia, sorteada.
+## Confinamento: passeio aleatório restrito à baia de cada animal. Com trânsito, dois
+## animais sorteados trocam de baia, o que mantém a ocupação de cada uma.
 
 var _targets := PackedInt32Array()
-var _pens := PackedInt32Array()
 
 
 func _residence_kind() -> WorldMap.Kind:
@@ -13,7 +12,6 @@ func _residence_kind() -> WorldMap.Kind:
 
 func prepare(sim: AbmSim, g: int) -> void:
 	super(sim, g)
-	_pens = sim.config.map.zones_for(_residence_kind(), sim.rules.species_id(g))
 	for i in sim.members[g]:
 		_targets.append(home[i])
 
@@ -21,9 +19,14 @@ func prepare(sim: AbmSim, g: int) -> void:
 func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var moving := transit * (1.0 - barrier)
 	if moving > 0.0:
-		var p := 1.0 - exp(-moving * dt)
+		# Cada troca muda dois animais: metade das mudanças é iniciada por cada um.
+		var p := 1.0 - exp(-moving / 2.0 * dt)
 		for k in members.size():
 			if sim.rng.randf() < p:
-				_targets[k] = _pens[sim.rng.randi_range(0, _pens.size() - 1)]
+				var other := sim.rng.randi_range(0, members.size() - 1)
+				var pen := _targets[k]
+				_targets[k] = _targets[other]
+				_targets[other] = pen
 				home[members[k]] = _targets[k]
+				home[members[other]] = pen
 	_walk(sim, members, _targets, dt)

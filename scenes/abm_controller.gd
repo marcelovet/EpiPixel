@@ -94,7 +94,7 @@ static func _contacts_change(r: AbmRules, abm_config: AbmConfig, kinds: Array) -
 ## contatos que se perde ficando em casa; e a aglomeração tem no máximo todos ao alcance.
 func _ode_actions(r: AbmRules, abm_config: AbmConfig, step: float) -> Array[Intervention]:
 	var out: Array[Intervention] = []
-	for a in abm_config.actions:
+	for a in Intervention.resolve(abm_config.actions, r.model.population):
 		if a.kind == Intervention.Kind.GATHERING:
 			var g := maxi(0, a.species)
 			var c := a.copy()

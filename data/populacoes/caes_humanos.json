@@ -6,7 +6,7 @@
     {"id": "dog", "name": "SPECIES_DOG",
      "params": {"N": 400, "I0": 2, "gamma": 0.2},
      "abm": {"movement": "levy", "speed": 8, "levy_alpha": 1.6}},
-    {"id": "human", "name": "SPECIES_HUMAN",
+    {"id": "human", "name": "SPECIES_HUMAN", "people": true,
      "params": {"N": 600, "I0": 0},
      "abm": {"movement": "random_walk", "speed": 4}}
   ],

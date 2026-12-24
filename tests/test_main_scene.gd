@@ -310,18 +310,22 @@ func test_culling_targets_only_livestock() -> void:
 	var available := []
 	available.resize(ActionsPanel.KIND_KEYS.size())
 	available.fill(true)
-	panel.setup(names, available, PackedByteArray([1, 0]))
+	panel.setup(names, available, PackedByteArray([1, 0]), PackedByteArray([0, 1]))
 	var a := panel.add_action(Intervention.Kind.CULLING)
 	assert_eq(panel.targets_for(a), [-1, 0], "todas as que podem ser abatidas, ou só bovinos")
 	assert_eq(panel.effective().size(), 1)
 	a.species = 1
 	assert_eq(panel.effective().size(), 0, "alvo guardado de outra população")
-	assert_eq(panel.targets_for(panel.add_action(Intervention.Kind.MASK)), [-1, 0, 1])
+	assert_eq(panel.targets_for(panel.add_action(Intervention.Kind.ISOLATION)), [-1, 0, 1])
+	assert_eq(panel.targets_for(panel.add_action(Intervention.Kind.MASK)), [-1, 1], "máscara: só pessoas")
+	panel.load_scenario("festa")
+	assert_eq(panel.actions[0].species, 1, "festa de pessoas, não de bovinos")
 	panel.free()
 	for path in Population.list_files():
 		var pop := Population.load_file(path)
 		for g in pop.count():
 			assert_eq(pop.cullable[g] == 1, pop.species_ids[g] == "cattle", "%s em %s" % [pop.species_ids[g], pop.id])
+			assert_eq(pop.people[g] == 1, pop.species_ids[g] == "human", "%s em %s" % [pop.species_ids[g], pop.id])
 
 
 ## A19: IC do quociente pelo método delta, com a covariância entre as réplicas.
@@ -362,7 +366,8 @@ func test_behavior_scenarios_in_the_interface() -> void:
 			if scene.map_id(i) == "pens":
 				scene.select_map(i)
 		assert_eq(scene._abm_panel.config.actions.size(), 1)
-		assert_near(scene.summary["averted"], 0.0, 1e-6, "a EDO não vê o trânsito")
+		assert_near(scene.summary["event_cases"], 0.0, 1e-6, "a EDO não vê o trânsito")
+		assert_true(not scene.summary.has("averted"), "só um evento: nada a evitar")
 		for i in scene.map_count():
 			if scene.map_id(i) == "village":
 				scene.select_map(i)
@@ -374,14 +379,41 @@ func test_behavior_scenarios_in_the_interface() -> void:
 		assert_true(used > 0.05 and used < 0.95, "eficácia vinda do mapa: %.2f" % used))
 
 
-## Sem casos na epidemia sem ações (I₀ = 0), a tela não mostra uma porcentagem.
-func test_no_percentage_without_cases() -> void:
+## A24: com viajantes e barreira, o percentual é o que a barreira evita, e o efeito dos
+## viajantes aparece à parte. Sem casos para comparar (I₀ = 0 e sem viajantes), não há percentual.
+func test_effect_of_a_measure_during_an_event() -> void:
 	await _with_scene(func(scene: Node) -> void:
 		scene.values["I0"] = 0
 		scene._actions_panel.load_scenario("barreira")
+		scene.recompute()
+		var full: float = scene.recorder.cumulative[-1]
+		var free: float = scene.free_recorder.cumulative[-1]
+		assert_true(free > full and full > 0.0, "%.0f sem barreira, %.0f com" % [free, full])
+		assert_near(scene.summary["averted"], free - full, 1e-9)
+		assert_near(scene.summary["event_cases"], free, 1e-9, "sem viajantes, nenhum caso")
+		scene.abm.finish_ensemble_now()
+		scene._refresh_abm_views()
+		assert_true(scene.indicator_text("IND_ACT_CASES").contains("%"), scene.indicator_text("IND_ACT_CASES"))
+		assert_true(scene.indicator_text("IND_EVENT_CASES").contains("+"), scene.indicator_text("IND_EVENT_CASES"))
+		scene._actions_panel.actions.remove_at(0)
 		scene.recompute()
 		scene.abm.finish_ensemble_now()
 		scene._refresh_abm_views()
 		for key: String in ["IND_ACT_CASES", "IND_ACT_PEAK"]:
 			var text: String = scene.indicator_text(key)
 			assert_true(text.contains("—") and not text.contains("%"), text))
+
+
+## A22 e A23 na interface: indisponível só com animais, e aviso com aglomerações simultâneas.
+func test_people_only_actions_in_the_interface() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		for k in 2:
+			scene._actions_panel.add_action(Intervention.Kind.GATHERING)
+		scene.recompute()
+		assert_true(scene._warnings.text.contains(scene.tr("WARN_GATHERINGS")), "duas ao mesmo tempo")
+		scene._actions_panel.load_scenario("ondas")
+		for i in scene.population_count():
+			if scene.population_id(i) == "fauna_bovinos":
+				scene.select_population(i)
+		scene.recompute()
+		assert_true(scene._abm_panel.config.actions.is_empty(), "medo não se aplica a animais"))

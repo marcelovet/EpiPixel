@@ -77,25 +77,46 @@ func test_self_isolation_reduces_r() -> void:
 	assert_near(R0Ngm.r0(Timeline.build(_model(), actions, 10.0).models[0]), 0.6 * alone + 0.4 * both, 1e-9)
 
 
-## Critério 8: sem transmissão local, os casos importados seguem uma Poisson de média ρ·t.
-func test_imported_cases_are_poisson() -> void:
+## Critério 8: sem transmissão local, cada pessoa é sorteada por algum viajante com probabilidade
+## p = 1 − e^(−ρ·duração/N), e os casos são binomiais (quase Poisson, com p pequeno).
+func test_imported_cases_are_binomial() -> void:
 	var m := _model("sir", {"beta": 0.0, "I0": 0})
 	var actions: Array[Intervention] = [_act(K.TRAVELLERS, {"start": 5.0, "duration": 20.0, "rate": 0.6})]
+	var p := 1.0 - exp(-12.0 / 1000.0)
 	var rec := _run(m, actions, 40.0)
-	assert_near(rec.cumulative[400], 12.0, 1e-6, "EDO: ρ·duração")
-	assert_near(rec.totals[0][400], 988.0, 1e-6)
+	assert_near(rec.cumulative[400], 1000.0 * p, 1e-6, "EDO")
+	assert_near(rec.totals[0][400], 1000.0 * (1.0 - p), 1e-6)
 	var counts := PackedFloat64Array()
 	for r in 300:
 		var sim := _sim(m, actions, 100 + r, 40.0)
 		sim.idle_skip = true
 		sim.run()
 		counts.append(sim.ev_t.size())
+	var expected := 1000.0 * p * (1.0 - p)
 	var ci := IndicatorsPanel._mean_ci(counts)
 	var variance := ((ci.z - ci.x) / 1.96) ** 2 * counts.size()
-	assert_near(ci.x, 12.0, 3.5 * sqrt(12.0 / 300.0), "média no ABM")
-	assert_near(variance, 12.0, 3.5 * 12.0 * sqrt(2.0 / 299.0), "variância no ABM")
+	assert_near(ci.x, 1000.0 * p, 3.5 * sqrt(expected / 300.0), "média no ABM")
+	assert_near(variance, expected, 3.5 * expected * sqrt(2.0 / 299.0), "variância no ABM")
 	var seir := Timeline.build(_model("seir"), actions, 40.0).at(10.0)
 	assert_near(R0Ngm.r0(seir), R0Ngm.r0(_model("seir")), 1e-9, "importar não muda R₀")
+
+
+## A20: o viajante que já é imune não vira caso, então a epidemia ainda acaba antes de esgotar
+## os suscetíveis. Alvos do oráculo da revisão (942 casos, 17 de fora).
+func test_travellers_do_not_exhaust_the_susceptibles() -> void:
+	var actions: Array[Intervention] = [_act(K.TRAVELLERS, {"start": 0.0, "rate": 0.5})]
+	assert_near(_run(_model(), actions).cumulative[-1], 942.0, 1.0, "EDO")
+	# Todos imunes, menos os casos iniciais e 100 pessoas: 1 em 10 chegadas vira caso, no ABM e na referência.
+	var m := _model("sirv_leaky", {"beta": 0.0, "I0": 0, "nu": 0.0, "omega_v": 0.0, "p0": 0.9, "epsilon": 1.0})
+	actions[0].rate = 5.0
+	var expected := 100.0 * (1.0 - exp(-5.0 * 20.0 / 1000.0))
+	var total := 0.0
+	for r in 100:
+		var sim := _sim(m, actions, r, 20.0)
+		sim.run()
+		total += sim.control.imported
+		assert_eq(sim.control.imported, sim.ev_t.size())
+	assert_near(total / 100.0, expected, 3.5 * sqrt(expected / 100.0), "ABM")
 
 
 ## Aglomeração: entre os participantes, M vezes os contatos normais. Com todos, R = M·R₀.
@@ -196,6 +217,77 @@ func test_transit_and_barrier() -> void:
 	assert_eq(moved[1], 0, "barreira total")
 
 
+## A21: quem muda de baia troca de lugar com outro, e a ocupação de cada baia não varia.
+func test_transit_keeps_the_occupancy() -> void:
+	var c := C.new()._config(4, [_act(K.TRANSIT, {"rate": 0.2})])
+	c.movement = AbmConfig.Movement.CONFINED
+	c.set_map(WorldMap.load_file("res://data/mapas/granja.json"))
+	var rules := AbmRules.new(_model())
+	var sim := AbmSim.new(rules, c, 0.1, 40.0, 4, AbmCalibration.measure(rules, c, 0.1, 4))
+	var count := func() -> Dictionary:
+		var out := {}
+		for z in sim.movers[0].residences():
+			out[z] = out.get(z, 0) + 1
+		return out
+	var before: Dictionary = count.call()
+	sim.run()
+	assert_eq(count.call(), before, "ocupação das baias")
+
+
+## A22: medo, máscara, autoisolamento e aglomeração são de pessoas; isolamento, não.
+func test_human_behavior_only_reaches_people() -> void:
+	var animals := Population.load_file("res://data/populacoes/fauna_bovinos.json")
+	var mixed := Population.load_file("res://data/populacoes/bovinos_humanos.json")
+	for kind: Intervention.Kind in [K.MASK, K.FEAR, K.SELF_ISOLATION, K.GATHERING]:
+		var actions: Array[Intervention] = [_act(kind, {"start": 0.0, "coverage": 0.9, "species": 0 if kind == K.GATHERING else -1})]
+		var m: CompiledModel = T.new()._model("sir", {}, animals)
+		assert_near(_run(m, actions, 60.0).cumulative[-1], OdeRK4.integrate(m, 60.0, 0.1).cumulative[-1], 1e-9,
+			"sem efeito em animais: " + Intervention.KIND_IDS[kind])
+		var c := AbmConfig.new()
+		c.actions = actions
+		c.profiles.append(AbmProfile.new())
+		var control := AbmSim.new(AbmRules.new(m), c, 0.1, 5.0, 1, PackedFloat64Array([5, 5, 5, 5])).control
+		for a in control._actions:
+			assert_true(not a.targets(0) and not a.targets(1), "ABM: " + Intervention.KIND_IDS[kind])
+	var fear: Array[Intervention] = [_act(K.FEAR), _act(K.ISOLATION)]
+	var resolved := Intervention.resolve(fear, mixed)
+	assert_eq([resolved[0].targets(0), resolved[0].targets(1)], [false, true], "medo: só humanos")
+	assert_eq([resolved[1].targets(0), resolved[1].targets(1)], [true, true], "isolamento: todos")
+
+
+## A23: uma aglomeração por vez. A que começaria durante outra não acontece, na EDO e no ABM.
+func test_one_gathering_at_a_time() -> void:
+	var party := {"start": 0.0, "duration": 5.0, "coverage": 1.0, "rate": 3.0}
+	var late := {"start": 4.0, "duration": 5.0, "coverage": 1.0, "rate": 5.0}
+	var next := {"start": 5.0, "duration": 5.0, "coverage": 1.0, "rate": 2.0}
+	var actions: Array[Intervention] = [_act(K.GATHERING, late), _act(K.GATHERING, party), _act(K.GATHERING, next)]
+	var plan := Timeline.build(_model(), actions, 20.0)
+	assert_near(R0Ngm.r0(plan.at(4.5)), 9.0, 1e-9, "só a primeira")
+	assert_near(R0Ngm.r0(plan.at(6.0)), 6.0, 1e-9, "a seguinte, depois do fim")
+	assert_near(R0Ngm.r0(plan.at(12.0)), 3.0, 1e-9)
+	assert_eq(_sim(_model(), actions, 1, 5.0).control._actions.size(), 2, "ABM")
+
+
+## A24: a comparação mantém os eventos e retira só medidas e comportamentos.
+func test_baseline_keeps_the_events() -> void:
+	var m := _model("sir", {"beta": 0.0, "I0": 0})
+	var run := func(actions: Array[Intervention]) -> Dictionary:
+		var e := Ensemble.new(AbmRules.new(m), C.new()._config(3, actions), 0.1, 40.0, PackedFloat64Array([20.213]), 40)
+		e.paired = true
+		e.start()
+		e.wait()
+		return e.result["baseline"]
+	var both: Dictionary = run.call([_act(K.TRAVELLERS, {"start": 0.0, "rate": 1.0}), _act(K.BARRIER, {"start": 0.0, "efficacy": 1.0})] as Array[Intervention])
+	assert_near(IndicatorsPanel._mean_ci(both["cases"]).x, 39.2, 4.0, "com viajantes, sem barreira")
+	assert_eq(both["averted"], both["cases"], "a barreira total evita todos")
+	assert_eq(both["event_cases"], both["cases"], "sem eventos, nenhum caso")
+	var event: Dictionary = run.call([_act(K.TRAVELLERS, {"start": 0.0, "rate": 1.0})] as Array[Intervention])
+	assert_true(not event.has("averted"), "sem medidas, nada a evitar")
+	assert_eq(event["event_cases"], both["event_cases"])
+	var measure: Dictionary = run.call([_act(K.MASK, {"start": 0.0})] as Array[Intervention])
+	assert_true(measure.has("averted") and not measure.has("event_cases"))
+
+
 ## No mapa com rotina, o doente que adere fica em casa, e volta a sair quando se recupera.
 func test_self_isolation_stays_home() -> void:
 	var c := C.new()._config(4, [_act(K.SELF_ISOLATION, {"start": 0.0, "coverage": 1.0, "rate": 1000.0})])
@@ -227,6 +319,7 @@ func test_masks_do_not_bias_the_source() -> void:
 		for h in 2:
 			pop.set_beta(g, h, 0.15)
 		pop.species_params[g]["I0"] = 100
+		pop.people[g] = 1
 	var m := T.new()._model("sir", {}, pop)
 	var c := C.new()._config(3, [_act(K.MASK, {"start": 0.0, "coverage": 1.0, "efficacy": 0.4})])
 	for p in c.profiles:

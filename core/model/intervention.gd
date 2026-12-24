@@ -7,11 +7,17 @@ enum Kind { VACCINATION, MASK, ISOLATION, CLOSURE, CULLING, SELF_ISOLATION, FEAR
 
 const KIND_IDS := ["vaccination", "mask", "isolation", "closure", "culling",
 	"self_isolation", "fear", "barrier", "travellers", "gathering", "transit"]
+## Eventos: não são escolha de quem controla a epidemia, e ficam na comparação "sem medidas".
+const EVENTS := [Kind.TRAVELLERS, Kind.GATHERING, Kind.TRANSIT]
+## Comportamentos que só existem em pessoas.
+const PEOPLE_ONLY := [Kind.MASK, Kind.SELF_ISOLATION, Kind.FEAR, Kind.GATHERING]
 const FIELDS := ["start", "delay", "duration", "coverage", "efficacy", "rate", "stock", "fatigue", "threshold", "lag"]
 
 var kind: Kind
 ## Espécie alvo (−1 = todas).
 var species: int = -1
+## Por espécie: 1 = a ação pode atingi-la (vazio = todas). Preenchido por `resolve`.
+var eligible := PackedByteArray()
 var start: float = 20.0
 var delay: float = 0.0
 var duration: float = 1000.0
@@ -75,7 +81,44 @@ func copy() -> Intervention:
 	var a := Intervention.new(kind)
 	for field: String in FIELDS + ["species", "place"]:
 		a.set(field, get(field))
+	a.eligible = eligible.duplicate()
 	return a
+
+
+func is_event() -> bool:
+	return EVENTS.has(kind)
+
+
+static func only_events(actions: Array[Intervention]) -> Array[Intervention]:
+	return actions.filter(func(a: Intervention) -> bool: return a.is_event())
+
+
+## As ações como valem de fato nesta população (null = indivíduos genéricos), na EDO, na
+## referência e no ABM: o abate só atinge animais de criação; máscara, medo, autoisolamento e
+## aglomeração, só pessoas; e uma aglomeração que começaria durante outra não acontece.
+static func resolve(actions: Array[Intervention], population: Population) -> Array[Intervention]:
+	var out: Array[Intervention] = []
+	var gatherings: Array[Intervention] = []
+	for a in actions:
+		var b := a
+		if population != null and (a.kind == Kind.CULLING or PEOPLE_ONLY.has(a.kind)):
+			b = a.copy()
+			b.eligible = population.cullable if a.kind == Kind.CULLING else population.people
+		out.append(b)
+		if b.kind == Kind.GATHERING and range(population.count() if population != null else 1).any(b.targets):
+			gatherings.append(b)
+	var held: Array[Intervention] = []
+	while not gatherings.is_empty():
+		var first := gatherings[0]
+		for a in gatherings:
+			if a.begin() < first.begin():
+				first = a
+		gatherings.erase(first)
+		if held.is_empty() or first.begin() >= held[-1].end() - 1e-9:
+			held.append(first)
+		else:
+			out.erase(first)
+	return out
 
 
 func begin() -> float:
@@ -95,7 +138,7 @@ func active(t: float) -> bool:
 
 
 func targets(g: int) -> bool:
-	return species < 0 or species == g
+	return (species < 0 or species == g) and (eligible.is_empty() or eligible[g] == 1)
 
 
 ## Fator dos contatos com medo: 1 − m·P/(P + h), com P a prevalência percebida

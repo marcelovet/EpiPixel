@@ -29,7 +29,8 @@ var stop_fraction: float = 0.0
 ## Rodadas do modelo de referência sem espaço (MeanFieldReference); 0 = nenhuma.
 var reference_runs: int = 0
 ## Linha do tempo das medidas de `config` (null = nenhuma), para a referência; e se cada
-## réplica também roda sem medidas, com a mesma seed (`result["baseline"]`).
+## réplica também roda sem as medidas (mantendo os eventos) e, se houver eventos, também sem
+## eles, com a mesma seed (`result["baseline"]`).
 var timeline: Timeline = null
 var paired: bool = false
 var result: Dictionary = {}
@@ -141,18 +142,28 @@ func _run_replica(i: int) -> void:
 			sim.control.culled, sim.control.imported])
 	out["cases"] = float(sim.ev_t.size())
 	if paired and stop_fraction <= 0.0:
-		var free_config := config.copy()
-		free_config.actions.clear()
-		var free := AbmSim.new(rules, free_config, dt, t_max, replica_seed(config.seed, i), c_bar)
-		free.idle_skip = true
-		free.cancel = _cancel
-		free.run()
-		var peak := AbmMetrics.peak(AbmMetrics.infectious_series(rules, free.recorder), free.recorder.t)
-		out["baseline"] = Vector3(free.ev_t.size(), peak.y, peak.x)
+		var events := Intervention.only_events(config.actions)
+		var with_events := Vector2(out["cases"], AbmMetrics.peak(out["infectious"], out["t"]).y)
+		if events.size() < config.actions.size():
+			with_events = _run_with(i, events)
+			out["baseline"] = with_events
+		if not events.is_empty():
+			out["event_effect"] = with_events - _run_with(i, [])
 	_mutex.lock()
 	_runs[i] = out
 	_completed += 1
 	_mutex.unlock()
+
+
+## Casos e pico da réplica i só com essas ações.
+func _run_with(i: int, actions: Array[Intervention]) -> Vector2:
+	var other := config.copy()
+	other.actions = actions
+	var sim := AbmSim.new(rules, other, dt, t_max, replica_seed(config.seed, i), c_bar)
+	sim.idle_skip = true
+	sim.cancel = _cancel
+	sim.run()
+	return Vector2(sim.ev_t.size(), AbmMetrics.peak(AbmMetrics.infectious_series(rules, sim.recorder), sim.recorder.t).y)
 
 
 func _run_reference(batch: int) -> void:
@@ -183,22 +194,32 @@ func _aggregate_reference() -> Dictionary:
 	return {"peaks": peaks, "curve_peak": Vector2(best * dt, curve[best] / peaks.size())}
 
 
-## Efeito das medidas, réplica a réplica: casos e pico sem e com elas, e custos médios.
+## Réplica a réplica: efeito das medidas (cases e peaks sem elas, averted e peak_reduction; só
+## se houver medidas), o que os eventos acrescentam (event_cases e event_peak; só se houver
+## eventos) e custos médios.
 func _aggregate_pairs() -> Dictionary:
-	var averted := PackedFloat64Array()
-	var free_cases := PackedFloat64Array()
-	var peak_change := PackedFloat64Array()
-	var free_peaks := PackedFloat64Array()
+	var out := {}
+	if _runs[0].has("baseline"):
+		for key: String in ["cases", "averted", "peaks", "peak_reduction"]:
+			out[key] = PackedFloat64Array()
+	if _runs[0].has("event_effect"):
+		for key: String in ["event_cases", "event_peak"]:
+			out[key] = PackedFloat64Array()
 	var costs := PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0])
 	for run: Dictionary in _runs:
-		var base: Vector3 = run["baseline"]
-		free_cases.append(base.x)
-		averted.append(base.x - run["cases"])
-		free_peaks.append(base.y)
-		peak_change.append(base.y - AbmMetrics.peak(run["infectious"], run["t"]).y)
+		if run.has("baseline"):
+			var base: Vector2 = run["baseline"]
+			out["cases"].append(base.x)
+			out["averted"].append(base.x - run["cases"])
+			out["peaks"].append(base.y)
+			out["peak_reduction"].append(base.y - AbmMetrics.peak(run["infectious"], run["t"]).y)
+		if run.has("event_effect"):
+			out["event_cases"].append(run["event_effect"].x)
+			out["event_peak"].append(run["event_effect"].y)
 		for k in costs.size():
 			costs[k] += run["costs"][k] / n
-	return {"cases": free_cases, "averted": averted, "peaks": free_peaks, "peak_reduction": peak_change, "costs": costs}
+	out["costs"] = costs
+	return out
 
 
 func _aggregate() -> void:
@@ -227,7 +248,7 @@ func _aggregate() -> void:
 			for k in places.size():
 				places[k] += run["places"][k]
 		result["places"] = places
-	if paired and n > 0 and _runs[0].has("baseline"):
+	if paired and n > 0 and (_runs[0].has("baseline") or _runs[0].has("event_effect")):
 		result["baseline"] = _aggregate_pairs()
 	if not _reference.is_empty():
 		result["reference"] = _aggregate_reference()

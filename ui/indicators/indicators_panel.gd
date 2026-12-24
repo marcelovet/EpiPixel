@@ -9,9 +9,7 @@ const ROWS := ["IND_R0_NGM", "IND_R0_SPECIES", "IND_R0_ANALYTIC", "IND_RV", "IND
 ## Linhas do ABM (visíveis só com o ABM ligado).
 const ABM_ROWS := ["IND_ABM_CBAR", "IND_ABM_BETA", "IND_ABM_R0", "IND_ABM_PEAKS", "IND_ABM_MEAN_CURVE",
 	"IND_ABM_EXTINCT", "IND_ABM_PLACES", "IND_ABM_FACTORS", "IND_ABM_CV2",
-	"IND_ACT_CASES", "IND_ACT_PEAK", "IND_ACT_COSTS"]
-## Linhas que só existem com medidas de controle.
-const ACTION_ROWS := ["IND_ACT_CASES", "IND_ACT_PEAK", "IND_ACT_COSTS"]
+	"IND_ACT_CASES", "IND_ACT_PEAK", "IND_EVENT_CASES", "IND_EVENT_PEAK", "IND_ACT_COSTS"]
 ## Linhas que só existem num mapa com lugares.
 const NOISY := 0.02
 const MAP_ROWS := ["IND_ABM_PLACES", "IND_ABM_FACTORS", "IND_ABM_CV2"]
@@ -117,37 +115,58 @@ func set_abm_visible(on: bool) -> void:
 		c.visible = on
 
 
-## Efeito das medidas: `s` = resumo da EDO; `pairs` = Ensemble.result["baseline"].
+## Efeito das medidas e dos eventos: `s` = resumo da EDO (averted só com medidas, event_cases só
+## com eventos; NAN = a EDO não representa); `pairs` = Ensemble.result["baseline"].
 func show_actions(s: Dictionary, pairs: Dictionary) -> void:
-	for key in ACTION_ROWS:
-		_set_row_visible(key, s.has("averted"))
-	if not s.has("averted"):
-		return
-	var abm_cases := "—"
-	var abm_peak := "—"
-	var costs := "—"
-	if not pairs.is_empty():
-		var averted := _ratio_ci(pairs["averted"], pairs["cases"])
-		var reduction := _ratio_ci(pairs["peak_reduction"], pairs["peaks"])
-		# Sem casos na epidemia sem ações, não há do que tirar uma porcentagem.
-		if _mean_ci(pairs["cases"]).x > 0.0:
-			abm_cases = tr("IND_ACT_CI") % [Fmt.pct(averted.x), Fmt.pct(averted.y), Fmt.pct(averted.z)]
-			abm_peak = tr("IND_ACT_CI") % [Fmt.pct(reduction.x), Fmt.pct(reduction.y), Fmt.pct(reduction.z)]
+	var measures := s.has("averted")
+	var events := s.has("event_cases")
+	for key in ["IND_ACT_CASES", "IND_ACT_PEAK"]:
+		_set_row_visible(key, measures)
+	for key in ["IND_EVENT_CASES", "IND_EVENT_PEAK"]:
+		_set_row_visible(key, events)
+	_set_row_visible("IND_ACT_COSTS", measures or events)
+	if measures:
+		var spread: bool = not is_nan(s["averted"]) and s["free_cases"] > 1e-6
+		_set_effect("IND_ACT_CASES", is_nan(s["averted"]), Fmt.pct(s["averted"] / s["free_cases"]) if spread else "—",
+			_ratio_text(pairs, "averted", "cases"))
+		_set_effect("IND_ACT_PEAK", is_nan(s["averted"]), Fmt.pct(1.0 - s["peak_value"] / s["free_peak"]) if spread else "—",
+			_ratio_text(pairs, "peak_reduction", "peaks"))
+	if events:
+		var hidden := is_nan(s["event_cases"])
+		_set_effect("IND_EVENT_CASES", hidden, "" if hidden else _signed(s["event_cases"]), _extra_text(pairs, "event_cases"))
+		_set_effect("IND_EVENT_PEAK", hidden, "" if hidden else _signed(s["event_peak"]), _extra_text(pairs, "event_peak"))
+	var parts := PackedStringArray()
+	if pairs.has("costs"):
 		var c: PackedFloat64Array = pairs["costs"]
-		var parts := PackedStringArray()
 		for k in c.size():
 			if c[k] > 0.0:
 				parts.append(tr(["COST_DOSES", "COST_ISOLATED", "COST_HOME", "COST_CULLED", "COST_IMPORTED"][k]) % Fmt.smart(c[k]))
-		costs = ", ".join(parts) if not parts.is_empty() else "—"
-	if is_nan(s["averted"]):
-		_set_value("IND_ACT_CASES", tr("IND_ACT_NO_ODE") % abm_cases)
-		_set_value("IND_ACT_PEAK", tr("IND_ACT_NO_ODE") % abm_peak)
-		_set_value("IND_ACT_COSTS", costs)
-		return
-	var spread: bool = s["free_cases"] > 1e-6
-	_set_value("IND_ACT_CASES", tr("IND_ACT_VALUE") % [Fmt.pct(s["averted"] / s["free_cases"]) if spread else "—", abm_cases])
-	_set_value("IND_ACT_PEAK", tr("IND_ACT_VALUE") % [Fmt.pct(1.0 - s["peak_value"] / s["free_peak"]) if spread else "—", abm_peak])
-	_set_value("IND_ACT_COSTS", costs)
+	_set_value("IND_ACT_COSTS", ", ".join(parts) if not parts.is_empty() else "—")
+
+
+func _set_effect(key: String, no_ode: bool, ode: String, abm: String) -> void:
+	_set_value(key, tr("IND_ACT_NO_ODE") % abm if no_ode else tr("IND_ACT_VALUE") % [ode, abm])
+
+
+## Sem casos na epidemia sem as medidas, não há do que tirar uma porcentagem.
+func _ratio_text(pairs: Dictionary, part: String, whole: String) -> String:
+	if not pairs.has(part) or not _mean_ci(pairs["cases"]).x > 0.0:
+		return "—"
+	var r := _ratio_ci(pairs[part], pairs[whole])
+	return tr("IND_ACT_CI") % [Fmt.pct(r.x), Fmt.pct(r.y), Fmt.pct(r.z)]
+
+
+func _extra_text(pairs: Dictionary, key: String) -> String:
+	if not pairs.has(key):
+		return "—"
+	var ci := _mean_ci(pairs[key])
+	return tr("IND_ACT_CI") % [_signed(ci.x), _signed(ci.y), _signed(ci.z)]
+
+
+static func _signed(v: float) -> String:
+	if absf(v) < 0.05:
+		return "0"
+	return ("+" if v > 0.0 else "") + Fmt.smart(v)
 
 
 ## Linhas dos lugares. `places`: infecções por tipo (vazio = campo aberto); `factors`:

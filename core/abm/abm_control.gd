@@ -38,7 +38,7 @@ var _own_y := PackedFloat32Array()
 
 
 func _init(sim: AbmSim) -> void:
-	_actions = sim.config.actions
+	_actions = Intervention.resolve(sim.config.actions, sim.rules.model.population)
 	for arr in [source, target, isolated, _isolation]:
 		arr.resize(sim.n)
 	source.fill(1.0)
@@ -143,8 +143,8 @@ func _set_mobility(sim: AbmSim) -> void:
 				sim.movers[g].transit += _actions[k].rate
 
 
-## Viajantes: chegadas de Poisson, menos as que a barreira impede. Cada uma infecta um
-## suscetível sorteado, fora daqui.
+## Viajantes: chegadas de Poisson, menos as que a barreira impede. Cada uma toma o lugar de
+## um indivíduo sorteado e só vira caso se ele era suscetível.
 func _import(sim: AbmSim, t: float, step: float) -> void:
 	var model := sim.rules.model
 	var ti := CompiledModel.exposure_transition(model.definition)
@@ -157,14 +157,13 @@ func _import(sim: AbmSim, t: float, step: float) -> void:
 		var to := model.definition.compartment_index(model.definition.transitions[ti].to_id)
 		var at := sim.rng.exponential(rate)
 		while at < step:
-			var g := a.species if a.species >= 0 else sim.species[sim.rng.randi_range(0, sim.n - 1)]
-			var candidates := PackedInt32Array()
-			for i in sim.members[g]:
-				if sim.comp[i] == model.slot(g, from):
-					candidates.append(i)
-			if not candidates.is_empty():
+			var i := sim.rng.randi_range(0, sim.n - 1)
+			if a.species >= 0:
+				i = sim.members[a.species][sim.rng.randi_range(0, sim.members[a.species].size() - 1)]
+			var g := sim.species[i]
+			if sim.comp[i] == model.slot(g, from):
 				imported += 1
-				sim.import_case(candidates[sim.rng.randi_range(0, candidates.size() - 1)], model.slot(g, to), t)
+				sim.import_case(i, model.slot(g, to), t)
 			at += sim.rng.exponential(rate)
 
 
@@ -305,8 +304,7 @@ func _detect(sim: AbmSim, action: int, a: Intervention, step: float) -> void:
 	var held := isolated
 	var allowed := PackedByteArray()
 	for g in sim.rules.species:
-		var pop := sim.rules.model.population
-		allowed.append(1 if a.targets(g) and (not cull or pop == null or pop.cullable[g] == 1) else 0)
+		allowed.append(1 if a.targets(g) else 0)
 	var rng := sim.rng
 	var found := PackedInt32Array()
 	for i in comps.size():

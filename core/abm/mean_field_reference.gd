@@ -11,7 +11,7 @@ class Segment:
 	var start: float = 0.0
 	var weight := PackedFloat64Array()
 	## Por evento: origem, destino (−1: sai da população), taxa, grupo-fonte do contato
-	## (−1: sem contato), espécie que se infecta e, nos fluxos fixos (doses, viajantes)
+	## (−1: sem contato), espécie que se infecta e, nos fluxos fixos (doses)
 	## repartidos entre as camadas, a origem da primeira camada (−1: não é fluxo fixo).
 	var src := PackedInt32Array()
 	var dst := PackedInt32Array()
@@ -91,7 +91,7 @@ static func _segment(m: CompiledModel, rules: AbmRules, start: float) -> Segment
 		out.rate.append(m.edge_rate[e] / (maxf(1.0, rules.species_agents[m.pool_group[h]]) if contact and not m.density else 1.0))
 		out.source.append(h if contact else -1)
 		out.target.append(m.state_group[from])
-		var fixed := kind in [CompiledModel.EdgeKind.DOSE, CompiledModel.EdgeKind.IMPORT]
+		var fixed := kind == CompiledModel.EdgeKind.DOSE
 		out.imports = out.imports or kind == CompiledModel.EdgeKind.IMPORT
 		out.pool.append(m.stage_offset[m.slot(h, m.state_compartment[from])] if fixed else -1)
 	return out

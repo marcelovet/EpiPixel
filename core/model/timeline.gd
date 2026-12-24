@@ -28,6 +28,7 @@ static func build(base: CompiledModel, actions: Array[Intervention], t_max: floa
 	if actions.any(func(a: Intervention) -> bool: return a.kind == K.CULLING):
 		out.represented = false
 		actions = []
+	actions = Intervention.resolve(actions, base.population)
 	var times := {0.0: true}
 	for a in actions:
 		if a.kind == K.FEAR:

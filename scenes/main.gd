@@ -346,13 +346,16 @@ func recompute() -> void:
 	recorder = OdeRK4.integrate(model, t_max, effective_dt)
 	summary = Summary.compute(model, recorder)
 	free_recorder = null
+	var config := _abm_panel.config
+	if Intervention.resolve(config.actions, population).size() < config.actions.size():
+		warnings.append(tr("WARN_GATHERINGS"))
 	if not timeline.represented:
 		warnings.append(tr("WARN_CULLING"))
 		summary["averted"] = NAN
-	elif not _abm_panel.config.actions.is_empty():
-		free_recorder = recorder
-		recorder = timeline.integrate(t_max, effective_dt)
-		_summarize_actions()
+		if not Intervention.only_events(config.actions).is_empty():
+			summary["event_cases"] = NAN
+	elif not config.actions.is_empty():
+		_integrate_actions(t_max)
 	recorder.rt.resize(recorder.t.size())
 	_flux_scale = 0.0
 	for i in recorder.t.size():
@@ -395,12 +398,15 @@ func _setup_actions() -> void:
 	var routine := moves.has(AbmConfig.Movement.ROUTINE)
 	var pens := with_places and moves.has(AbmConfig.Movement.CONFINED)
 	var exposure := CompiledModel.exposure_transition(definition) >= 0
-	var available := [CompiledModel.vaccine_transition(definition) >= 0, true, true, with_places and routine, _can_cull(routine),
-		true, true, true, exposure, exposure, pens]
+	# Sem população definida, os indivíduos são genéricos: valem como pessoas.
+	var people := population.people if population != null else PackedByteArray([1])
+	var human := people.has(1)
+	var available := [CompiledModel.vaccine_transition(definition) >= 0, human, true, with_places and routine, _can_cull(routine),
+		human, human, true, exposure, exposure and human, pens]
 	var names := population.species_names if population != null and population.count() > 1 else PackedStringArray()
 	var cullable := population.cullable if population != null else PackedByteArray([1])
-	if _actions_panel.needs_setup(names, available, cullable):
-		_actions_panel.setup(names, available, cullable)
+	if _actions_panel.needs_setup(names, available, cullable, people):
+		_actions_panel.setup(names, available, cullable, people)
 	config.actions = _actions_panel.effective()
 
 
@@ -410,19 +416,37 @@ func _can_cull(routine: bool) -> bool:
 	return population.cullable.has(1) if population != null else not routine
 
 
-## Pico e casos com as medidas; as demais grandezas (R₀, tamanho final teórico...) são as da
-## epidemia sem elas.
-func _summarize_actions() -> void:
-	var infectious := Summary.infectious_series(model, recorder)
-	var peak := AbmMetrics.peak(infectious, recorder.t)
-	var last := recorder.t.size() - 1
-	var free_last := free_recorder.t.size() - 1
-	summary["free_peak"] = summary["peak_value"]
-	summary["averted"] = free_recorder.cumulative[free_last] - recorder.cumulative[last]
-	summary["free_cases"] = free_recorder.cumulative[free_last]
+## Integra a EDO com as ações. `free_recorder` é a mesma epidemia sem as medidas, com os
+## eventos; só com eventos, sem eles. Em `summary`, pico e casos são os com as ações; as demais
+## grandezas (R₀, tamanho final teórico...) são as da epidemia sem elas.
+func _integrate_actions(t_max: float) -> void:
+	var actions := _abm_panel.config.actions
+	var events := Intervention.only_events(actions)
+	var measures := events.size() < actions.size()
+	free_recorder = recorder
+	recorder = timeline.integrate(t_max, effective_dt)
+	if not events.is_empty():
+		var with_events := recorder
+		if measures:
+			var event_config := _abm_panel.config.copy()
+			event_config.actions = events
+			with_events = abm.plan(model, event_config, effective_dt, t_max).integrate(t_max, effective_dt)
+		summary["event_cases"] = with_events.cumulative[-1] - free_recorder.cumulative[-1]
+		summary["event_peak"] = _infectious_peak(with_events).y - _infectious_peak(free_recorder).y
+		if measures:
+			free_recorder = with_events
+	if measures:
+		summary["free_peak"] = _infectious_peak(free_recorder).y
+		summary["free_cases"] = free_recorder.cumulative[-1]
+		summary["averted"] = free_recorder.cumulative[-1] - recorder.cumulative[-1]
+	var peak := _infectious_peak(recorder)
 	summary["peak_t"] = peak.x
 	summary["peak_value"] = peak.y
-	summary["final_size_obs"] = (recorder.cumulative[last] + summary["infected_initial"]) / float(model.expression_vars()["N"])
+	summary["final_size_obs"] = (recorder.cumulative[-1] + summary["infected_initial"]) / float(model.expression_vars()["N"])
+
+
+func _infectious_peak(rec: Recorder) -> Vector2:
+	return AbmMetrics.peak(Summary.infectious_series(model, rec), rec.t)
 
 
 func _restart_abm(warnings: PackedStringArray) -> void:
@@ -514,7 +538,7 @@ func _update_chart() -> void:
 						"label": tr("CHART_ENDEMIC_REF") % c.id})
 			if free_recorder != null:
 				var c := _first_infectious()
-				series.append({"name": tr("CHART_FREE") % c.id, "color": Color(0.75, 0.75, 0.8), "shape": c.shape,
+				series.append({"name": tr("CHART_FREE" if summary.has("averted") else "CHART_NO_EVENTS") % c.id, "color": Color(0.75, 0.75, 0.8), "shape": c.shape,
 					"values": Summary.infectious_series(model, free_recorder), "width": 1.0, "markers": false})
 			y_label = tr("CHART_Y_INDIVIDUALS")
 		1:

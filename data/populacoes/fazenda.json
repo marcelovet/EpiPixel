@@ -7,7 +7,7 @@
     {"id": "cattle", "name": "SPECIES_CATTLE", "cullable": true,
      "params": {"N": 480, "I0": 4},
      "abm": {"movement": "confined", "speed": 3}},
-    {"id": "human", "name": "SPECIES_HUMAN",
+    {"id": "human", "name": "SPECIES_HUMAN", "people": true,
      "params": {"N": 180, "I0": 0},
      "abm": {"movement": "routine", "speed": 5}}
   ],

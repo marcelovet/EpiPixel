@@ -45,6 +45,8 @@ var _species := PackedStringArray()
 var _available := []
 ## Por espécie: 1 = pode ser abatida.
 var _cullable := PackedByteArray([1])
+## Por espécie: 1 = pessoas.
+var _people := PackedByteArray([1])
 var _scenarios: Array[Dictionary] = []
 
 
@@ -71,16 +73,19 @@ func _ready() -> void:
 				_scenarios.append(data)
 
 
-func needs_setup(species: PackedStringArray, available: Array, cullable: PackedByteArray) -> bool:
-	return _add.item_count == 0 or species != _species or available != _available or cullable != _cullable
+func needs_setup(species: PackedStringArray, available: Array, cullable: PackedByteArray, people: PackedByteArray) -> bool:
+	return _add.item_count == 0 or species != _species or available != _available or cullable != _cullable or people != _people
 
 
 ## `species`: nomes (vazio com uma). `available[kind]`: medidas que têm efeito no modelo e
 ## no mapa atuais; as outras ficam guardadas, sem efeito.
-func setup(species: PackedStringArray, available: Array, cullable: PackedByteArray) -> void:
+func setup(species: PackedStringArray, available: Array, cullable: PackedByteArray, people: PackedByteArray) -> void:
 	_cullable = cullable
+	_people = people
 	_species = species
 	_available = available
+	for a in actions:
+		_fit_target(a)
 	_add.clear()
 	_add.add_item(tr("ACTION_ADD"))
 	for group: Array in GROUPS:
@@ -101,13 +106,27 @@ func setup(species: PackedStringArray, available: Array, cullable: PackedByteArr
 ## Alvos possíveis de uma medida: −1 (todas as possíveis) e cada espécie.
 func targets_for(a: Intervention) -> Array:
 	var out := [-1]
+	var allowed := _allowed(a.kind)
 	for g in maxi(1, _species.size()):
-		if a.kind != Intervention.Kind.CULLING or _cullable[g] == 1:
+		if allowed.is_empty() or allowed[g] == 1:
 			out.append(g)
 	# Uma aglomeração reúne uma só espécie.
 	if a.kind == Intervention.Kind.GATHERING and _species.size() > 1:
 		out.erase(-1)
 	return out
+
+
+func _allowed(kind: Intervention.Kind) -> PackedByteArray:
+	if kind == Intervention.Kind.CULLING:
+		return _cullable
+	return _people if Intervention.PEOPLE_ONLY.has(kind) else PackedByteArray()
+
+
+## Troca um alvo impossível nesta população pelo primeiro possível.
+func _fit_target(a: Intervention) -> void:
+	var targets := targets_for(a)
+	if not targets.has(a.species) and not targets.is_empty():
+		a.species = targets[0]
 
 
 ## Medidas com efeito agora.
@@ -121,8 +140,7 @@ func effective() -> Array[Intervention]:
 
 func add_action(kind: Intervention.Kind) -> Intervention:
 	var a := Intervention.new(kind)
-	if not targets_for(a).has(a.species):
-		a.species = targets_for(a)[0]
+	_fit_target(a)
 	actions.append(a)
 	_rebuild()
 	changed.emit()
@@ -141,6 +159,7 @@ func load_scenario(id: String) -> void:
 			actions.clear()
 			for a: Dictionary in d["actions"]:
 				actions.append(Intervention.from_dict(a))
+				_fit_target(actions[-1])
 			_rebuild()
 			changed.emit()
 
@@ -191,7 +210,9 @@ func _block(a: Intervention) -> Control:
 		var names := targets.map(func(g: int) -> String:
 			if g >= 0:
 				return tr(_species[g])
-			return tr("ACTION_ALL_CULLABLE" if a.kind == Intervention.Kind.CULLING else "ACTION_ALL_SPECIES"))
+			if a.kind == Intervention.Kind.CULLING:
+				return tr("ACTION_ALL_CULLABLE")
+			return tr("ACTION_ALL_PEOPLE" if Intervention.PEOPLE_ONLY.has(a.kind) else "ACTION_ALL_SPECIES"))
 		box.add_child(_choice("ABM_SPECIES", names, targets.find(a.species), func(i: int) -> void: a.species = targets[i]))
 	var grid := GridContainer.new()
 	grid.columns = 2
