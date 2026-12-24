@@ -41,6 +41,9 @@ Especificação completa: [`instructions.md`](instructions.md).
   autoisolamento, aglomerações, viajantes infectados, trânsito entre baias e barreira sanitária.
 - **Fase 4, 1ª entrega — Mundo**: pixel art própria, mapa em três níveis (geral, ampliado e aproximado), mapa e
   população *Vila rural* e ficha do indivíduo clicado, com a cadeia de infecção destacada.
+- **Fase 4, 2ª entrega — Aprender**: menu, cinco tutoriais (SIR, SIS, SIRS, SEIR, SIRV) com previsão, experimento e quiz, e
+  Comparador de dois cenários que diferem em um único fator. A tela de antes virou o *Laboratório*. As missões ficam para a
+  3ª entrega.
 
 ## Como executar
 
@@ -68,10 +71,10 @@ ABM (`tests/run.sh abm_validation`).
 core/      núcleo de simulação, sem dependência de cenas (testável headless)
   abm/     simulação baseada em agentes (behaviors/: movimento e infecciosidade por perfil)
 models/    definições de modelos em JSON (um arquivo por modelo)
-data/      populações com várias espécies (populacoes/) e mapas com lugares (mapas/)
+data/      populações (populacoes/), mapas com lugares (mapas/), ações prontas (cenarios/) e tutoriais (tutoriais/)
 ui/        componentes de interface
 assets/    pixel art (CC BY 4.0)
-scenes/    cenas
+scenes/    cenas: game (menu e modos), main (Laboratório) e comparator
 i18n/      traduções (chaves → texto)
 tests/     testes headless
 docs/      EQUACOES.md, ARQUITETURA.md, CREDITS.md, GUIA_DIDATICO.md

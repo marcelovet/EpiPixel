@@ -10,7 +10,7 @@ data/populacoes/*.json ──► Population ────────────
                                        │                                            ▼
                                        └──► EquationText                Summary (R₀, Rₜ, pico, ...)
                                                                                     │
-scenes/main.gd (orquestra) ◄────────────────────────────────────────────────────────┘
+scenes/main.gd (Laboratório) ◄────────────────────────────────────────────────────────┘
    ├─► ui/ (ParameterPanel, LineChart, CompartmentDiagram, EquationView, IndicatorsPanel, TimeControls,
    │        WorldView, AbmPanel, AbmReport, WaifwGrid)
    └─► scenes/abm_controller.gd ──► AbmRules(CompiledModel) ──► AbmCalibration (c̄_gh)
@@ -74,9 +74,21 @@ scenes/main.gd (orquestra) ◄────────────────�
   Arte e marcadores ficam numa textura única. Nada disso escreve no `AbmSim` nem sorteia dele.
 - **Ficha do indivíduo**: `CaseHistory` (em `core/abm/`) reconstrói a cadeia a partir dos eventos de infecção;
   `Inspector` a mostra. Com reinfecção, cada caso é ligado ao episódio certo de quem o transmitiu.
+- **Modos**: `scenes/game.tscn` abre o jogo com o menu (`GameMenu`) e troca de modo. O Laboratório e o Comparador ficam em
+  pausa, com o estado guardado, quando se sai deles.
+- **Cenário**: `Scenario` (em `core/`) reúne modelo, valores, população, mapa, comportamentos, ações e seed, e vai e volta em JSON
+  sem perda. O leitor de JSON do Godot descarta algarismos de parte dos números; nesses, grava-se um texto com o
+  decimal e os bits exatos. `ScenarioRun` faz a parte da EDO de um cenário, para o Laboratório e o Comparador.
+- **Comparador**: `ScenarioFactor` lista o que pode mudar (parâmetro, WAIFW, mapa, comportamento, ação). B é sempre refeito a partir
+  de A com o fator escolhido, então nunca há duas diferenças. A diferença do ABM é calculada réplica a réplica, com a mesma seed.
+- **Tutoriais** (`data/tutoriais/*.json`): `scenario`, `steps` (`text`, `predict`, ou `do` com `unlock` e `check`: `param` e
+  `value`, ou `day`), `quiz` (`options`, `answer`) e `facts`. Os textos ficam no CSV, com chaves montadas pelo id e pela posição
+  (`TUT_SIR_Q1_O2_WHY`). Cada item de `facts` liga um número citado (`in`, `shown`) à grandeza do motor (`get`, `set`), e um teste o
+  recalcula. Enquanto o estudante não prevê, a tela esconde os indicadores e o equilíbrio, e o gráfico só vai até o dia atual.
+- **Progresso**: `user://progresso.json` guarda só os ids dos tutoriais concluídos.
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o
   diagrama são desenhados com `_draw()`.
-- **`scenes/main.gd`**: único ponto que liga núcleo e interface. Constrói a
+- **`scenes/main.gd`**: o Laboratório; liga núcleo e interface. Constrói a
   interface em código, recalcula a trajetória inteira da EDO quando um parâmetro
   muda (no máximo uma vez por quadro) e reinicia o ABM com a mesma seed. Sem ABM,
   os controles de tempo movem um cursor sobre a EDO; com ABM, o tempo é o da
