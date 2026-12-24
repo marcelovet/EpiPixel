@@ -148,11 +148,16 @@ Escolha *Ampliado* ao lado dos controles de tempo, ou use a roda do mouse sobre 
 
 40. **Quem começou?** No SIR padrão, avance até o dia 200 e clique em alguns indivíduos. Cada caso leva, de infecção em
     infecção, a um dos cinco casos iniciais. Nesta seed, um deles deu origem a 413 dos 935 casos, e outro, a 19. Eles são
-    iguais no modelo: o que explica a diferença?
+    iguais no modelo: o que explica a diferença? (O acaso: cada infecção dura um tempo sorteado, e as diferenças entre as
+    primeiras transmissões se multiplicam.) Ter uma cadeia de 413 não faz dele um superespalhador: veja quantos ele infectou
+    **diretamente**.
 41. **De onde vem a doença das pessoas?** Escolha a população *Vila rural* e avance até o dia 200. Clique nas pessoas
-    infectadas (mapa *Aproximado*) e veja quem as infectou. Nesta seed, 17 dos 18 casos humanos vieram de bovinos, embora a
-    doença tenha entrado pela fauna. Quem trabalha onde?
+    infectadas (mapa *Aproximado*) e veja quem as infectou. Nesta seed, 17 dos 18 casos humanos vieram de bovinos. É sempre
+    assim? Repita com outras seeds. Em 420 rodadas, 49% dos casos humanos vieram de bovinos, 34% de outras pessoas, 10% de cães
+    e 7% da fauna. O que uma rodada só pode esconder?
 42. **Agir na fauna basta?** Na *Vila rural*, ponha em 0 a transmissão de fauna para fauna. Na EDO, os bovinos têm quase os
-    mesmos casos (de 97 para 96); no ABM, a média cai de 88 para 32. Por que poucos casos iniciais importam tanto no ABM
-    e quase nada na EDO? Volte a 0,2 e zere agora a fauna → bovinos e a fauna → cães. Por que isso protege os dois
+    mesmos casos (de 97 para 96). No ABM, a média cai de cerca de 79 para cerca de 12, e essa média engana: em seis de cada sete
+    rodadas, quase nenhum bovino adoece; nas outras, cerca de 90. Por isso ela varia muito entre conjuntos de 20 réplicas. O que
+    a EDO não representa? O indicador *β no mapa / β digitado* mostra que a transmissão da fauna para os bovinos vale
+    muito menos aqui: 0,2 na matriz, 0,006 na prática. Volte a 0,2 e zere agora a fauna → bovinos e a fauna → cães. Por que isso protege os dois
     por completo?

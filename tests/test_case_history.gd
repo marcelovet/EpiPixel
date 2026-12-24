@@ -50,6 +50,37 @@ func test_reinfection_uses_the_right_episode() -> void:
 	assert_eq(h.infections[1].infector, 2, "a segunda vez veio de 2")
 	assert_eq(h.ancestors, PackedInt32Array([2, 1, 0]), "2 tinha pegado do próprio 1")
 	assert_eq(h.infected, PackedInt32Array([2, 3]))
+	assert_eq(h.chain_cases, 3, "2, o próprio 1 de novo e 3")
+	assert_eq(h.descendants, PackedInt32Array([2, 3]), "destaque no mapa: cada indivíduo uma vez")
+
+
+## Infectar a mesma pessoa duas vezes são dois casos na cadeia.
+func test_chain_counts_infections_not_people() -> void:
+	var sim := _sim([[1.0, 1, 0, 1.0], [2.0, 1, 0, 1.0], [3.0, 2, 1, 1.0]], [0])
+	var h := CaseHistory.of(sim, 0)
+	assert_eq(h.infected.size(), 2)
+	assert_eq(h.chain_cases, 3)
+	assert_eq(h.descendants.size(), 2)
+
+
+## Rodada SIS de verdade: a cadeia nunca é menor que as infecções diretas, e as cadeias dos casos
+## iniciais cobrem todas as infecções. A soma pode passar do total: um caso inicial que se
+## reinfecta na cadeia de outro põe os mesmos casos nas duas.
+func test_chains_with_reinfection_cover_every_infection() -> void:
+	var def := ModelLoader.load_model("res://models/sis.json")
+	var p := def.param_defaults()
+	p["N"] = 200
+	var rules := AbmRules.new(CompiledModel.new(def, p, false))
+	var config := AbmConfig.new()
+	var sim := AbmSim.new(rules, config, 0.1, 40.0, 3, AbmCalibration.measure(rules, config, 0.1, 3))
+	sim.run()
+	var total := 0
+	for id in sim.index_ids:
+		total += CaseHistory.of(sim, id).chain_cases
+	assert_true(total >= sim.ev_t.size() and sim.ev_t.size() > 300, "%d de %d" % [total, sim.ev_t.size()])
+	for id in 200:
+		var h := CaseHistory.of(sim, id)
+		assert_true(h.chain_cases >= h.infected.size(), "nº %d" % id)
 
 
 func test_agent_lookup_after_death_and_removal() -> void:

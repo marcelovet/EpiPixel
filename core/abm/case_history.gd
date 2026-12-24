@@ -19,8 +19,10 @@ var infections: Array[Infection] = []
 var infected := PackedInt32Array()
 ## De quem pegou (na última infecção), e assim por diante até o início da cadeia.
 var ancestors := PackedInt32Array()
-## Todos os casos que vieram dele, diretos ou não, em ordem de tempo.
+## Os indivíduos da cadeia que saiu dele, cada um uma vez, em ordem de tempo.
 var descendants := PackedInt32Array()
+## Infecções nessa cadeia. Com reinfecção, um indivíduo conta mais de uma vez.
+var chain_cases: int = 0
 
 
 static func of(sim: AbmSim, agent: int) -> CaseHistory:
@@ -40,6 +42,8 @@ static func of(sim: AbmSim, agent: int) -> CaseHistory:
 		parent.append(source)
 		var descends := infector == agent or source >= 0 and from_agent[source] == 1
 		from_agent.append(1 if descends else 0)
+		if descends:
+			h.chain_cases += 1
 		if descends and infectee != agent and not known.has(infectee):
 			known[infectee] = true
 			h.descendants.append(infectee)

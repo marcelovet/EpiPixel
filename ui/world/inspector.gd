@@ -75,7 +75,9 @@ func show_agent(sim: AbmSim, id: int, def: ModelDefinition, species_names: Packe
 	if h.infections.size() > MAX_INFECTIONS:
 		lines.append(tr("INSPECTOR_MORE") % h.infections.size())
 	if h.index_case or not h.infections.is_empty():
-		lines.append(tr("INSPECTOR_SECONDARY") % [h.infected.size(), h.descendants.size()])
+		lines.append(tr("INSPECTOR_SECONDARY") % [h.infected.size(), h.chain_cases])
+		if h.chain_cases > h.descendants.size():
+			lines.append(tr("INSPECTOR_REPEATED"))
 		lines.append(tr("INSPECTOR_CHAIN"))
 	_text.text = "\n".join(lines)
 	return h
