@@ -77,6 +77,8 @@ func test_idle_run_reports_failure_and_ode() -> void:
 		play.retry()
 		play.decide(0, {"stock": 200, "rate": 40, "site": "work"})
 		play.finish_now()
+		for entry in play._chart._series:
+			assert_true(not String(entry["name"]).begins_with("MISSION_"), "legenda: %s" % entry["name"])
 		assert_true(play.result_text().contains(tr("WARN_VACCINE_SITE")), "a EDO não conhece o lugar"))
 
 

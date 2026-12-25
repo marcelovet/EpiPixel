@@ -50,6 +50,9 @@ func compute(scenario: Scenario, abm: AbmController) -> void:
 	summary = Summary.compute(model, recorder)
 	if Intervention.resolve(_config.actions, scenario.population).size() < _config.actions.size():
 		warnings.append(tr("WARN_GATHERINGS"))
+	if scenario.available_actions()[Intervention.Kind.CLOSURE] and scenario.effective_actions().any(
+			func(a: Intervention) -> bool: return a.kind == Intervention.Kind.VACCINATION and a.site >= 0):
+		warnings.append(tr("WARN_VACCINE_SITE"))
 	if not timeline.represented:
 		warnings.append(tr("WARN_CULLING"))
 		summary["averted"] = NAN

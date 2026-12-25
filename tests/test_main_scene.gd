@@ -456,3 +456,70 @@ func test_student_t_quantile() -> void:
 	var table := {1: 12.706205, 2: 4.302653, 3: 3.182446, 5: 2.570582, 9: 2.262157, 10: 2.228139, 19: 2.093024, 39: 2.022691, 99: 1.984217, 100000: 1.959988}
 	for df: int in table:
 		assert_near(IndicatorsPanel._t975(df), table[df], 5e-4, "%d graus de liberdade" % df)
+
+
+func _mouse(position: Vector2, pressed: Variant) -> InputEvent:
+	if pressed == null:
+		var motion := InputEventMouseMotion.new()
+		motion.position = position
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		return motion
+	var click := InputEventMouseButton.new()
+	click.position = position
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = pressed
+	return click
+
+
+## Arrastar a marca no gráfico muda o dia da ação no painel, na EDO e no ABM.
+func test_dragging_a_mark_moves_the_action() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		var a: Intervention = scene._actions_panel.add_action(Intervention.Kind.MASK)
+		a.start = 20.0
+		a.delay = 5.0
+		scene.recompute()
+		var peak: float = scene.summary["peak_value"]
+		var chart: LineChart = scene._chart
+		chart.size = Vector2(700, 300)
+		var plot := chart._plot_rect()
+		var at := func(t: float) -> Vector2:
+			return Vector2(plot.position.x + t / float(scene.values["t_max"]) * plot.size.x, plot.get_center().y)
+		chart._gui_input(_mouse(at.call(25.0) + Vector2(2, 0), true))
+		chart._gui_input(_mouse(at.call(35.0) + Vector2(2, 0), null))
+		assert_near(a.start, 30.0, 1e-9, "10 dias para a direita")
+		assert_near(a.delay, 5.0, 1e-9, "o atraso não muda")
+		assert_near(scene._actions_panel._start_spins[a].value, 30.0, 1e-9, "painel")
+		scene.recompute()
+		assert_near(chart.marks[0]["t"], 35.0, 1e-9, "marca redesenhada")
+		assert_true(scene.summary["peak_value"] > peak, "agir depois: pico maior na EDO")
+		assert_near(scene.abm.sim.config.actions[0].start, 30.0, 1e-9, "ABM")
+		# Antes do dia 0 não vai; ao soltar, o ponteiro volta a mover o cursor.
+		chart._gui_input(_mouse(at.call(0.0), null))
+		assert_near(a.start, 0.0, 1e-9, "limite")
+		chart._gui_input(_mouse(at.call(0.0), false))
+		scene.recompute()
+		var asked := []
+		chart.cursor_requested.connect(func(t: float) -> void: asked.append(t))
+		chart._gui_input(_mouse(at.call(60.0), true))
+		assert_true(asked.size() == 1 and a.start == 0.0, "clique fora da marca move o cursor")
+	)
+
+
+func test_vaccination_by_place_in_the_interface() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		for i in scene.model_count():
+			if ModelLoader.load_model(scene._paths[i]).id == "sirv_aon":
+				scene.select_model(i)
+		var a: Intervention = scene._actions_panel.add_action(Intervention.Kind.VACCINATION)
+		var labels := func() -> Array:
+			return scene._actions_panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+		scene.recompute()
+		assert_true(not labels.call().has(tr("ACTION_SITE")), "sem lugares, sem escolha")
+		scene.select_map(range(scene.map_count()).filter(func(i: int) -> bool: return scene.map_id(i) == "village")[0])
+		scene.recompute()
+		assert_true(labels.call().has(tr("ACTION_SITE")), "com rotina, escolhe o lugar")
+		assert_true(not scene._warnings.text.contains(tr("WARN_VACCINE_SITE")), "sem aviso para todos")
+		a.site = WorldMap.Kind.SCHOOL
+		scene.recompute()
+		assert_true(scene._warnings.text.contains(tr("WARN_VACCINE_SITE")), "a EDO não conhece o lugar")
+	)

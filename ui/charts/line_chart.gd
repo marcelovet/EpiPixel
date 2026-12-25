@@ -9,6 +9,8 @@ extends Control
 ## Linhas de referência: {"value": float, "color": Color, "label": String} (tracejadas).
 
 signal cursor_requested(time: float)
+## Uma marca de `marks` foi arrastada: novo instante dela, em dias inteiros.
+signal mark_dragged(index: int, time: float)
 
 const PAD_LEFT := 64.0
 const PAD_RIGHT := 14.0
@@ -19,6 +21,9 @@ const FONT_SIZE := 12
 const READOUT_MIN_WIDTH := 320.0
 const PAD_BOTTOM := 38.0
 const MARKER_SPACING := 110.0
+## Distância (px) para agarrar a linha de uma marca, e altura de cada rótulo.
+const MARK_GRAB := 5.0
+const MARK_ROW := 11.0
 
 var x_label: String = ""
 var y_label: String = ""
@@ -26,12 +31,17 @@ var cursor_t: float = -1.0
 
 ## Medidas de controle: {"t": início, "end": fim, "label": texto}; faixa e linha vertical.
 var marks: Array[Dictionary] = []
+## As marcas podem ser arrastadas (`mark_dragged`).
+var marks_editable: bool = false
 
 var _t := PackedFloat64Array()
 var _series: Array[Dictionary] = []
 var _refs: Array[Dictionary] = []
 ## Espaço acima do gráfico: cresce com as linhas da legenda.
 var _pad_top: float = PAD_TOP
+## Marca sendo arrastada (−1: nenhuma) e a distância do ponteiro até ela, em dias.
+var _dragging: int = -1
+var _drag_offset: float = 0.0
 
 
 func _ready() -> void:
@@ -54,12 +64,47 @@ func set_cursor(time: float) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if _t.is_empty() or not (event is InputEventMouse):
+		return
 	var pressed: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
-	var dragged: bool = event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0
-	if (pressed or dragged) and not _t.is_empty():
-		var plot := _plot_rect()
-		var frac := clampf((event.position.x - plot.position.x) / plot.size.x, 0.0, 1.0)
-		cursor_requested.emit(frac * _t[_t.size() - 1])
+	var held: bool = event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0
+	var time := _time_at(event.position.x)
+	if pressed:
+		_dragging = _mark_at(event.position)
+		if _dragging >= 0:
+			_drag_offset = marks[_dragging]["t"] - time
+			return
+	elif not held:
+		_dragging = -1
+		mouse_default_cursor_shape = Control.CURSOR_HSIZE if _mark_at(event.position) >= 0 else Control.CURSOR_ARROW
+	if held and _dragging >= 0 and _dragging < marks.size():
+		var target := clampf(roundf(time + _drag_offset), 0.0, _t[_t.size() - 1])
+		if target != marks[_dragging]["t"]:
+			mark_dragged.emit(_dragging, target)
+	elif pressed or held:
+		cursor_requested.emit(clampf(time, 0.0, _t[_t.size() - 1]))
+
+
+func _time_at(x: float) -> float:
+	var plot := _plot_rect()
+	return (x - plot.position.x) / plot.size.x * _t[_t.size() - 1]
+
+
+## Marca sob o ponteiro (linha ou rótulo), a mais recente primeiro; −1 se não há.
+func _mark_at(at: Vector2) -> int:
+	var plot := _plot_rect()
+	if not marks_editable or not plot.grow(MARK_GRAB).has_point(at):
+		return -1
+	for k in range(marks.size() - 1, -1, -1):
+		var x := plot.position.x + float(marks[k]["t"]) / _t[_t.size() - 1] * plot.size.x
+		if x > plot.end.x + 0.5:
+			continue
+		if absf(at.x - x) <= MARK_GRAB:
+			return k
+		var width := get_theme_default_font().get_string_size(marks[k]["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		if Rect2(x, plot.position.y + MARK_ROW * k, width + 3.0, MARK_ROW).has_point(at):
+			return k
+	return -1
 
 
 func _plot_rect() -> Rect2:
@@ -220,7 +265,7 @@ func _draw() -> void:
 		var row_y := plot.end.y - 5.0 - 6.0 * k
 		draw_line(Vector2(x0, plot.position.y), Vector2(x0, plot.end.y), Color(0.98, 0.84, 0.45, 0.5), 1.0)
 		draw_line(Vector2(x0, row_y), Vector2(x1, row_y), Color(0.98, 0.84, 0.45, 0.8), 3.0)
-		draw_string(font, Vector2(x0 + 3.0, plot.position.y + 10.0 + 11.0 * k), marks[k]["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, 10,
+		draw_string(font, Vector2(x0 + 3.0, plot.position.y + 10.0 + MARK_ROW * k), marks[k]["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, 10,
 			Color(0.98, 0.84, 0.45))
 	# Cursor de tempo com valores
 	if cursor_t >= 0.0:

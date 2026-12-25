@@ -480,7 +480,7 @@ func _build_result_panel() -> void:
 	_panel.add_child(HSeparator.new())
 	_panel.add_child(GameUi.title("MISSION_DECISIONS", 15))
 	_panel.add_child(_text(_decision_log(), 12, GameUi.MUTED))
-	if not decisions.is_empty():
+	if decisions.any(func(a: Intervention) -> bool: return a.trigger > 0):
 		_panel.add_child(_text(tr("MISSION_RULE_NOTE"), 12, GameUi.MUTED))
 	var again := Button.new()
 	again.text = tr("MISSION_RETRY")

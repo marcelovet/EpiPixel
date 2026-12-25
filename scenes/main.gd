@@ -593,6 +593,7 @@ func _update_chart() -> void:
 	if _predicting:
 		refs.clear()
 	_chart.marks = _action_marks()
+	_chart.marks_editable = not _guided
 	_chart.set_data(recorder.t, series, refs, tr("CHART_X"), y_label)
 	_chart.tooltip_text = tr(CHART_KEYS[chart_mode] + "_TIP")
 	_style_legend.visible = run != null
@@ -612,12 +613,18 @@ func _mean_series(color: Color, shape: String, label: String, mean: PackedFloat6
 		"band_lo": lo, "band_hi": hi, "dashed": true, "width": 1.5, "legend": false, "markers": false}
 
 
-## Início de cada medida, para o gráfico.
+## Início de cada medida, para o gráfico (na ordem de `config.actions`).
 func _action_marks() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for a in _abm_panel.config.actions:
 		out.append({"t": a.begin(), "end": a.end(), "label": tr(ActionsPanel.KIND_KEYS[a.kind])})
 	return out
+
+
+## Arrastar a marca muda o dia da decisão: o atraso até valer continua o mesmo.
+func _on_mark_dragged(index: int, time: float) -> void:
+	var a := _abm_panel.config.actions[index]
+	_actions_panel.set_start(a, maxf(0.0, a.start + time - a.begin()))
 
 
 func _first_infectious() -> CompartmentDef:
@@ -891,6 +898,7 @@ func _build_ui() -> void:
 	_chart = LineChart.new()
 	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_chart.cursor_requested.connect(set_cursor)
+	_chart.mark_dragged.connect(_on_mark_dragged)
 	center.add_child(_chart)
 	_style_legend = Label.new()
 	_style_legend.add_theme_font_size_override("font_size", 11)

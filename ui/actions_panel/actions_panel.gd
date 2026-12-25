@@ -48,6 +48,8 @@ var _cullable := PackedByteArray([1])
 ## Por espécie: 1 = pessoas.
 var _people := PackedByteArray([1])
 var _scenarios: Array[Dictionary] = []
+## Campo do dia da decisão de cada ação.
+var _start_spins := {}
 
 
 func _ready() -> void:
@@ -133,6 +135,15 @@ func add_action(kind: Intervention.Kind) -> Intervention:
 	return a
 
 
+## Muda o dia da decisão (marca arrastada no gráfico), no painel também.
+func set_start(a: Intervention, start: float) -> void:
+	if a.start == start or not actions.has(a):
+		return
+	a.start = start
+	(_start_spins[a] as SpinBox).set_value_no_signal(start)
+	changed.emit()
+
+
 ## Troca a lista toda, sem avisar `changed`.
 func set_actions(list: Array[Intervention]) -> void:
 	actions.assign(list)
@@ -166,6 +177,7 @@ func _on_add(index: int) -> void:
 
 
 func _rebuild() -> void:
+	_start_spins.clear()
 	for child in _list.get_children():
 		_list.remove_child(child)
 		child.queue_free()
@@ -197,6 +209,12 @@ func _block(a: Intervention) -> Control:
 		var kinds := [WorldMap.Kind.SCHOOL, WorldMap.Kind.WORK, WorldMap.Kind.MARKET]
 		var names := kinds.map(func(k: int) -> String: return tr(WorldMap.KIND_NAMES[k]))
 		box.add_child(_choice("ACTION_PLACE", names, kinds.find(a.place), func(i: int) -> void: a.place = kinds[i]))
+	# Vacinar por lugar só faz sentido onde alguém tem rotina.
+	if a.kind == Intervention.Kind.VACCINATION and _available[Intervention.Kind.CLOSURE]:
+		var sites := [-1, WorldMap.Kind.SCHOOL, WorldMap.Kind.WORK]
+		var names := sites.map(func(k: int) -> String:
+			return tr("MISSION_SITE_ALL") if k < 0 else tr("MISSION_SITE") % tr(WorldMap.KIND_NAMES[k]))
+		box.add_child(_choice("ACTION_SITE", names, sites.find(a.site), func(i: int) -> void: a.site = sites[i]))
 	if _species.size() > 1 and a.kind != Intervention.Kind.CLOSURE:
 		var targets := targets_for(a)
 		var names := targets.map(func(g: int) -> String:
@@ -225,6 +243,8 @@ func _block(a: Intervention) -> Control:
 			a.set(property, int(v) if property == "stock" else v)
 			changed.emit())
 		grid.add_child(spin)
+		if field == "start":
+			_start_spins[a] = spin
 	box.add_child(grid)
 	box.add_child(HSeparator.new())
 	return box
