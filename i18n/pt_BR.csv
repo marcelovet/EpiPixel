@@ -213,7 +213,7 @@ CHART_ABM_RUN,%s · ABM
 CHART_ABM_MEAN,%s · média ABM
 CHART_RT_COHORT,Rₜ de coorte · ABM
 CHART_STYLE_LEGEND,Grossa: EDO · fina: rodada visível do ABM · tracejada com faixa: média e 95%% de %d réplicas
-WORLD_TIP,"Mapa do ABM: a cor e a forma de cada marcador indicam o compartimento (as mesmas do gráfico e do diagrama). Clique num indivíduo para ver como ele se infectou. A roda do mouse aproxima e afasta. O círculo no canto mostra o raio de contato r."
+WORLD_TIP,Mapa do ABM: a cor e a forma de cada marcador indicam o compartimento (as mesmas do gráfico e do diagrama). Clique num indivíduo para ver como ele se infectou. A roda do mouse aproxima e afasta. O círculo no canto mostra o raio de contato r.
 WARN_ABM_OFF,ABM desligado: %s
 CHART_INCIDENCE_SHORT,Incidência
 CHART_STYLE_LEGEND_RUN,Grossa: EDO · fina: rodada visível do ABM (réplicas desligadas)
@@ -343,9 +343,9 @@ ACTION_EXAMPLES,Exemplos
 ACTION_REMOVE,Retirar a medida
 ACTION_NO_EFFECT,(sem efeito aqui)
 ACTION_ALL_SPECIES,todas
-ACTION_ALL_CULLABLE,"todas as de criação"
-ACTION_ALL_PEOPLE,"todas as pessoas"
-WARN_GATHERINGS,"Aglomerações ao mesmo tempo: só a que começa primeiro acontece. Mude o dia ou a duração da outra."
+ACTION_ALL_CULLABLE,todas as de criação
+ACTION_ALL_PEOPLE,todas as pessoas
+WARN_GATHERINGS,Aglomerações ao mesmo tempo: só a que começa primeiro acontece. Mude o dia ou a duração da outra.
 ACTION_PLACE,Lugar
 ACTION_VACCINATION,Vacinação
 ACTION_VACCINATION_TIP,"Doses por dia para suscetíveis sorteados, até acabar o estoque: supõe uma triagem que não gasta doses com quem está infectado ou já se recuperou. No começo isso quase não importa; com a epidemia avançada, sem triagem o mesmo estoque evitaria bem menos casos. Só nos modelos SIRV. A eficácia ε é a do modelo."
@@ -382,42 +382,42 @@ IND_EVENT_PEAK_TIP,"Quanto os eventos aumentam o pico de infecciosos numa epidem
 IND_ACT_COSTS,Custos (média por rodada)
 IND_ACT_COSTS_TIP,O que as medidas custam no ABM. Não há julgamento de valor: compare com os casos evitados.
 IND_ACT_VALUE,EDO %s; ABM %s
-IND_ACT_NO_ODE,"ABM %s; a EDO não sabe quem mora com quem"
+IND_ACT_NO_ODE,ABM %s; a EDO não sabe quem mora com quem
 IND_ACT_CI,%s (%s a %s)
 COST_DOSES,%s doses
 COST_ISOLATED,%s pessoas-dia isoladas
 COST_HOME,%s pessoas-dia em casa
 COST_CULLED,%s abatidos
-ACTION_GROUP_CONTROL,"Medidas"
-ACTION_GROUP_BEHAVIOR,"Comportamento"
-ACTION_GROUP_EVENTS,"Eventos"
-ACTION_SELF_ISOLATION,"Autoisolamento"
+ACTION_GROUP_CONTROL,Medidas
+ACTION_GROUP_BEHAVIOR,Comportamento
+ACTION_GROUP_EVENTS,Eventos
+ACTION_SELF_ISOLATION,Autoisolamento
 ACTION_SELF_ISOLATION_TIP,"Uma parte das pessoas, quando adoece, se isola por conta própria. No mapa com rotina, ela fica em casa e só transmite a quem está lá: a eficácia vem do mapa, e o campo não é usado. Sem rotina, vale a eficácia digitada."
-ACTION_FEAR,"Medo da doença"
+ACTION_FEAR,Medo da doença
 ACTION_FEAR_TIP,"Quanto maior a prevalência percebida, menos contatos: × (1 − redução × P/(P + h)). Com atraso, as pessoas reagem à epidemia de dias atrás e relaxam cedo demais: podem surgir novas ondas. Só reduz o risco de quem tem medo: não protege os animais do contato com pessoas."
-ACTION_BARRIER,"Barreira sanitária"
+ACTION_BARRIER,Barreira sanitária
 ACTION_BARRIER_TIP,"Impede uma fração dos viajantes infectados, do trânsito entre baias, das saídas do território e dos desvios de rotina. Não muda os contatos do dia a dia."
-ACTION_TRAVELLERS,"Viajantes infectados"
+ACTION_TRAVELLERS,Viajantes infectados
 ACTION_TRAVELLERS_TIP,"Pessoas ou animais que se infectaram fora daqui, tantos por dia em média. Cada um é sorteado na população toda: se já é imune, não vira caso; se tomou uma vacina leaky, vira com probabilidade 1 − ε. Contam como casos, mas não mudam o R₀: só importam se a infecção ainda não está espalhada."
-ACTION_GATHERING,"Aglomeração"
+ACTION_GATHERING,Aglomeração
 ACTION_GATHERING_TIP,"Durante o evento, uma parte das pessoas se junta num só lugar e tem várias vezes os contatos normais, entre si. Acaba, e cada um volta para onde estaria. Só uma por vez."
-ACTION_TRANSIT,"Trânsito entre baias"
+ACTION_TRANSIT,Trânsito entre baias
 ACTION_TRANSIT_TIP,"Dois animais sorteados trocam de baia. Os contatos médios não mudam, então a EDO não vê diferença; no ABM, a infecção passa a alcançar outras baias. Precisa de animais confinados."
-ACTION_FATIGUE,"Cansaço: dias até desistir (0 = nunca)"
-ACTION_WITHDRAWAL,"Rapidez em se isolar (por dia)"
-ACTION_REDUCTION,"Redução máxima (0–1)"
-ACTION_THRESHOLD,"Prevalência de meia redução h"
-ACTION_LAG,"Atraso da percepção (dias)"
-ACTION_ARRIVALS,"Infectados por dia"
-ACTION_SHARE,"Participantes (0–1)"
-ACTION_INTENSITY,"Contatos (× o normal)"
+ACTION_FATIGUE,Cansaço: dias até desistir (0 = nunca)
+ACTION_WITHDRAWAL,Rapidez em se isolar (por dia)
+ACTION_REDUCTION,Redução máxima (0–1)
+ACTION_THRESHOLD,Prevalência de meia redução h
+ACTION_LAG,Atraso da percepção (dias)
+ACTION_ARRIVALS,Infectados por dia
+ACTION_SHARE,Participantes (0–1)
+ACTION_INTENSITY,Contatos (× o normal)
 ACTION_SWAPS,"Trocas por animal, por dia"
-SCENARIO_FATIGUE,"Máscara que cansa"
-SCENARIO_WAVES,"Medo com atraso: ondas"
-SCENARIO_GATHERING,"Aglomeração no dia 12"
-SCENARIO_BARRIER,"Viajantes e barreira"
-SCENARIO_TRANSIT,"Trânsito entre baias"
-COST_IMPORTED,"%s casos trazidos de fora"
+SCENARIO_FATIGUE,Máscara que cansa
+SCENARIO_WAVES,Medo com atraso: ondas
+SCENARIO_GATHERING,Aglomeração no dia 12
+SCENARIO_BARRIER,Viajantes e barreira
+SCENARIO_TRANSIT,Trânsito entre baias
+COST_IMPORTED,%s casos trazidos de fora
 WORLD_LEVEL_TIP,"Tamanho do mapa. Ampliado: o mundo inteiro, com os desenhos. Aproximado: em dobro; arraste para mover. Esc volta à visão geral. O tamanho não muda a simulação."
 WORLD_LEVEL_OVERVIEW,Geral
 WORLD_LEVEL_ENLARGED,Ampliado
@@ -426,32 +426,32 @@ PANEL_INSPECTOR,Indivíduo
 INSPECTOR_CLOSE,Fechar a ficha
 INSPECTOR_WHO,Nº %d
 INSPECTOR_STATE,Estado: %s
-INSPECTOR_REPLACED,"Morreu e foi reposto por outro indivíduo."
-INSPECTOR_REMOVED,"Retirado pelo abate sanitário."
-INSPECTOR_INDEX,"Caso inicial: já estava infectado no dia 0."
-INSPECTOR_NEVER,"Não se infectou nesta rodada."
-INSPECTOR_INFECTED,"Infectado no dia %s%s pelo nº %d."
-INSPECTOR_IMPORTED,"Infectado no dia %s por alguém de fora."
-INSPECTOR_MORE,"Infectou-se %d vezes; aparecem as últimas."
-INSPECTOR_SECONDARY,"Infectou %d; a cadeia que saiu dele tem %d casos."
-INSPECTOR_REPEATED,"Quem se infectou de novo conta mais de uma vez."
+INSPECTOR_REPLACED,Morreu e foi reposto por outro indivíduo.
+INSPECTOR_REMOVED,Retirado pelo abate sanitário.
+INSPECTOR_INDEX,Caso inicial: já estava infectado no dia 0.
+INSPECTOR_NEVER,Não se infectou nesta rodada.
+INSPECTOR_INFECTED,Infectado no dia %s%s pelo nº %d.
+INSPECTOR_IMPORTED,Infectado no dia %s por alguém de fora.
+INSPECTOR_MORE,Infectou-se %d vezes; aparecem as últimas.
+INSPECTOR_SECONDARY,Infectou %d; a cadeia que saiu dele tem %d casos.
+INSPECTOR_REPEATED,Quem se infectou de novo conta mais de uma vez.
 INSPECTOR_CHAIN,"No mapa: branco, ele; amarelo, de quem veio a infecção e quem veio dele."
 MAP_RURAL,Vila rural
 MAP_RURAL_DESC,"Vila rural: casas, escola, mercado, posto de saúde e galpão de um lado do rio; pasto, currais e mata do outro. Parte das pessoas trabalha no pasto. O rio é só desenho: não barra ninguém."
 POP_RURAL,"Vila rural: pessoas, bovinos, cães e fauna"
 POP_RURAL_DESC,"Zoonose hipotética com quatro espécies: a fauna traz a doença e a passa a bovinos e cães, e as pessoas se infectam mais dos animais que umas das outras. Bovinos e cães não a devolvem à fauna. Os valores são ilustrativos, não de uma doença real."
 UI_MENU,☰ Menu
-UI_MENU_TIP,"Voltar ao menu. O Laboratório fica como está."
+UI_MENU_TIP,Voltar ao menu. O Laboratório fica como está.
 MENU_COMPARATOR,Comparador
 FACTOR_GROUP_PARAMS,Parâmetros
 FACTOR_GROUP_WORLD,Mapa e comportamento
 FACTOR_GROUP_ACTIONS,Ações
-FACTOR_DISPERSION,"Superespalhadores: dispersão k (0 = todos iguais)"
+FACTOR_DISPERSION,Superespalhadores: dispersão k (0 = todos iguais)
 FACTOR_ADD_ACTION,Acrescentar uma ação
 FACTOR_NO_ACTION,nenhuma
 FACTOR_WITH,com ela
 FACTOR_WITHOUT,sem ela
-COMPARE_BASE,"Cenário A: %s · %s · %s · ações: %d"
+COMPARE_BASE,Cenário A: %s · %s · %s · ações: %d
 COMPARE_EDIT,Mudar o cenário A
 COMPARE_EDIT_TIP,"Abre o Laboratório. Ao voltar ao Comparador, o cenário da tela do Laboratório vira o A."
 COMPARE_FACTOR,O que muda em B:
@@ -479,12 +479,12 @@ COMPARE_Y_INFECTIOUS,infecciosos
 COMPARE_NOTE,"A mesma seed só mantém as duas rodadas iguais até a primeira diferença. Depois disso, elas se separam também pelo acaso. Por isso, conclua pelas réplicas (tabela e faixas), e não pelos dois mapas."
 COMPARE_NOTE_EXTINCT,"Parte das rodadas se apagou cedo. O dia do pico usa só as rodadas com epidemia, e a diferença, os %d pares (de %d) em que as duas tiveram."
 COMPARE_NOTE_MORE,"Com poucas réplicas, o intervalo dos casos pode enganar, porque depende de quantas rodadas se apagaram por sorteio. Use %d réplicas (no Laboratório)."
-COMPARE_NOTE_MAP,"Trocar o mapa traz junto o raio de contato e o comportamento que serve nele."
+COMPARE_NOTE_MAP,Trocar o mapa traz junto o raio de contato e o comportamento que serve nele.
 COMPARE_PROGRESS,Réplicas de %s: %d%%.
 TUT_SIR_TITLE,SIR: por que a epidemia acaba
 TUT_SIR_OBJECTIVE,entender o que β e γ fazem com a epidemia e por que ela acaba antes de atingir todos.
 TUT_SIR_END,R₀ = β/γ decide se há epidemia; a falta de suscetíveis decide quando ela acaba.
-TUT_SIR_S1,"No mapa, cada indivíduo está suscetível (S, verde), infeccioso (I, vermelho) ou recuperado (R, azul). Quem se recupera fica imune. O gráfico conta quantos há em cada estado: a linha contínua é a EDO e a linha fina é a rodada do mapa. Começamos com 5 infecciosos entre 1000."
+TUT_SIR_S1,"No mapa, cada indivíduo está suscetível (S, círculo), infeccioso (I, triângulo) ou recuperado (R, quadrado). Quem se recupera fica imune. O gráfico conta quantos há em cada estado: a linha contínua é a EDO e a linha fina é a rodada do mapa. Começamos com 5 infecciosos entre 1000."
 TUT_SIR_S2,"Aperte ▶ e deixe a epidemia correr até o dia 60. Se quiser, aumente a velocidade."
 TUT_SIR_S2_DONE,"Na EDO, o pico foi de 302 infecciosos, perto do dia 30. A rodada do mapa não é igual, porque nela há acaso."
 TUT_SIR_S3,"Agora vamos dobrar γ, de 0,1 para 0,2 por dia: cada pessoa passa a transmitir por 5 dias, em média, e não por 10. O que acontece com o pico de infecciosos?"
@@ -633,10 +633,10 @@ TUT_SEIR_Q3_O3,Menos infectados no total
 TUT_SEIR_Q3_O3_WHY,"O total depende de R₀, que é igual para as duas."
 TUT_SIRV_TITLE,SIRV: quantos vacinar
 TUT_SIRV_OBJECTIVE,"descobrir quanta gente é preciso vacinar antes, e por que não precisa ser todo mundo."
-TUT_SIRV_END,"A cobertura necessária cresce com R₀ e com a falta de eficácia: (1 − 1/R₀)/ε. Ela é a mesma se a vacina protege todos em parte (leaky); o que muda é o número de casos abaixo dela. Compare os dois tipos no Laboratório."
+TUT_SIRV_END,A cobertura necessária cresce com R₀ e com a falta de eficácia: (1 − 1/R₀)/ε. Ela é a mesma se a vacina protege todos em parte (leaky); o que muda é o número de casos abaixo dela. Compare os dois tipos no Laboratório.
 TUT_SIRV_S1,"Aqui parte das pessoas foi vacinada antes de a doença chegar. p₀ é essa parte. A vacina protege por completo 90% de quem a recebe (ε = 0,9) e não faz efeito nos outros 10%. Sem vacinação, a EDO dá R₀ = 3 e um pico de 302 infecciosos."
 TUT_SIRV_S2,"Vacine metade: mude p₀ para 0,5."
-TUT_SIRV_S2_DONE,"p₀ = 0,5. No mapa, os protegidos (V) aparecem em rosa."
+TUT_SIRV_S2_DONE,"p₀ = 0,5. No mapa, os protegidos (V) aparecem como cruzes."
 TUT_SIRV_S3,Rode até o dia 100.
 TUT_SIRV_S3_DONE,"Ainda há epidemia, mas o pico da EDO caiu de 302 para 54. Metade vacinada cortou muito mais que metade do pico. No mapa, o acaso também conta: com esta cobertura, cerca de 1 de cada 12 rodadas se apaga sozinha no começo."
 TUT_SIRV_S4,"Com R₀ = 3 e uma vacina 90% eficaz, qual é a menor cobertura que impede a epidemia de crescer?"
@@ -686,112 +686,112 @@ MENU_LAB_DESC,"Liberdade total: modelo, parâmetros, população, mapa, comporta
 MENU_MISSIONS,Missões
 MENU_MISSIONS_DESC,"Uma meta, recursos limitados e o acaso contra. Pause, decida no dia atual e veja se o plano funciona também em outras 100 epidemias."
 MENU_OPEN,Abrir
-MISSION_GOAL,"Meta: %s"
+MISSION_GOAL,Meta: %s
 MISSION_HOW,"★ o seu plano dá certo em ao menos %d%% de outras %d epidemias, sempre as mesmas. ★★ e custa, em média, até %s. ★★★ e dá certo em ao menos %d%%. Você vê todos os infecciosos do mapa: na vida real, só parte deles aparece."
-MISSION_SITUATION,"Situação"
+MISSION_SITUATION,Situação
 MISSION_STATUS,"Infecciosos agora: %d
 Infectados desde o início: %d"
-MISSION_MEASURE_PEAK,"Máximo de infecciosos até agora: %s"
-MISSION_MEASURE_CASES,"Pessoas infectadas: %s"
-MISSION_MEASURE_HEALTHY,"Animais vivos que não se infectaram: %s"
-MISSION_BUDGET,"Usado: %s de %s"
-MISSION_SPENT,"Usado: %s"
-MISSION_COST_DOSES,"doses"
-MISSION_COST_HOME_DAYS,"pessoas-dia em casa"
-MISSION_COST_CULLED,"animais abatidos"
-MISSION_COST_MASK_DAYS,"pessoas-dia de máscara"
-MISSION_COST_BARRIER_DAYS,"dias de barreira"
-MISSION_LIMIT_PEAK,"limite"
-MISSION_LIMIT_HEALTHY,"meta: ao menos"
-MISSION_DECIDE,"Decidir hoje (dia %s)"
-MISSION_USED,"Já usada"
-MISSION_USES,"ainda pode usar %d×"
-MISSION_DELAY,"Começa a valer %s dia(s) depois da decisão."
-MISSION_DECISIONS,"Decisões"
-MISSION_NO_DECISIONS,"Nenhuma ainda. Uma decisão não pode ser desfeita."
-MISSION_RULE_DAY,"no dia %s"
+MISSION_MEASURE_PEAK,Máximo de infecciosos até agora: %s
+MISSION_MEASURE_CASES,Pessoas infectadas: %s
+MISSION_MEASURE_HEALTHY,Animais vivos que não se infectaram: %s
+MISSION_BUDGET,Usado: %s de %s
+MISSION_SPENT,Usado: %s
+MISSION_COST_DOSES,doses
+MISSION_COST_HOME_DAYS,pessoas-dia em casa
+MISSION_COST_CULLED,animais abatidos
+MISSION_COST_MASK_DAYS,pessoas-dia de máscara
+MISSION_COST_BARRIER_DAYS,dias de barreira
+MISSION_LIMIT_PEAK,limite
+MISSION_LIMIT_HEALTHY,meta: ao menos
+MISSION_DECIDE,Decidir hoje (dia %s)
+MISSION_USED,Já usada
+MISSION_USES,ainda pode usar %d×
+MISSION_DELAY,Começa a valer %s dia(s) depois da decisão.
+MISSION_DECISIONS,Decisões
+MISSION_NO_DECISIONS,Nenhuma ainda. Uma decisão não pode ser desfeita.
+MISSION_RULE_DAY,no dia %s
 MISSION_RULE_CASES,"no dia %s, ao chegar a %d infectados"
 MISSION_RULE_WAIT,"no dia %s, %s dia(s) depois de chegar a %d infectados"
 MISSION_RULE_NOTE,"Nas outras epidemias, cada decisão foi tomada ao chegar ao mesmo número de infectados, e não no mesmo dia: umas epidemias andam mais depressa que outras."
-MISSION_FIELD_STOCK,"Doses"
-MISSION_FIELD_RATE,"Ritmo"
-MISSION_FIELD_SITE,"Quem recebe"
-MISSION_FIELD_PLACE,"Lugar"
-MISSION_FIELD_DURATION,"Duração"
-MISSION_PICK_STOCK,"%s doses"
-MISSION_PICK_RATE,"%s por dia"
-MISSION_PICK_DURATION,"%s dias"
-MISSION_PICK_DETECTION,"caso achado em ~%s dia(s)"
-MISSION_SITE_ALL,"todos"
-MISSION_SITE,"quem frequenta: %s"
-MISSION_RUSH,"Até o fim ▸▸"
-MISSION_RUSH_TIP,"Avança depressa até o último dia e avalia o plano."
-MISSION_EVALUATING,"Repetindo o seu plano em outras %d epidemias… %d%%"
-MISSION_MET,"Meta cumprida"
-MISSION_NOT_MET,"Meta não cumprida"
-MISSION_RESULT_PLAN,"O seu plano deu certo em %d de %d epidemias (intervalo de 95%%: %s a %s)."
+MISSION_FIELD_STOCK,Doses
+MISSION_FIELD_RATE,Ritmo
+MISSION_FIELD_SITE,Quem recebe
+MISSION_FIELD_PLACE,Lugar
+MISSION_FIELD_DURATION,Duração
+MISSION_PICK_STOCK,%s doses
+MISSION_PICK_RATE,%s por dia
+MISSION_PICK_DURATION,%s dias
+MISSION_PICK_DETECTION,caso achado em ~%s dia(s)
+MISSION_SITE_ALL,todos
+MISSION_SITE,quem frequenta: %s
+MISSION_RUSH,Até o fim ▸▸
+MISSION_RUSH_TIP,Avança depressa até o último dia e avalia o plano.
+MISSION_EVALUATING,Repetindo o seu plano em outras %d epidemias… %d%%
+MISSION_MET,Meta cumprida
+MISSION_NOT_MET,Meta não cumprida
+MISSION_RESULT_PLAN,O seu plano deu certo em %d de %d epidemias (intervalo de 95%%: %s a %s).
 MISSION_RESULT_IDLE,"Sem medida nenhuma, nas mesmas epidemias: %d de %d."
 MISSION_RESULT_CLOSE,"O intervalo inclui os 80%: com outro sorteio de epidemias, a nota poderia ser outra."
 MISSION_RESULT_COST,"Custo médio: %s (para a segunda estrela, até %s)."
-MISSION_LUCK_BOTH,"Na sua epidemia também deu certo."
+MISSION_LUCK_BOTH,Na sua epidemia também deu certo.
 MISSION_LUCK_GOOD,"Na sua epidemia funcionou, mas o plano falha em %d das outras: desta vez, a sorte ajudou."
 MISSION_LUCK_BAD,"Na sua epidemia não funcionou, mas o plano é bom: desta vez, foi azar."
-MISSION_LUCK_NONE,"Na sua epidemia também não funcionou."
+MISSION_LUCK_NONE,Na sua epidemia também não funcionou.
 MISSION_ODE,"Na EDO, que não tem acaso, com as datas da sua epidemia: o pico de infecciosos iria de %s para %s, e os casos, de %s para %s."
 MISSION_ODE_CASES,"Na EDO, que não tem acaso, com as datas da sua epidemia: as pessoas infectadas iriam de %s para %s. É uma média, e por isso quase nunca dá zero: a EDO não diz em quantas epidemias a meta é cumprida."
 MISSION_ODE_CULLING,"A EDO não entra nesta conta: ela não sabe quem mora com quem, e por isso não representa o abate."
 MISSION_SERIES_FREE,"EDO, sem medidas"
 MISSION_SERIES_PLAN,"EDO, com o seu plano"
-MISSION_SERIES_ALL," (total)"
+MISSION_SERIES_ALL, (total)
 MISSION_ODE_BUDGET,"A EDO não conhece o limite de pessoas-dia: nela, os lugares ficam fechados até o fim do prazo."
-MISSION_RETRY,"Tentar de novo"
+MISSION_RETRY,Tentar de novo
 MISSION_RETRY_TIP,"A mesma missão, com outra epidemia."
-MISSION_NEXT,"Próxima missão ▸"
+MISSION_NEXT,Próxima missão ▸
 WARN_VACCINE_SITE,"A EDO não sabe quem frequenta cada lugar: nela, as mesmas doses vão para suscetíveis ao acaso."
-ACTION_SITE,"Quem recebe"
-MISSION_DOSES_TITLE,"Doses contadas"
+ACTION_SITE,Quem recebe
+MISSION_DOSES_TITLE,Doses contadas
 MISSION_DOSES_BRIEF,"Uma doença nova chegou à vila de 600 pessoas, e 6 já estão infectadas. Há vacina, mas as doses são poucas e demoram a chegar. O posto atende no máximo 100 infecciosos ao mesmo tempo. (O modelo não tem internação: a capacidade é só o número de infecciosos.)"
 MISSION_DOSES_GOAL,"nunca mais de %s infecciosos ao mesmo tempo, em 120 dias."
 MISSION_DOSES_TOOL1,"Uma campanha, com no máximo 300 doses. A vacina protege 9 de cada 10 vacinados."
 MISSION_DOSES_LESSON,"Vacinar cedo vale mais que vacinar muito. Enquanto as doses não chegam, a epidemia cresce de forma exponencial: 200 doses decididas no primeiro dia funcionam mais vezes que 300 decididas quando já há 30 infectados. O ritmo pesa tanto quanto a data: 300 doses decididas no primeiro dia, mas aplicadas a 10 por dia, também funcionam menos que 200 a 40 por dia."
-MISSION_RESERVOIR_TITLE,"O surto não chega à vila"
+MISSION_RESERVOIR_TITLE,O surto não chega à vila
 MISSION_RESERVOIR_BRIEF,"Bovinos infectados chegam de fora, um a cada 10 dias em média. A doença passa entre bovinos e, às vezes, para quem trabalha com eles; pessoas não a transmitem. Não há vacina para pessoas."
-MISSION_RESERVOIR_GOAL,"%s pessoas infectadas em 120 dias."
-MISSION_RESERVOIR_TOOL1,"Impede 9 de cada 10 chegadas de bovinos infectados enquanto durar."
+MISSION_RESERVOIR_GOAL,%s pessoas infectadas em 120 dias.
+MISSION_RESERVOIR_TOOL1,Impede 9 de cada 10 chegadas de bovinos infectados enquanto durar.
 MISSION_RESERVOIR_TOOL2,"Só para os 200 bovinos, com no máximo 180 doses. Protege 9 de cada 10 vacinados."
 MISSION_RESERVOIR_LESSON,"Proteger as pessoas, aqui, é agir no reservatório. A barreira sozinha, mesmo longa, deixa passar um infectado de vez em quando, e um pode bastar. A vacina sozinha, decidida no primeiro dia, falha em cerca de 1 de cada 8 epidemias: o rebanho fica exposto enquanto as doses não chegam. Juntas, uma cobre a falha da outra: a barreira ganha tempo, e a vacina protege quando ela acaba. A pessoa é hospedeiro terminal: sem infecção nos bovinos, não há casos humanos."
-MISSION_SCHOOL_TITLE,"Escola aberta"
+MISSION_SCHOOL_TITLE,Escola aberta
 MISSION_SCHOOL_BRIEF,"Na vila de 600 pessoas, 4 de cada 10 estudam. Fechar a escola ou o trabalho reduz os contatos, mas cada pessoa em casa conta: há no máximo 4000 pessoas-dia. Quando elas acabam, tudo reabre."
 MISSION_SCHOOL_GOAL,"nunca mais de %s infecciosos ao mesmo tempo, em 120 dias."
-MISSION_SCHOOL_TOOL1,"Até três fechamentos. O gasto só conta as horas em que a pessoa estaria no lugar."
+MISSION_SCHOOL_TOOL1,Até três fechamentos. O gasto só conta as horas em que a pessoa estaria no lugar.
 MISSION_SCHOOL_LESSON,"O momento importa. Fechar no primeiro dia, aqui, só adia a epidemia: na reabertura, quase todos ainda são suscetíveis. (Com uma vacina a caminho, adiar pode ser o objetivo.) Fechar tarde pega o pico já formado. Fechar na subida, quando parte das pessoas já se infectou, achata a curva."
-MISSION_FARM_TITLE,"A granja"
+MISSION_FARM_TITLE,A granja
 MISSION_FARM_BRIEF,"A granja tem 500 animais em baias, e animais trocam de baia todo dia. Quando você é chamado, 20 já estão infectados. Cada caso achado leva ao abate da baia inteira, e há no máximo 200 abates."
 MISSION_FARM_GOAL,"ao menos %s animais vivos que nunca se infectaram, em 120 dias."
-MISSION_FARM_TOOL1,"Procura casos e abate a baia de cada um. Achar mais depressa não custa mais nesta missão."
-MISSION_FARM_TOOL2,"Impede 9 de cada 10 trocas de baia enquanto durar."
+MISSION_FARM_TOOL1,Procura casos e abate a baia de cada um. Achar mais depressa não custa mais nesta missão.
+MISSION_FARM_TOOL2,Impede 9 de cada 10 trocas de baia enquanto durar.
 MISSION_FARM_LESSON,"Abater cedo é abater pouco. Cada baia infectada que fica em contato com as outras semeia novas baias, e o limite de abates acaba antes da epidemia. Parar o trânsito mantém a infecção onde ela já está."
-MISSION_FATIGUE_TITLE,"Todos cansados"
+MISSION_FATIGUE_TITLE,Todos cansados
 MISSION_FATIGUE_BRIEF,"São 600 pessoas e nenhuma vacina: só máscaras. Quase todos aderem no começo de uma campanha, mas cada um desiste em 25 dias, em média."
 MISSION_FATIGUE_GOAL,"nunca mais de %s infecciosos ao mesmo tempo, em 150 dias, contando uma segunda onda."
-MISSION_FATIGUE_TOOL1,"Até duas campanhas. Nove de cada 10 pessoas começam a usar; a máscara corta metade da transmissão."
+MISSION_FATIGUE_TOOL1,Até duas campanhas. Nove de cada 10 pessoas começam a usar; a máscara corta metade da transmissão.
 MISSION_FATIGUE_LESSON,"Medidas longas perdem força. Começar no primeiro dia gasta a adesão enquanto há poucos casos, e a onda vem quando as pessoas já desistiram. Uma campanha na subida e outra perto do pico funcionam melhor que uma só, longa."
-EXPORT_BUTTON,"Exportar dados"
+EXPORT_BUTTON,Exportar dados
 EXPORT_TIP,"Grava um ZIP com as séries, a lista de casos, as transmissões e tudo o que é preciso para repetir a simulação. Para analisar no R, no Python ou numa planilha."
-EXPORT_TITLE,"Dados"
+EXPORT_TITLE,Dados
 EXPORT_DONE,"Gravado: %s.
 %s"
-EXPORT_FAILED,"Não foi possível gravar o arquivo: %s."
+EXPORT_FAILED,Não foi possível gravar o arquivo: %s.
 EXPORT_ODE_ONLY,"Só a EDO, porque os agentes estão desligados."
 EXPORT_SUMMARY,"A EDO, a rodada da tela até o dia %s (%d infecções, com as iniciais) e %d réplicas."
 EXPORT_REPLICAS_RUNNING,"As réplicas ainda estavam rodando: para incluí-las, espere e exporte de novo."
 EXPORT_COMPARISON,"Pastas A e B, com as rodadas até o dia %s e as réplicas (%d em A, %d em B)."
 EXPORT_MISSION,"A sua rodada (%d infecções, com as iniciais), a EDO e o resultado do plano em %d epidemias."
-OPEN_EXPERIMENT,"Abrir experimento"
+OPEN_EXPERIMENT,Abrir experimento
 OPEN_EXPERIMENT_TIP,"Abre um ZIP exportado (ou o metadados.json dele) e refaz a mesma simulação, com a mesma seed. O que está na tela é substituído."
 OPEN_OTHER_SYSTEM,"O experimento foi aberto. Ele veio de outro sistema ou de outra versão do jogo: a EDO é a mesma, mas a rodada dos agentes pode ser outra, mesmo com a mesma seed."
-OPEN_FAILED,"Não foi possível abrir o experimento: %s."
-WARN_BUDGET,"Este experimento veio de uma missão: os limites de recursos dela continuam valendo para os agentes. A EDO não os conhece."
+OPEN_FAILED,Não foi possível abrir o experimento: %s.
+WARN_BUDGET,Este experimento veio de uma missão: os limites de recursos dela continuam valendo para os agentes. A EDO não os conhece.
 EXPORT_README,"DADOS DO EPIPIXEL
 
 Doença hipotética, só para ensino. Tempo em dias. Colunas separadas por vírgula, decimais com ponto. Campo vazio = não se aplica ou ainda não aconteceu.
@@ -843,3 +843,36 @@ print((arestas.t_infection - arestas.t_infector).mean())
 z = arestas.infector_infection_id.value_counts().reindex(casos.infection_id, fill_value=0)
 print(z.mean(), z.var())
 "
+ABM_ERROR_LIMIT,N = %d passa do limite do ABM (%d agentes)
+ABM_ERROR_NEEDS_MAP,o comportamento escolhido precisa de um mapa com lugares
+ABM_ERROR_NEEDS_PLACE,o mapa %s não tem o lugar de que o comportamento precisa (%s)
+FILE_ERROR_OPEN,não foi possível abrir o arquivo
+FILE_ERROR_ZIP,o ZIP não tem %s na pasta principal
+FILE_ERROR_NOT_EXPERIMENT,não é um arquivo de experimento
+FILE_ERROR_NEWER,foi gravado por uma versão mais nova do jogo
+FILE_ERROR_MODEL,modelo desconhecido: %s
+FILE_ERROR_FIELD,campo ausente ou inválido: %s
+FILE_ERROR_UNKNOWN_PARAM,parâmetro desconhecido: %s
+FILE_ERROR_RANGE,valor fora da faixa: %s
+FILE_ERROR_MISSING_PARAM,parâmetro ausente: %s
+FILE_ERROR_POPULATION,população inválida
+FILE_ERROR_SPECIES,espécie inválida
+FILE_ERROR_BEHAVIOR,comportamento inválido
+FILE_ERROR_AGENTS,configuração dos agentes inválida
+FILE_ERROR_LIMITS,limites inválidos
+FILE_ERROR_MANY_ACTIONS,ações demais
+FILE_ERROR_ACTION,ação inválida
+OPTIONS_LANGUAGE,Idioma:
+OPTIONS_LANGUAGE_TIP,Idioma dos textos. Mudar uma opção reinicia a rodada aberta no Laboratório; o cenário dela continua.
+OPTIONS_TEXT_SIZE,Texto:
+OPTIONS_TEXT_SIZE_TIP,Tamanho do texto em todas as telas.
+OPTIONS_COLORS,Cores para daltônicos
+OPTIONS_COLORS_TIP,Troca as cores dos compartimentos por outras que se distinguem nos três tipos de daltonismo. As formas são as mesmas.
+OPTIONS_MOTION,Menos movimento
+OPTIONS_MOTION_TIP,Os indivíduos do mapa mudam de posição sem deslizar e sem animação. A simulação é a mesma.
+KEYS_HELP,"Teclado: Tab e setas percorrem os controles · espaço, tocar ou pausar · ponto, avançar um dia · no gráfico, setas movem o cursor · no mapa, setas passam pelos infectados e Enter abre a ficha"
+SUMMARY_HEADER,Resumo do gráfico
+SUMMARY_ODE,"EDO: pico de %s infecciosos no dia %s; no dia %s, %s novas infecções desde o início (%s infecciosos)."
+SUMMARY_RUN,"Mapa, até o dia %s: máximo de %s infecciosos no dia %s; %s novas infecções; agora, %s infecciosos."
+WORLD_NAME,Mapa dos indivíduos
+CHART_NAME,Gráfico

@@ -9,8 +9,8 @@ func _ready() -> void:
 	fit_content = true
 	scroll_active = false
 	selection_enabled = false
-	add_theme_font_size_override("normal_font_size", 13)
-	add_theme_font_size_override("bold_font_size", 13)
+	add_theme_font_size_override("normal_font_size", Settings.font(13))
+	add_theme_font_size_override("bold_font_size", Settings.font(13))
 
 
 ## `info`: config (AbmConfig), species, infectious_period (dias), n, i0, result

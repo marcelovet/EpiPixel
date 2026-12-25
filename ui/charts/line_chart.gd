@@ -12,11 +12,14 @@ signal cursor_requested(time: float)
 ## Uma marca de `marks` foi arrastada: novo instante dela, em dias inteiros.
 signal mark_dragged(index: int, time: float)
 
+## Medidas para o texto em 100%; `_px` as escala.
 const PAD_LEFT := 64.0
 const PAD_RIGHT := 14.0
 const PAD_TOP := 30.0
 const LEGEND_ROW := 15.0
 const FONT_SIZE := 12
+## Altura do desenho, sem as margens.
+const MIN_PLOT := 60.0
 ## Abaixo desta largura, o cursor não mostra os valores: o quadro cobriria o gráfico.
 const READOUT_MIN_WIDTH := 320.0
 const PAD_BOTTOM := 38.0
@@ -38,7 +41,8 @@ var _t := PackedFloat64Array()
 var _series: Array[Dictionary] = []
 var _refs: Array[Dictionary] = []
 ## Espaço acima do gráfico: cresce com as linhas da legenda.
-var _pad_top: float = PAD_TOP
+var _pad_top: float = _px(PAD_TOP)
+var _legend_scale: float = 1.0
 ## Marca sendo arrastada (−1: nenhuma) e a distância do ponteiro até ela, em dias.
 var _dragging: int = -1
 var _drag_offset: float = 0.0
@@ -46,7 +50,13 @@ var _drag_offset: float = 0.0
 
 func _ready() -> void:
 	clip_contents = true
+	custom_minimum_size.y = _px(PAD_TOP + PAD_BOTTOM) + MIN_PLOT
 	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+## Medida que acompanha o tamanho do texto.
+static func _px(at_100: float) -> float:
+	return at_100 * Settings.text_scale
 
 
 func set_data(t: PackedFloat64Array, series: Array[Dictionary], refs: Array[Dictionary], x_text: String, y_text: String) -> void:
@@ -64,7 +74,11 @@ func set_cursor(time: float) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if _t.is_empty() or not (event is InputEventMouse):
+	if _t.is_empty():
+		return
+	if event is InputEventKey and event.pressed:
+		_key(event)
+	if not (event is InputEventMouse):
 		return
 	var pressed: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	var held: bool = event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0
@@ -85,6 +99,26 @@ func _gui_input(event: InputEvent) -> void:
 		cursor_requested.emit(clampf(time, 0.0, _t[_t.size() - 1]))
 
 
+## Setas movem o cursor um dia (com Shift, dez); Home e End, para o começo e o fim.
+func _key(event: InputEventKey) -> void:
+	var stride := 10.0 if event.shift_pressed else 1.0
+	var last := _t[_t.size() - 1]
+	var target: float
+	match event.keycode:
+		KEY_LEFT:
+			target = cursor_t - stride
+		KEY_RIGHT:
+			target = cursor_t + stride
+		KEY_HOME:
+			target = 0.0
+		KEY_END:
+			target = last
+		_:
+			return
+	cursor_requested.emit(clampf(target, 0.0, last))
+	accept_event()
+
+
 func _time_at(x: float) -> float:
 	var plot := _plot_rect()
 	return (x - plot.position.x) / plot.size.x * _t[_t.size() - 1]
@@ -101,28 +135,42 @@ func _mark_at(at: Vector2) -> int:
 			continue
 		if absf(at.x - x) <= MARK_GRAB:
 			return k
-		var width := get_theme_default_font().get_string_size(marks[k]["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-		if Rect2(x, plot.position.y + MARK_ROW * k, width + 3.0, MARK_ROW).has_point(at):
+		var width := get_theme_default_font().get_string_size(marks[k]["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, Settings.font(10)).x
+		if Rect2(x, plot.position.y + _px(MARK_ROW) * k, width + 3.0, _px(MARK_ROW)).has_point(at):
 			return k
 	return -1
 
 
 func _plot_rect() -> Rect2:
-	return Rect2(PAD_LEFT, _pad_top, maxf(10.0, size.x - PAD_LEFT - PAD_RIGHT), maxf(10.0, size.y - _pad_top - PAD_BOTTOM))
+	return Rect2(_px(PAD_LEFT), _pad_top, maxf(10.0, size.x - _px(PAD_LEFT) - PAD_RIGHT), maxf(10.0, size.y - _pad_top - _px(PAD_BOTTOM)))
 
 
 ## Posição de cada item da legenda (série → ponto), quebrando linha quando não cabe.
+## Com mais de duas linhas em letra grande, a legenda volta aos 100%, para o gráfico não sumir.
 func _legend_positions(font: Font) -> Dictionary:
+	_legend_scale = Settings.text_scale
+	var out := _place_legend(font)
+	if _legend_scale > 1.0 and out.values().any(func(at: Vector2) -> bool: return at.y > _px(PAD_TOP - 12.0 + LEGEND_ROW) + 1.0):
+		_legend_scale = 1.0
+		out = _place_legend(font)
+	return out
+
+
+func _legend_font() -> int:
+	return roundi(FONT_SIZE * _legend_scale)
+
+
+func _place_legend(font: Font) -> Dictionary:
 	var out := {}
-	var x := maxf(PAD_LEFT + 6.0, 20.0 + font.get_string_size(y_label, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
-	var y := PAD_TOP - 12.0
+	var x := maxf(_px(PAD_LEFT) + 6.0, 20.0 + font.get_string_size(y_label, HORIZONTAL_ALIGNMENT_LEFT, -1, Settings.font(FONT_SIZE)).x)
+	var y := _px(PAD_TOP - 12.0)
 	for k in _series.size():
 		if not _series[k].get("legend", true):
 			continue
-		var width := 24.0 + font.get_string_size(_series[k]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+		var width := 24.0 + font.get_string_size(_series[k]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, _legend_font()).x
 		if x + width - 10.0 > size.x and x > 4.0:
 			x = 4.0
-			y += LEGEND_ROW
+			y += LEGEND_ROW * _legend_scale
 		out[k] = Vector2(x, y)
 		x += width
 	return out
@@ -147,11 +195,11 @@ static func _tick(value: float, step: float) -> String:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
-	var fs := FONT_SIZE
+	var fs := Settings.font(FONT_SIZE)
 	var legend := _legend_positions(font)
-	_pad_top = PAD_TOP
+	_pad_top = _px(PAD_TOP)
 	for at: Vector2 in legend.values():
-		_pad_top = maxf(_pad_top, at.y + 12.0)
+		_pad_top = maxf(_pad_top, at.y + _px(12.0))
 	var plot := _plot_rect()
 	draw_rect(plot, Color(0.08, 0.09, 0.12))
 	if _t.size() < 2:
@@ -168,7 +216,7 @@ func _draw() -> void:
 			y_max = maxf(y_max, r["value"])
 	if y_max <= 0.0:
 		y_max = 1.0
-	var y_step := nice_step(y_max)
+	var y_step := nice_step(y_max, clampi(int(plot.size.y / _px(16.0)), 2, 5))
 	y_max = ceil(y_max * 1.02 / y_step) * y_step
 	var to_px := func(t: float, y: float) -> Vector2:
 		return Vector2(plot.position.x + t / t_max * plot.size.x,
@@ -181,18 +229,18 @@ func _draw() -> void:
 	while y <= y_max + 1e-9:
 		var py: float = to_px.call(0.0, y).y
 		draw_line(Vector2(plot.position.x, py), Vector2(plot.end.x, py), grid)
-		draw_string(font, Vector2(4, py + 4), _tick(y, y_step), HORIZONTAL_ALIGNMENT_RIGHT, PAD_LEFT - 8, fs, axis_text)
+		draw_string(font, Vector2(4, py + 4), _tick(y, y_step), HORIZONTAL_ALIGNMENT_RIGHT, _px(PAD_LEFT) - 8, fs, axis_text)
 		y += y_step
-	var x_step := nice_step(t_max, 8)
+	var x_step := nice_step(t_max, clampi(int(plot.size.x / _px(34.0)), 2, 8))
 	var x := 0.0
 	while x <= t_max + 1e-9:
 		var px: float = to_px.call(x, 0.0).x
 		draw_line(Vector2(px, plot.position.y), Vector2(px, plot.end.y), grid)
-		draw_string(font, Vector2(px - 30, plot.end.y + 15), _tick(x, x_step), HORIZONTAL_ALIGNMENT_CENTER, 60, fs, axis_text)
+		draw_string(font, Vector2(px - _px(30.0), plot.end.y + _px(15.0)), _tick(x, x_step), HORIZONTAL_ALIGNMENT_CENTER, _px(60.0), fs, axis_text)
 		x += x_step
 	draw_rect(plot, Color(1, 1, 1, 0.25), false)
 	draw_string(font, Vector2(plot.position.x, size.y - 6), x_label, HORIZONTAL_ALIGNMENT_CENTER, plot.size.x, fs, axis_text)
-	draw_string(font, Vector2(4, PAD_TOP - 8), y_label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, axis_text)
+	draw_string(font, Vector2(4, _px(PAD_TOP - 8.0)), y_label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, axis_text)
 
 	# Linhas de referência
 	for r in _refs:
@@ -200,7 +248,7 @@ func _draw() -> void:
 			continue
 		var py: float = to_px.call(0.0, r["value"]).y
 		draw_dashed_line(Vector2(plot.position.x, py), Vector2(plot.end.x, py), r["color"], 1.5, 6.0)
-		draw_string(font, Vector2(plot.end.x - 220, py - 4), r["label"], HORIZONTAL_ALIGNMENT_RIGHT, 216, fs - 1, r["color"])
+		draw_string(font, Vector2(plot.end.x - _px(220.0), py - 4), r["label"], HORIZONTAL_ALIGNMENT_RIGHT, _px(216.0), fs - 1, r["color"])
 
 	# Faixas sombreadas, depois séries (decimadas para ~2 pontos por pixel)
 	var stride := maxi(1, int(_t.size() / (plot.size.x * 2.0)))
@@ -254,7 +302,7 @@ func _draw() -> void:
 	for k: int in legend:
 		var at: Vector2 = legend[k]
 		ShapeIcons.draw(self, _series[k]["shape"], at + Vector2(5, 0), 4.5, _series[k]["color"])
-		draw_string(font, at + Vector2(14, 5), _series[k]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _series[k]["color"])
+		draw_string(font, at + Vector2(14, 5), _series[k]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, _legend_font(), _series[k]["color"])
 
 	for k in marks.size():
 		var span: float = _t[_t.size() - 1] if not _t.is_empty() else 0.0
@@ -265,14 +313,14 @@ func _draw() -> void:
 		var row_y := plot.end.y - 5.0 - 6.0 * k
 		draw_line(Vector2(x0, plot.position.y), Vector2(x0, plot.end.y), Color(0.98, 0.84, 0.45, 0.5), 1.0)
 		draw_line(Vector2(x0, row_y), Vector2(x1, row_y), Color(0.98, 0.84, 0.45, 0.8), 3.0)
-		draw_string(font, Vector2(x0 + 3.0, plot.position.y + 10.0 + MARK_ROW * k), marks[k]["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, 10,
+		draw_string(font, Vector2(x0 + 3.0, plot.position.y + _px(10.0 + MARK_ROW * k)), marks[k]["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, Settings.font(10),
 			Color(0.98, 0.84, 0.45))
 	# Cursor de tempo com valores
 	if cursor_t >= 0.0:
 		var cx: float = to_px.call(cursor_t, 0.0).x
 		draw_line(Vector2(cx, plot.position.y), Vector2(cx, plot.end.y), Color(1, 1, 1, 0.6), 1.0)
-		var ty := plot.position.y + 14.0
-		var label_x := cx + 6.0 if cx < plot.end.x - 200.0 else cx - 196.0
+		var ty := plot.position.y + _px(14.0)
+		var label_x := cx + 6.0 if cx < plot.end.x - _px(200.0) else cx - _px(196.0)
 		var rows: Array[Array] = []
 		for s in _series:
 			if not s.get("readout", true):
@@ -283,9 +331,10 @@ func _draw() -> void:
 			if times.is_empty() or si >= values.size() or is_nan(values[si]):
 				continue
 			rows.append([s, times[si], values[si]])
-		var readout := size.x >= READOUT_MIN_WIDTH
+		# Os valores também estão no diagrama e no resumo; aqui não podem cobrir o gráfico.
+		var readout := size.x >= _px(READOUT_MIN_WIDTH) and _px(14.0) * rows.size() <= plot.size.y
 		if readout:
-			draw_rect(Rect2(label_x - 3.0, ty - 12.0, 194.0, 14.0 * rows.size() + 4.0), Color(0.05, 0.06, 0.08, 0.82))
+			draw_rect(Rect2(label_x - 3.0, ty - _px(12.0), _px(194.0), _px(14.0) * rows.size() + 4.0), Color(0.05, 0.06, 0.08, 0.82))
 		for row in rows:
 			var s: Dictionary = row[0]
 			var times_v: float = row[1]
@@ -294,8 +343,8 @@ func _draw() -> void:
 			draw_circle(p, 3.5, s["color"])
 			if not readout:
 				continue
-			draw_string(font, Vector2(label_x, ty), "%s: %s" % [s["name"], Fmt.smart(v)], HORIZONTAL_ALIGNMENT_LEFT, 190, fs - 1, s["color"])
-			ty += 14.0
+			draw_string(font, Vector2(label_x, ty), "%s: %s" % [s["name"], Fmt.smart(v)], HORIZONTAL_ALIGNMENT_LEFT, _px(190.0), fs - 1, s["color"])
+			ty += _px(14.0)
 
 
 ## Polilinha tracejada com traços de `dash` px medidos ao longo do caminho.

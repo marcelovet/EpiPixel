@@ -21,6 +21,8 @@ func _process(_delta: float) -> bool:
 
 
 func _run() -> void:
+	Settings.path = "user://opcoes_teste.json"
+	Settings.save()
 	var filter := ""
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:

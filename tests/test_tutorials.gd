@@ -32,7 +32,7 @@ func test_files_are_valid_and_in_order() -> void:
 	assert_true(Tutorial.parse({}).error != "", "arquivo vazio")
 
 
-## Cada número citado, recalculado pelo motor e arredondado como no texto.
+## Cada número citado, recalculado pelo motor e arredondado como no texto, nas duas línguas.
 func test_every_quoted_number_matches_the_engine() -> void:
 	var abm := AbmController.new()
 	for t in Tutorial.load_all():
@@ -45,9 +45,13 @@ func test_every_quoted_number_matches_the_engine() -> void:
 			var shown: String = fact["shown"]
 			var value := _quantity(run, fact["get"])
 			var decimals := shown.trim_suffix("%").get_slice(",", 1).length() if shown.contains(",") else 0
-			var text := Fmt.pct(value, decimals) if shown.ends_with("%") else Fmt.num(value, decimals)
-			assert_eq(text, shown, "%s: %s %s" % [t.key(fact["in"]), fact["get"], fact["set"]])
-			assert_true(_has_number(tr(t.key(fact["in"])), shown), "%s não cita %s" % [t.key(fact["in"]), shown])
+			for locale: String in Settings.LOCALES:
+				TranslationServer.set_locale(locale)
+				var expected := shown if locale == "pt_BR" else shown.replace(",", ".")
+				var text := Fmt.pct(value, decimals) if shown.ends_with("%") else Fmt.num(value, decimals)
+				assert_eq(text, expected, "%s: %s %s" % [t.key(fact["in"]), fact["get"], fact["set"]])
+				assert_true(_has_number(tr(t.key(fact["in"])), expected), "%s (%s) não cita %s" % [t.key(fact["in"]), locale, expected])
+			TranslationServer.set_locale("pt_BR")
 	abm.free()
 
 
@@ -99,7 +103,7 @@ func _quantity(run: ScenarioRun, what: String) -> float:
 
 
 func _has_number(text: String, number: String) -> bool:
-	return RegEx.create_from_string("(?<![0-9,])" + number + "(?![0-9]|,[0-9])").search(text) != null
+	return RegEx.create_from_string("(?<![0-9,.])" + number.replace(".", "\\.") + "(?![0-9]|[,.][0-9])").search(text) != null
 
 
 ## Alternativa certa com número precisa estar entre os números conferidos.

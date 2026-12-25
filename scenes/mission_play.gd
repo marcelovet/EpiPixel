@@ -381,6 +381,8 @@ func _update_chart() -> void:
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var box := GameUi.page(self)
+	# O painel da esquerda já rola sozinho até o foco.
+	(box.get_parent() as ScrollContainer).follow_focus = false
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 12)
@@ -388,6 +390,7 @@ func _build_ui() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size.x = PANEL_WIDTH + 12.0
+	scroll.follow_focus = true
 	body.add_child(scroll)
 	_panel = VBoxContainer.new()
 	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -443,7 +446,10 @@ func _clear_panel() -> void:
 		child.queue_free()
 	var top := HBoxContainer.new()
 	top.add_child(GameUi.menu_button(func() -> void: menu_requested.emit()))
-	top.add_child(GameUi.title(mission.key("TITLE"), 19))
+	var title := GameUi.title(mission.key("TITLE"), 19)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
 	_panel.add_child(top)
 
 
@@ -463,6 +469,7 @@ func _build_plan_panel() -> void:
 	_panel.add_child(_log)
 	_progress = _text("", 14, PLAN_COLOR)
 	_panel.add_child(_progress)
+	_time.focus_play()
 
 
 func _tool_block(k: int) -> Control:
@@ -483,10 +490,11 @@ func _tool_block(k: int) -> Control:
 	for field: String in tool["choices"]:
 		var name := Label.new()
 		name.text = tr("MISSION_FIELD_" + field.to_upper())
-		name.add_theme_font_size_override("font_size", 13)
+		name.add_theme_font_size_override("font_size", Settings.font(13))
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(name)
 		var option := OptionButton.new()
+		option.accessibility_name = name.text
 		for value: Variant in tool["choices"][field]:
 			option.add_item(_choice_text(kind, field, value))
 		grid.add_child(option)
@@ -529,12 +537,14 @@ func _build_result_panel() -> void:
 	again.tooltip_text = tr("MISSION_RETRY_TIP")
 	again.pressed.connect(retry)
 	_panel.add_child(again)
+	GameUi.focus(again)
 	_panel.add_child(GameUi.export_button(export_data))
 	if has_next:
 		var following := Button.new()
 		following.text = tr("MISSION_NEXT")
 		following.pressed.connect(func() -> void: next_requested.emit())
 		_panel.add_child(following)
+		GameUi.focus(following)
 
 
 static func _text(content: String, size: int, color: Color) -> Label:

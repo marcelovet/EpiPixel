@@ -63,7 +63,7 @@ func _build() -> String:
 		n_agents += n_g
 		c_factor.append(vars["C"])
 	if n_agents > AbmConfig.MAX_AGENTS:
-		return "N = %d acima do limite do ABM (%d agentes)" % [n_agents, AbmConfig.MAX_AGENTS]
+		return TranslationServer.translate("ABM_ERROR_LIMIT") % [n_agents, AbmConfig.MAX_AGENTS]
 	var beta_max := model.population.beta_max() if model.population != null else 0.0
 	for s in slots:
 		infectivity.append(model.infectious_weight[model.stage_offset[s]])

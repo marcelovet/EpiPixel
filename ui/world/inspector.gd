@@ -22,18 +22,19 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = tr("PANEL_INSPECTOR")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 15)
+	title.add_theme_font_size_override("font_size", Settings.font(15))
 	title.add_theme_color_override("font_color", Color(0.39, 0.61, 1.0))
 	row.add_child(title)
 	var close := Button.new()
 	close.text = "×"
 	close.tooltip_text = tr("INSPECTOR_CLOSE")
+	close.accessibility_name = close.tooltip_text
 	close.pressed.connect(func() -> void: closed.emit())
 	row.add_child(close)
 	_text = Label.new()
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size.x = 200
-	_text.add_theme_font_size_override("font_size", 13)
+	_text.add_theme_font_size_override("font_size", Settings.font(13))
 	add_child(_text)
 
 

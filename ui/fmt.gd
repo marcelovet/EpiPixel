@@ -1,6 +1,6 @@
 class_name Fmt
 extends RefCounted
-## Formatação numérica para a interface (vírgula decimal, ∞ e —).
+## Formatação numérica para a interface (separador decimal do idioma, ∞ e —).
 
 
 static func num(v: float, decimals: int = 2) -> String:
@@ -9,7 +9,9 @@ static func num(v: float, decimals: int = 2) -> String:
 	if is_inf(v):
 		return "∞" if v > 0.0 else "−∞"
 	var s := ("%." + str(decimals) + "f") % v
-	return s.replace(".", ",").replace("-", "−")
+	if TranslationServer.get_locale().begins_with("pt"):
+		s = s.replace(".", ",")
+	return s.replace("-", "−")
 
 
 ## Casas decimais escolhidas pela magnitude.

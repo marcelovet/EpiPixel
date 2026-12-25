@@ -1,0 +1,878 @@
+keys,en
+APP_TITLE,EpiPixel
+MODEL_SIR_NAME,SIR
+MODEL_SIR_DESC,"Susceptible → Infectious → Recovered. Infection confers permanent immunity. Without vital dynamics, the epidemic always ends: the final size depends only on R₀."
+MODEL_SIS_NAME,SIS
+MODEL_SIS_DESC,Susceptible → Infectious → Susceptible. Recovery confers no immunity (e.g. many bacterial infections). With R₀ > 1 the infection becomes endemic with prevalence I* = N(1 − 1/R₀).
+MODEL_SIRS_NAME,SIRS
+MODEL_SIRS_DESC,"SIR with loss of immunity at rate ω (R → S). The replenishment of susceptibles allows an endemic equilibrium, reached through damped oscillations."
+MODEL_SEIR_NAME,SEIR
+MODEL_SEIR_DESC,"SIR with a latent period: infected individuals pass through E (infected, not yet infectious) before I. Without vital dynamics, latency delays the epidemic but changes neither R₀ nor the final size."
+MODEL_SIRV_AON_NAME,SIRV — all-or-nothing vaccine (per dose)
+MODEL_SIRV_AON_DESC,"SIR with vaccination of susceptibles. All-or-nothing vaccine: each dose protects completely (V) with probability ε; those who do not respond stay fully susceptible and can be vaccinated again. To compare it with the leaky vaccine, use ν = 0 and the initial coverage p₀."
+MODEL_SIRV_LEAKY_NAME,SIRV — leaky vaccine
+MODEL_SIRV_LEAKY_DESC,"SIR with vaccination of susceptibles. Leaky (partial) vaccine: everyone vaccinated goes to V but remains susceptible, with risk reduced to (1 − ε) of an unvaccinated individual's risk."
+COMP_S,Susceptible
+COMP_E,Exposed (latent)
+COMP_I,Infectious
+COMP_R,Recovered (immune)
+COMP_V,Vaccinated
+UNIT_PER_DAY,day⁻¹
+UNIT_DAYS,days
+UNIT_INDIVIDUALS,individuals
+UNIT_PROPORTION,proportion (0–1)
+UNIT_NONE,—
+UNIT_PER_IND_DAY,(individual·day)⁻¹
+PARAM_N,Population size
+PARAM_N_DESC,"N: total number of living individuals. With frequency-dependent transmission, R₀ does not depend on N; with density-dependent transmission, R₀ grows with N."
+PARAM_I0,Initial infectious
+PARAM_I0_DESC,"I₀: number of infectious individuals at t = 0. The smaller I₀ is, the greater the chance of early extinction (≈ (1/R₀)^I₀) — an effect the ODE does not show."
+PARAM_MU,Birth/death rate
+PARAM_MU_DESC,μ: per capita rate of births (which enter S) and of natural deaths (in every compartment). Keeps N constant. Life expectancy = 1/μ.
+PARAM_TMAX,Simulation length
+PARAM_TMAX_DESC,"Simulated time horizon, in days."
+PARAM_DT,Integration step
+PARAM_DT_DESC,Δt of the 4th-order Runge-Kutta method. Smaller steps are more accurate and slower; with high rates and a large Δt the numerical solution may become unstable.
+PARAM_BETA,Transmission rate
+PARAM_BETA_DESC,β: rate of effective contacts (contacts that would transmit the infection) per infectious individual per day. Force of infection λ = β·I/N (frequency) or β·I (density).
+PARAM_GAMMA,Recovery rate
+PARAM_GAMMA_DESC,γ: inverse of the mean infectious period D = 1/γ. Doubling γ halves the infectious period and halves R₀.
+PARAM_GAMMA_SIS,Recovery rate (no immunity)
+PARAM_GAMMA_SIS_DESC,"γ: inverse of the mean infectious period D = 1/γ. In the SIS model, recovered individuals become susceptible again."
+PARAM_SIGMA,Rate of leaving latency
+PARAM_SIGMA_DESC,σ: inverse of the mean latent period (1/σ days in E before becoming infectious).
+PARAM_OMEGA,Rate of immunity loss
+PARAM_OMEGA_DESC,ω: inverse of the mean duration of immunity (1/ω days in R before returning to S).
+PARAM_NU,Vaccination rate
+PARAM_NU_DESC,"ν: vaccination rate of susceptibles. For small ν, it is roughly the fraction vaccinated per day (the exact fraction is 1 − e^(−ν))."
+PARAM_EPSILON,Vaccine efficacy
+PARAM_EPSILON_AON_DESC,"ε (all-or-nothing): efficacy per dose. Each dose protects completely with probability ε; those who do not respond stay susceptible and can be vaccinated again. So, with continuous vaccination (ν > 0), the protected fraction exceeds ε and tends to 100%. Only with the initial coverage p₀ (ν = 0) does it stay at ε·p₀."
+PARAM_EPSILON_LEAKY_DESC,ε (leaky): reduction in the infection risk per contact for each vaccinated individual; everyone vaccinated keeps a risk of (1 − ε).
+PARAM_P0,Initial vaccination coverage
+PARAM_P0_DESC,p₀: proportion of the susceptible population vaccinated before the outbreak begins. The critical coverage is p_c = (1 − 1/R₀)/ε.
+PARAM_OMEGA_V,Rate of vaccine immunity loss
+PARAM_OMEGA_V_DESC,ω_v: inverse of the mean duration of vaccine protection (V → S). Zero = permanent protection.
+PARAM_K_I,Shape k of the infectious period
+PARAM_K_E,Shape k of the latent period
+PARAM_K_DESC,k = 1: exponentially distributed duration (the classic model's default). k > 1: Erlang distribution with the same mean and smaller variance (linear chain trick: k substages in series). Less variable periods make the epidemic more synchronized.
+UI_MODEL,Model:
+UI_MODEL_TIP,"Choose the compartmental model. Each model is a JSON file in models/: compartments, transitions and parameters are data, not code."
+UI_TRANSMISSION,Transmission:
+UI_FREQUENCY,frequency (β·S·I/N)
+UI_DENSITY,density (β·S·I)
+UI_TRANSMISSION_TIP,"Frequency: the number of contacts per individual does not depend on population size (λ = β·I/N); typical of humans and of grazing animals. Density: contacts grow with N (λ = β·I), relevant for confined animals; R₀ = β·N/γ then depends on N. When you switch, β is converted (β ↔ β/N) to keep the same R₀."
+UI_VITAL,Vital dynamics (μ)
+UI_VITAL_TIP,"Turns on births (μ·N, entering S) and natural deaths (μ in every compartment). The replenishment of susceptibles allows an endemic equilibrium even in the SIR model."
+UI_REPARAM,Set by R₀ and periods
+UI_REPARAM_TIP,"Replaces β, γ and σ with R₀, the infectious period D = 1/γ and the latent period 1/σ. β is recalculated to keep the chosen R₀: β = R₀ / R₀(β = 1)."
+UI_UNIT,Unit
+GROUP_EPI,Disease
+GROUP_INTERVENTION,Intervention
+GROUP_POPULATION,Population
+GROUP_VITAL,Vital dynamics
+GROUP_ADVANCED,Distributions (advanced)
+GROUP_SIM,Numerical simulation
+PARAM_R0,Basic reproduction number
+PARAM_R0_DESC,R₀: mean number of secondary cases generated by a typical infectious individual in a fully susceptible population. β is adjusted to reach this value.
+PARAM_D,Mean infectious period
+PARAM_D_DESC,"D = 1/γ: mean time, in days, that an individual stays infectious."
+PARAM_LATENT,Mean latent period
+PARAM_LATENT_DESC,"1/σ: mean time, in days, between infection and the start of infectiousness."
+PANEL_PARAMETERS,Parameters
+PANEL_DIAGRAM,Compartment diagram
+PANEL_EQUATIONS,Equations
+PANEL_INDICATORS,Indicators
+DIAGRAM_TIP,Generated from the model definition. Each arrow is a transition labeled with its flow; its thickness is proportional to the flow at the cursor time. ∅ marks births (in) and deaths (out). The number above each box is the compartment size at the cursor time.
+EQUATIONS_TIP,System of ordinary differential equations built automatically from the model's transitions and solved with the 4th-order Runge-Kutta method. Terms with a zero rate are omitted.
+EQ_FOI,Force of infection: λ = %s
+EQ_POPULATION,Living population: N = %s
+EQ_ERLANG,"%s: Erlang period with k = %d — %d substages %s₁…%s_k in series, each with rate %d·%s (same mean, smaller variance)."
+CHART_COMPARTMENTS,Compartments
+CHART_COMPARTMENTS_TIP,"Number of individuals in each compartment over time. Thick lines: ODE; thin: the visible ABM run; dashed with a band: mean and 95% interval of the replicates. Horizontal dashed lines: endemic equilibrium. Without the ABM, click or drag to move the cursor."
+CHART_INCIDENCE,Incidence
+CHART_INCIDENCE_TIP,Incidence: new infections per day = sum of the contact flows (e.g. β·S·I/N). It differs from prevalence (how many are infectious now).
+CHART_RT,Rₜ
+CHART_RT_TIP,"Effective reproduction number Rₜ: secondary cases per infectious individual at time t, given the current susceptibles. In the SIR model, Rₜ = R₀·S(t)/N. The prevalence of infectious individuals peaks when Rₜ crosses 1."
+CHART_INCIDENCE_SERIES,New infections/day
+CHART_X,time (days)
+CHART_Y_INDIVIDUALS,individuals
+CHART_Y_INCIDENCE,new infections per day
+CHART_Y_RT,Rₜ
+CHART_RT_THRESHOLD,Rₜ = 1 (threshold)
+CHART_ENDEMIC_REF,%s* (endemic equilibrium)
+TIME_RESTART,Back to the start (t = 0)
+TIME_PLAY,Play
+TIME_PAUSE,Pause
+TIME_STEP,Advance 1 day
+TIME_SPEED_TIP,Playback speed (1× = 5 days per second).
+TIME_TIMELINE_TIP,"Timeline. Without the ABM, drag to move the cursor along the ODE solution. With the ABM you can only move forward (the agents are simulated up to the chosen time); to go back, restart: the same seed repeats the same run."
+TIME_T,t = %s days
+IND_R0_NGM,R₀ (next generation)
+IND_R0_NGM_TIP,R₀ computed numerically as the spectral radius of the next-generation matrix K = F·V⁻¹ at the disease-free equilibrium (S = N). Works for any model defined by data.
+IND_R0_ANALYTIC,R₀ (formula)
+IND_R0_ANALYTIC_TIP,R₀ from the model's analytic formula (e.g. SIR: β/(γ + μ); SEIR: β·σ/[(σ + μ)(γ + μ)]). It should match the R₀ from the next-generation matrix.
+IND_NA_ERLANG,— (formula assumes k = 1)
+IND_RV,Initial effective R
+IND_RV_TIP,"R at t = 0, taking into account the initial vaccination coverage and the initial infectious individuals. With a leaky vaccine: R_v = R₀·[S₀ + (1 − ε)V₀]/N; all-or-nothing: R_v = R₀·S₀/N."
+IND_RT,Rₜ at the cursor
+IND_RT_TIP,Effective reproduction number at the cursor time.
+IND_PEAK,Infectious peak
+IND_PEAK_TIP,Highest prevalence of infectious individuals and when it occurs. In the SIR model without demography: I_max = S₀ + I₀ − (N/R₀)·[1 + ln(R₀·S₀/N)].
+IND_PEAK_VALUE,%s (%s) at t = %s d
+IND_FINAL_OBS,Cumulative incidence / N
+IND_FINAL_OBS_TIP,"(I₀ + cumulative incidence)/N at the end of the simulation. In SIR and SEIR without vital dynamics it is the attack rate, the fraction that was infected (compare it with the theoretical final size; if the epidemic has not ended, increase t_max). With reinfections (SIS, SIRS) or births it counts infections, not people, and can exceed 100%."
+IND_FINAL_THEORY,Final size (theoretical)
+IND_FINAL_THEORY_TIP,Solution of z = 1 − (S₀/N)·e^(−R₀z) (Kermack & McKendrick). Valid for SIR and SEIR without vital dynamics; with S₀ = N it reduces to z = 1 − e^(−R₀z).
+IND_NA,not applicable
+IND_HIT,Herd immunity threshold
+IND_HIT_TIP,1 − 1/R₀: immune fraction needed for Rₜ < 1 in a homogeneous population.
+IND_PC,Critical vaccination coverage
+IND_PC_TIP,p_c = (1 − 1/R₀)/ε: coverage that brings R_v below 1 with a vaccine of efficacy ε (ε = 1 if the model has no vaccine).
+IND_PC_UNREACHABLE,%s — unreachable
+IND_ENDEMIC,Endemic equilibrium
+IND_ENDEMIC_TIP,"Steady state with persistent infection (R₀ > 1 and replenishment of susceptibles). SIS: I* = N(1 − 1/R₀); SIRS: S* = N/R₀, I* = (ω + μ)(N − S*)/(ω + μ + γ). With k > 1 or several species it is computed numerically. It may take many years to reach, beyond the time shown in the chart."
+IND_ANALYTIC,analytic
+IND_NUMERIC,numerical
+IND_EXTINCTION,Early extinction probability
+IND_EXTINCTION_TIP,"q^I₀: chance that the transmission chains die out by chance at the start (branching process). It uses R_v, the initial effective R, because those vaccinated at t = 0 also break chains. With an exponential infectious period, q = 1/R_v; with Erlang k, q = (1 + R_v(1 − q)/k)^(−k), which is smaller. With continuous vaccination (ν > 0), R drops right from the start and the actual extinction is higher. The ODE does not show this effect; compare it with the extinction observed in the ABM replicates."
+WARN_R0_BELOW_1,R₀ < 1: the epidemic is not expected to take off.
+WARN_RV_BELOW_1,"R₀ > 1, but the initial effective R < 1: initial immunity/vaccination keeps the epidemic from taking off."
+WARN_I0_GT_N,I₀ > N: I₀ was capped at N.
+WARN_CLIPPED,Δt too large for these rates: negative values were clipped to zero. Reduce Δt.
+WARN_STEPS,Δt increased to %s days to limit the cost (at most %s steps).
+WARN_DENSITY,Density-dependent transmission: β has unit (individual·day)⁻¹ and R₀ = β·N/γ grows with N.
+WARN_CULLING,"With culling, the ODE shown is the epidemic without any measures: it does not know who lives with whom. See the effect in the ABM."
+WARN_PC_UNREACHABLE,"Critical coverage > 100%: with this efficacy, vaccination alone does not stop transmission."
+WARN_MODEL_ERROR,Model error: %s
+PANEL_ABM,Agents (ABM)
+ABM_ENABLE,Simulate agents
+ABM_ENABLE_TIP,"Turns on the agent-based simulation (ABM) of the same model, alongside the ODE. Each agent is an individual that moves on the map and is infected through contact with infectious neighbors. Limit: 5000 agents."
+ABM_MOVEMENT,Movement
+ABM_MOVEMENT_TIP,"Random walk: each agent moves at speed v and changes direction at random; contacts depend on who is nearby (spatial clustering). Homogeneous mixing: at every step the agents are placed at new random positions; this is the limit in which the ABM should reproduce the ODE. Lévy flights: the agent moves in a straight line for distances drawn from a power law (many short, a few very long)."
+ABM_RANDOM_WALK,Random walk
+ABM_WELL_MIXED,Homogeneous mixing
+ABM_KERNEL,Distance kernel
+ABM_KERNEL_TIP,Weight w(d) of a contact at distance d. Step: w = 1 up to radius r. Triangular: w = 1 − d/r (closer contacts weigh more).
+ABM_KERNEL_STEP,Step
+ABM_KERNEL_TRIANGULAR,Triangular (1 − d/r)
+ABM_MODE,Transmission
+ABM_MODE_TIP,"Calibrated: measures the mean number of contacts c̄ and uses β_c = β·C/c̄ per contact so that, with homogeneous mixing, the ABM mean approaches the ODE. Free: you choose p, the probability of transmission per day of contact, and compare the R₀ that emerges with the ODE's."
+ABM_CALIBRATED,Calibrated to the ODE
+ABM_FREE,Free (p per contact)
+ABM_SPEED,Speed
+ABM_SPEED_DESC,"Mean distance traveled per day in the random walk. Low speed: agents keep meeting the same neighbors, and the infection spreads in local waves and depletes nearby susceptibles."
+ABM_RADIUS,Contact radius
+ABM_RADIUS_DESC,"Maximum distance of a contact. Larger radius = more neighbors per agent (larger c̄). On a map with places, in mixed mode, the radius only changes transmission between species: within each one, calibration compensates."
+ABM_P,Probability per contact
+ABM_P_DESC,Free mode: probability of transmission in one day of contact with an infectious individual (β_c = −ln(1 − p)).
+ABM_REPLICAS,Replicates
+ABM_REPLICAS_DESC,Number of independent runs (different seeds) for the mean and the 95% interval. They run in the background.
+ABM_SEED,Seed
+ABM_SEED_TIP,Seed of the random number generator. The same seed with the same parameters repeats exactly the same simulation.
+ABM_NEW_SEED,New seed
+ABM_NEW_SEED_TIP,"Draws another seed: a new run, with different chance events."
+ABM_STATUS,c̄ = %s contacts per agent · effective speed %s×
+ABM_STATUS_REPLICAS,Replicates: %d%% done
+UNIT_TILES_PER_DAY,tiles/day
+UNIT_TILES,tiles
+UNIT_PROB_PER_CONTACT_DAY,per day of contact
+UNIT_RUNS,runs
+GROUP_ABM,Agent simulation
+IND_ABM_HEADER,Agents (ABM)
+IND_ABM_CBAR,Mean contacts c̄
+IND_ABM_CBAR_TIP,"Mean of Σⱼ w(dᵢⱼ): how many neighbors (weighted by the kernel) each agent has at any moment, measured in a warm-up run without transmission."
+IND_ABM_BETA,β per contact
+IND_ABM_BETA_TIP,"β_c: transmission rate per day of contact with an infectious individual. Calibrated mode: β_c = β·C/c̄ (C = 1 for frequency, N for density). Equivalent β = β_c·c̄/C is the ODE β that the ABM represents."
+IND_ABM_BETA_VALUE,β_c = %s; equivalent β = %s
+IND_ABM_R0,Emergent R₀
+IND_ABM_R0_TIP,"Mean number of secondary cases caused by the initial cases (first generation). Do not compare it with R₀: while the initial cases are still transmitting, the epidemic is already depleting susceptibles across the population, and the ODE itself predicts a lower value (shown beside it, in calibrated mode). Only the difference from that value comes from space or chance."
+IND_ABM_R0_VALUE,%s (95%% CI: %s–%s; %d replicates)
+IND_ABM_R0_RUN,%s (visible run)
+IND_ABM_PEAKS,Peak (mean of replicates)
+IND_ABM_PEAKS_TIP,"Mean, across replicates, of the highest number of infectious individuals and of when it occurs, and the difference from the ODE peak. The timing uses only the replicates with an epidemic (without early extinctions)."
+IND_ABM_MEAN_CURVE,Peak of the mean curve
+IND_ABM_MEAN_CURVE_TIP,Peak of the mean of the replicates' curves. It lies below the mean of the peaks when the replicates peak at different times: the mean of shifted curves is flatter.
+IND_ABM_PEAK_VALUE,%s at t = %s d (%s vs. the ODE)
+IND_ABM_EXTINCT,Early extinctions
+IND_ABM_EXTINCT_TIP,"Replicates in which the infection vanished before reaching 5% of N, compared with the theoretical extinction q^I₀ (branching process), which accounts for those immune at t = 0, the shape k of the infectious period and the dispersion of superspreaders."
+IND_ABM_EXTINCT_VALUE,%s observed (%d of %d); %s theoretical
+IND_ABM_PENDING,computing replicates… %d%%
+IND_ABM_NO_REPLICAS,— (replicates = 0)
+PANEL_ABM_REPORT,Why do the ABM and the ODE differ?
+REPORT_PEAK,"Relative to the ODE peak, the ABM is at %s (peak of the mean curve) and %s (mean of the peaks), with %d replicates."
+REPORT_CULLING,"With culling, the ODE shown is the epidemic without measures: it does not know who lives with whom. Compare the ABM with itself, under Averted cases."
+REPORT_WELL_MIXED,"Homogeneous mixing: each agent meets randomly drawn neighbors at every step, as the ODE assumes. Remaining differences come from chance and from the finite population size."
+REPORT_LOW_MOBILITY,"Low mobility: during the infectious period an agent travels ~%s tiles, less than the width of the map (%s). Transmission is clustered in space and depletes nearby susceptibles: the epidemic tends to be slower and smaller than in the ODE."
+REPORT_HIGH_MOBILITY,High mobility: ~%s tiles traveled during the infectious period; mixing is close to homogeneous.
+REPORT_STOCHASTIC,"Chance: with N = %s, the timing of the peak varies between replicates (standard deviation of %s days). Adding up shifted curves gives a mean that is lower and wider than each epidemic."
+REPORT_STOCHASTIC_SHORT,"Chance: with N = %s, every run is different; increase the replicates to see the mean and the variation."
+REPORT_EXTINCTION,Early extinction: about %s of the runs should end at the start with I₀ = %s; they pull the mean down and do not exist in the ODE.
+REPORT_FREE_MODE,"Free mode: the ABM is equivalent to an ODE with β = %s, different from the β in the panel (%s)."
+REPORT_EDGES,Edges: agents near the edges of the map have fewer neighbors; calibration uses the mean c̄.
+CHART_ABM_RUN,%s · ABM
+CHART_ABM_MEAN,%s · ABM mean
+CHART_RT_COHORT,Cohort Rₜ · ABM
+CHART_STYLE_LEGEND,Thick: ODE · thin: visible ABM run · dashed with band: mean and 95%% of %d replicates
+WORLD_TIP,ABM map: the color and shape of each marker show the compartment (the same as in the chart and the diagram). Click an individual to see how they were infected. The mouse wheel zooms in and out. The circle in the corner shows the contact radius r.
+WARN_ABM_OFF,ABM turned off: %s
+CHART_INCIDENCE_SHORT,Incidence
+CHART_STYLE_LEGEND_RUN,Thick: ODE · thin: visible ABM run (replicates turned off)
+UI_POPULATION,Population:
+UI_POPULATION_TIP,"Who is exposed to the disease. ""One species"" is the classic model. The populations in data/populacoes/ have several species (for example, dogs and humans), each with its own parameters, and a WAIFW matrix that says who transmits to whom."
+UI_ONE_SPECIES,One species
+POP_DOGS_HUMANS,Dogs and humans
+POP_DOGS_HUMANS_DESC,"Hypothetical rabies-like disease: it circulates among dogs (reservoir) and passes to humans, who do not transmit it onward (dead-end host). Human cases depend only on the dogs."
+POP_CATTLE_HUMANS,Cattle and humans
+POP_CATTLE_HUMANS_DESC,"Hypothetical zoonosis: it circulates in the herd and passes to humans, who transmit it weakly among themselves (human R₀ < 1). Without the herd, the disease dies out among humans."
+SPECIES_DOG,dogs
+SPECIES_HUMAN,humans
+SPECIES_CATTLE,cattle
+GROUP_WAIFW,Transmission between species (WAIFW)
+WAIFW_TIP,"WAIFW matrix (""who acquires infection from whom""): the cell in row g and column h is β_gh, the transmission rate from species h (source) to species g (the one infected). λ_g = Σ_h β_gh·Σκ·Y_h/N_h. Zeros in a column: that species does not transmit (dead-end host)."
+WAIFW_CORNER,infects ↓ / from →
+WAIFW_FROM,from %s
+WAIFW_CELL_TIP,β from %s to %s (per day).
+IND_R0_SPECIES,R₀ within each species
+IND_R0_SPECIES_TIP,R₀ of each species alone (diagonal block of the next-generation matrix). > 1: the species sustains the disease alone (reservoir). 0: dead-end host. The overall R₀ can exceed the largest of them when the species reinfect each other.
+IND_NA_SPECIES,one species only
+EQ_SPECIES,"Each equation holds for each of the %d species g (state X_g, parameters of that species)."
+EQ_FOI_SPECIES,Force of infection on species g: λ_g = %s
+ABM_SPECIES,Species
+ABM_SPECIES_TIP,"Species whose behavior (movement, speed, superspreaders) the controls below edit. Each species has its own profile."
+ABM_LEVY,Lévy flights
+ABM_LEVY_ALPHA,Lévy exponent
+ABM_LEVY_ALPHA_DESC,Flights have length L with density ∝ L^(−α). α near 1: very long flights are common and agents cross the map (close to homogeneous mixing). α near 3: almost only short flights (close to a random walk).
+ABM_SUPERSPREADERS,Superspreaders
+ABM_SUPERSPREADERS_TIP,"Each individual draws, at birth, an infectiousness ν from a Gamma distribution with mean 1 and dispersion k. With small k, a few individuals cause most transmissions. This does not exist in the ODE: the mean number of secondary cases is still R₀, but early extinction becomes more likely."
+ABM_DISPERSION_K,Dispersion
+ABM_DISPERSION_K_DESC,Parameter k of the Gamma distribution of individual infectiousness (variance 1/k). k = 0.1: extreme superspreading. k = 5: almost everyone alike.
+REPORT_LEVY,"Lévy flights: long, rare movements carry the infection to distant regions and bring the ABM closer to homogeneous mixing."
+REPORT_SUPERSPREADERS,"Superspreaders (k = %s): many cases transmit to no one and a few transmit a lot. More chains die out at the start. With one or a few initial cases, the epidemics that escape tend to start faster than the ODE; with several, fewer chains survive and the peak tends to be delayed. The theoretical extinction uses branching theory with k."
+REPORT_SPECIES,Several species: each one moves and is infected in its own way; calibration measures the contacts between each pair of species (c̄_gh).
+IND_NOT_CONVERGED,the numerical computation did not converge
+IND_ABM_R0_EXPECTED,"without space, the ODE predicts %s"
+REPORT_REFERENCE,"Even without space, a correct stochastic model would be at %s (mean curve) and %s (mean of the peaks), with N = %s and I₀ = %s. That part comes from chance and from the finite population, not from space. A difference of a few points from these values may still be replicate noise: increase their number before attributing it to space or behavior."
+UI_MAP,Map:
+UI_OPEN_FIELD,Open field
+UI_MAP_TIP,"Where the agents live. In the open field, they roam everywhere. On maps with places there are homes, workplaces, a school or pens, and contacts gain structure: who meets whom, where and at what time."
+MAP_VILLAGE,Village
+MAP_VILLAGE_DESC,Village: people sleep at home with the same few people and spend the day at work or at school. Contacts repeat.
+MAP_PENS,Animal unit
+MAP_PENS_DESC,"Animal unit: animals confined in neighboring pens. The infection only passes to the pen next door, across the fence."
+MAP_FARM,Farm
+MAP_FARM_DESC,"Farm: pens, homes and a work center. Some of the people work in the pens and have contact with the animals."
+ZONE_HOME,home
+ZONE_WORK,work
+ZONE_SCHOOL,school
+ZONE_MARKET,market
+ZONE_PASTURE,pasture
+ZONE_PEN,pen
+ZONE_REFUGE,refuge
+ZONE_OUTSIDE,outside places
+ZONE_HOME_LETTER,H
+ZONE_WORK_LETTER,W
+ZONE_SCHOOL_LETTER,S
+ZONE_MARKET_LETTER,M
+ZONE_PASTURE_LETTER,G
+ZONE_PEN_LETTER,P
+ZONE_REFUGE_LETTER,R
+TIME_T_HOUR,"day %s, %d:00"
+ABM_CONFINED,Confined
+ABM_ROUTINE,Daily routine
+ABM_RULE_SAME_CONTACTS,Same mean contacts
+ABM_RULE_MIXED,Mixed
+ABM_RULE_SAME_PER_CONTACT,Same transmission per contact
+ABM_RULE_TIP,"What stays fixed when going from the ODE to the map. Same mean contacts: the β you typed holds on the map, and the difference from the ODE comes only from the structure of contacts. Same transmission per contact: the β you typed holds under free mixing; if the map changes the amount of contact, β changes too, in the ODE and in R₀ (it depends on the size of the places and on the radius). Mixed: the first rule within each species and the second between species, so that separation reduces transmission between them. Free: you choose p."
+UNIT_HOUR,h
+ABM_WORK_START,Leaving home
+ABM_WORK_START_DESC,Mean time at which people arrive at work or school.
+ABM_WORK_END,Return
+ABM_WORK_END_DESC,Mean time at which they leave work or school.
+ABM_SCHEDULE_SD,Schedule variation
+ABM_SCHEDULE_SD_DESC,"Standard deviation of the times, between people and between days. Zero: everyone changes place together."
+ABM_DEVIATION,Routine deviation
+ABM_DEVIATION_DESC,"Probability that, on a given day, a person goes to a random place on the map instead of the usual one. These deviations link groups that would not otherwise meet."
+ABM_SCHOOL_SHARE,Fraction at school
+ABM_SCHOOL_SHARE_DESC,"Proportion of people who go to school instead of work, if the map has a school."
+ABM_MARKET_SHARE,Market visits
+ABM_MARKET_SHARE_DESC,"Daily probability of stopping by the market after work, for about 2 hours."
+IND_ABM_PLACES,Where infection happens
+IND_ABM_PLACES_TIP,"Fraction of infections in each type of place (from the replicates or, while they run, from the visible run). It depends on the time spent in each place and on how many people are within reach."
+IND_ABM_FACTORS,β on the map / β typed
+IND_ABM_FACTORS_TIP,"How much the map changes the transmission of each pair, under the chosen calibration rule. The ODE, R₀ and the other indicators already use the map's β. × 1: the β you typed holds as is. Below 1: there are fewer contacts than under free mixing. With ±: rare encounters, measured with that standard error, which carries over to the ODE but not to the agents."
+IND_ABM_CV2,Contact inequality (CV²)
+IND_ABM_CV2_TIP,"Variance of each individual's mean contacts with their own species, divided by the squared mean. Zero: everyone has the same number of contacts. If contacts formed at random, R₀ would be 1 + CV² times larger. With contacts grouped by place, it can be more (those with many contacts meet others who also have many) or less (contacts repeat and run out). The emergent R₀ does not show this effect: the initial cases are drawn at random, and it only appears in later generations."
+REPORT_UNEQUAL,"Unequal contacts (CV² = %s): those with more contacts are infected earlier and transmit more. If contacts formed at random, R₀ would be %s times larger; since those with many contacts meet others who also have many, the effect can be greater."
+REPORT_REPEATED,"Repeated contacts: at home, at work or in the pen, contacts are always with the same individuals. They run out, and transmission falls. This effect and the previous one act in opposite directions."
+REPORT_SEPARATION,"Separation between species: they meet less than under free mixing, and transmission between them is as low as %s of the β you typed. The ODE already uses this value."
+REPORT_FACTOR,"Amount of contact: on this map, β is %s times the value you typed. The ODE already uses this value."
+WARN_SATURATION,"A single contact infects with probability %s in half a step: contacts are too rare for the requested β, and the ABM transmits less than the ODE."
+WARN_CAPACITY,N = %d exceeds the capacity of the map (%d spaces: %s); the places are overcrowded.
+POP_FARM,Farm: cattle in pens and people
+POP_FARM_DESC,"Hypothetical zoonosis on a farm: the cattle stay in pens, and only some of the people work with them. The WAIFW matrix says how much they would transmit if they mixed freely; the map reduces that."
+MAP_WILDLAND,Field and woods
+MAP_WILDLAND_DESC,"Field and woods: a pasture and, apart from it, a wildlife refuge."
+SPECIES_WILDLIFE,wildlife
+POP_WILDLIFE_CATTLE,Wildlife and cattle
+POP_WILDLIFE_CATTLE_DESC,"Hypothetical spillover: the infection circulates in wildlife, which forages near the pasture at night. By day, the species do not meet."
+POP_VILLAGE_DOGS,Dogs and people in the village
+POP_VILLAGE_DOGS_DESC,Hypothetical rabies-like disease: each dog has a territory in the village and sometimes roams far away. People follow their routine and do not transmit.
+ABM_HERD,Herd
+ABM_TERRITORY,Territory
+ABM_NOCTURNAL,Nocturnal wildlife
+ABM_COHESION,Cohesion
+ABM_COHESION_DESC,Weight of the tendency to move closer to others. It decreases once the animal has enough company. Zero: no herd.
+ABM_ALIGNMENT,Alignment
+ABM_ALIGNMENT_DESC,Weight of the tendency to move in the same direction as neighbors.
+ABM_SEPARATION,Separation
+ABM_SEPARATION_DESC,Weight of the tendency to move away from those that are too close.
+ABM_HOME_RANGE,Home range
+ABM_HOME_RANGE_DESC,"Standard deviation of the position around the center of the territory. The animal is within one such distance 39% of the time, and within two 86% of the time."
+ABM_TRIP_RATE,Trips
+ABM_TRIP_RATE_DESC,"Exploratory trips per day, to any point on the map. They carry the infection to distant territories."
+ABM_TRIP_DAYS,Trip duration
+ABM_TRIP_DAYS_DESC,Mean duration of each trip.
+ABM_NIGHT_RANGE,Night range
+ABM_NIGHT_RANGE_DESC,Standard deviation of the distance from the refuge during the night (19:00 to 5:00). Larger range: more encounters with the herd.
+WARN_CLOSE_HOMES,Some homes are less than one contact radius apart: the infection passes through the walls.
+WARN_SCHEDULE,"With a schedule variation below 1 h, the 2.4 h step distorts the fraction of the day spent in each place (by up to 7% at work)."
+PANEL_ACTIONS,"Measures, behavior and events"
+PANEL_ACTIONS_TIP,"What you do against the epidemic, and when. Measures apply to the ODE (except culling) and to the ABM; each ABM replicate also runs without them, with the same seed and the same events, to measure the effect. In the chart, drag an action's marker to change its day."
+ACTION_ADD,+ Add…
+ACTION_EXAMPLES,Examples
+ACTION_REMOVE,Remove this action
+ACTION_NO_EFFECT,(no effect here)
+ACTION_ALL_SPECIES,all
+ACTION_ALL_CULLABLE,all livestock
+ACTION_ALL_PEOPLE,all people
+WARN_GATHERINGS,Simultaneous mass gatherings: only the one that starts first takes place. Change the day or the duration of the other.
+ACTION_PLACE,Place
+ACTION_VACCINATION,Vaccination
+ACTION_VACCINATION_TIP,"Doses per day given to randomly drawn susceptibles, until the stock runs out: this assumes screening that wastes no doses on those infected or already recovered. Early on this hardly matters; later in the epidemic, without screening the same stock would avert far fewer cases. SIRV models only. The efficacy ε is the model's."
+ACTION_MASK,Masks
+ACTION_MASK_TIP,"Those who comply transmit less and are infected less, by the efficacy e. With partial adherence a, those who do not wear one are infected more and also transmit more: R falls to R₀(1 − 2ea + ae²), less than the mean adherence suggests. The ODE tracks both groups."
+ACTION_ISOLATION,Case isolation
+ACTION_ISOLATION_TIP,"Each infectious individual is detected at a rate per day and, once isolated, transmits less, by the efficacy. Slow detection: they have already transmitted."
+ACTION_CLOSURE,Closure of places
+ACTION_CLOSURE_TIP,Those who would go to the place stay home. The ODE uses the β the map produces with the place closed. Requires a map with routines.
+ACTION_CULLING,Culling
+ACTION_CULLING_TIP,"Each detected case leads to the culling of its group (pen, pasture or neighbors). Livestock only. The ODE does not know who lives with whom, so it shows the epidemic without measures: the effect appears in the ABM."
+ACTION_START,Decision day
+ACTION_DELAY,Delay until effective (days)
+ACTION_DURATION,Duration (days)
+ACTION_COVERAGE,Adherence (0–1)
+ACTION_EFFICACY,Efficacy (0–1)
+ACTION_DETECTION,Detection (per day)
+ACTION_DOSES,Doses per day
+ACTION_STOCK,Dose stock
+SCENARIO_SCHOOL,School closed
+SCENARIO_MASK_ISOLATION,Masks and isolation
+SCENARIO_CULLING,Culling
+SCENARIO_LATE_VACCINE,A vaccine that arrives late
+CHART_FREE,%s without measures
+CHART_NO_EVENTS,%s without events
+IND_ACT_CASES,Averted cases
+IND_ACT_CASES_TIP,"Fraction of cases that measures and behaviors avert. The comparison is with the same epidemic without them but with the same events (travelers, gathering, animal movement). In the ABM, each replicate is compared with itself (same seed); in parentheses, the 95% CI of the ratio of means. With culling, ABM only."
+IND_ACT_PEAK,Peak reduction
+IND_ACT_PEAK_TIP,"How much the infectious peak falls with measures and behaviors, in the ODE and in the ABM. Events are on both sides of the comparison."
+IND_EVENT_CASES,Extra cases from events
+IND_EVENT_CASES_TIP,"How many cases the events add (or remove) in an epidemic without any measures: with events minus without events. In the ABM, replicate by replicate (same seed); in parentheses, the 95% CI."
+IND_EVENT_PEAK,Extra peak from events
+IND_EVENT_PEAK_TIP,"How much the events raise the infectious peak in an epidemic without any measures. In the ABM, the mean difference between each replicate's peaks with and without events."
+IND_ACT_COSTS,Costs (mean per run)
+IND_ACT_COSTS_TIP,What the measures cost in the ABM. There is no value judgment: compare them with the averted cases.
+IND_ACT_VALUE,ODE %s; ABM %s
+IND_ACT_NO_ODE,ABM %s; the ODE does not know who lives with whom
+IND_ACT_CI,%s (%s to %s)
+COST_DOSES,%s doses
+COST_ISOLATED,%s person-days isolated
+COST_HOME,%s person-days at home
+COST_CULLED,%s culled
+ACTION_GROUP_CONTROL,Measures
+ACTION_GROUP_BEHAVIOR,Behavior
+ACTION_GROUP_EVENTS,Events
+ACTION_SELF_ISOLATION,Self-isolation
+ACTION_SELF_ISOLATION_TIP,"Some people, when they fall ill, isolate on their own. On a map with routines, they stay home and transmit only to those who are there: the efficacy comes from the map, and the field is not used. Without routines, the typed efficacy applies."
+ACTION_FEAR,Fear of the disease
+ACTION_FEAR_TIP,"The higher the perceived prevalence, the fewer the contacts: × (1 − reduction × P/(P + h)). With a delay, people react to the epidemic of days ago and relax too early: new waves can appear. It only reduces the risk of those who are afraid: it does not protect animals from contact with people."
+ACTION_BARRIER,Movement control
+ACTION_BARRIER_TIP,"Blocks a fraction of the infected travelers, of animal movements between pens, of trips out of the territory and of routine deviations. It does not change day-to-day contacts."
+ACTION_TRAVELLERS,Infected travelers
+ACTION_TRAVELLERS_TIP,"People or animals infected elsewhere, so many per day on average. Each one is drawn from the whole population: if already immune, they do not become a case; if they received a leaky vaccine, they do with probability 1 − ε. They count as cases but do not change R₀: they only matter if the infection is not yet widespread."
+ACTION_GATHERING,Mass gathering
+ACTION_GATHERING_TIP,"During the event, some of the people gather in a single place and have several times the normal contacts, among themselves. When it ends, everyone goes back to where they would be. Only one at a time."
+ACTION_TRANSIT,Movement between pens
+ACTION_TRANSIT_TIP,"Two randomly drawn animals swap pens. Mean contacts do not change, so the ODE sees no difference; in the ABM, the infection can now reach other pens. Requires confined animals."
+ACTION_FATIGUE,Fatigue: days until giving up (0 = never)
+ACTION_WITHDRAWAL,Speed of isolating (per day)
+ACTION_REDUCTION,Maximum reduction (0–1)
+ACTION_THRESHOLD,Half-reduction prevalence h
+ACTION_LAG,Perception delay (days)
+ACTION_ARRIVALS,Infected per day
+ACTION_SHARE,Participants (0–1)
+ACTION_INTENSITY,Contacts (× normal)
+ACTION_SWAPS,"Swaps per animal, per day"
+SCENARIO_FATIGUE,Mask fatigue
+SCENARIO_WAVES,Delayed fear: waves
+SCENARIO_GATHERING,Mass gathering on day 12
+SCENARIO_BARRIER,Travelers and movement control
+SCENARIO_TRANSIT,Movement between pens
+COST_IMPORTED,%s imported cases
+WORLD_LEVEL_TIP,"Map size. Enlarged: the whole world, with the artwork. Close-up: twice as large; drag to move. Esc returns to the overview. The size does not change the simulation."
+WORLD_LEVEL_OVERVIEW,Overview
+WORLD_LEVEL_ENLARGED,Enlarged
+WORLD_LEVEL_CLOSE,Close-up
+PANEL_INSPECTOR,Individual
+INSPECTOR_CLOSE,Close this card
+INSPECTOR_WHO,No. %d
+INSPECTOR_STATE,State: %s
+INSPECTOR_REPLACED,Died and was replaced by another individual.
+INSPECTOR_REMOVED,Removed by culling.
+INSPECTOR_INDEX,Initial case: already infected on day 0.
+INSPECTOR_NEVER,Not infected in this run.
+INSPECTOR_INFECTED,Infected on day %s%s by no. %d.
+INSPECTOR_IMPORTED,Infected on day %s by someone from outside.
+INSPECTOR_MORE,Infected %d times; the latest are shown.
+INSPECTOR_SECONDARY,Infected %d; the chain that started here has %d cases.
+INSPECTOR_REPEATED,Anyone infected again counts more than once.
+INSPECTOR_CHAIN,"On the map: white, this individual; yellow, whoever infected them and those infected from them."
+MAP_RURAL,Rural village
+MAP_RURAL_DESC,"Rural village: homes, school, market, health post and shed on one side of the river; pasture, corrals and woods on the other. Some people work in the pasture. The river is only a drawing: it stops no one."
+POP_RURAL,"Rural village: people, cattle, dogs and wildlife"
+POP_RURAL_DESC,"Hypothetical zoonosis with four species: wildlife brings the disease and passes it to cattle and dogs, and people are infected more by animals than by one another. Cattle and dogs do not pass it back to wildlife. The values are illustrative, not those of a real disease."
+UI_MENU,☰ Menu
+UI_MENU_TIP,Back to the menu. The Laboratory stays as it is.
+MENU_COMPARATOR,Comparator
+FACTOR_GROUP_PARAMS,Parameters
+FACTOR_GROUP_WORLD,Map and behavior
+FACTOR_GROUP_ACTIONS,Actions
+FACTOR_DISPERSION,Superspreaders: dispersion k (0 = everyone alike)
+FACTOR_ADD_ACTION,Add an action
+FACTOR_NO_ACTION,none
+FACTOR_WITH,with it
+FACTOR_WITHOUT,without it
+COMPARE_BASE,Scenario A: %s · %s · %s · actions: %d
+COMPARE_EDIT,Change scenario A
+COMPARE_EDIT_TIP,"Opens the Laboratory. When you return to the Comparator, the scenario on the Laboratory screen becomes A."
+COMPARE_FACTOR,What changes in B:
+COMPARE_FACTOR_TIP,"A single factor changes between A and B. Switching the factor undoes the previous change: with two differences, you could not tell which one caused the effect."
+COMPARE_VALUE_A,A: %s
+COMPARE_WORLD,Scenario %s
+COMPARE_WORLD_TIP,"One run of each scenario, on the same day and with the same seed. Color and shape show the state, as in the Laboratory."
+COMPARE_CASES,New cases
+COMPARE_PEAK,Peak (infectious)
+COMPARE_PEAK_DAY,Peak day
+COMPARE_ODE_A,ODE A
+COMPARE_ODE_B,ODE B
+COMPARE_EXTINCT,Runs that died out early
+COMPARE_EXTINCT_VALUE,%d of %d
+COMPARE_DIFF,B − A
+COMPARE_ABM_A,ABM A
+COMPARE_ABM_B,ABM B
+COMPARE_DIFF_CI,B − A (95% CI)
+COMPARE_CI,%s (%s to %s)
+COMPARE_TABLE_TIP,"ABM: mean of the replicates. Replicate 1 of A and of B use the same seed, and so on; the difference is computed pair by pair. If the interval contains zero, these replicates are not enough to claim there was an effect. Run that died out early: the infection vanished before reaching 5% of N; these runs count toward cases and peak, but not toward the peak day. Dash under ODE: it does not represent this action, or it has no extinction."
+COMPARE_SERIES_ODE,ODE %s
+COMPARE_SERIES_ABM,ABM %s (mean)
+COMPARE_TAB_INFECTIOUS,Infectious
+COMPARE_Y_INFECTIOUS,infectious
+COMPARE_NOTE,"The same seed only keeps the two runs equal until the first difference. After that, they also drift apart by chance. So draw conclusions from the replicates (table and bands), not from the two maps."
+COMPARE_NOTE_EXTINCT,"Some runs died out early. The peak day uses only the runs with an epidemic, and the difference uses the %d pairs (of %d) in which both had one."
+COMPARE_NOTE_MORE,"With few replicates, the interval for cases can mislead, because it depends on how many runs happened to die out. Use %d replicates (in the Laboratory)."
+COMPARE_NOTE_MAP,Changing the map also brings the contact radius and the behavior that suit it.
+COMPARE_PROGRESS,Replicates of %s: %d%%.
+TUT_SIR_TITLE,SIR: why the epidemic ends
+TUT_SIR_OBJECTIVE,understand what β and γ do to the epidemic and why it ends before reaching everyone.
+TUT_SIR_END,R₀ = β/γ decides whether there is an epidemic; the shortage of susceptibles decides when it ends.
+TUT_SIR_S1,"On the map, each individual is susceptible (S, circle), infectious (I, triangle) or recovered (R, square). Those who recover become immune. The chart counts how many are in each state: the thick line is the ODE and the thin line is the run on the map. We start with 5 infectious among 1000."
+TUT_SIR_S2,Press ▶ and let the epidemic run until day 60. Increase the speed if you like.
+TUT_SIR_S2_DONE,"In the ODE, the peak was 302 infectious, around day 30. The run on the map is not identical, because it involves chance."
+TUT_SIR_S3,"Now let's double γ, from 0.1 to 0.2 per day: each person transmits for 5 days on average, not 10. What happens to the infectious peak?"
+TUT_SIR_S3_O1,It falls by half
+TUT_SIR_S3_O2,It falls to less than half
+TUT_SIR_S3_O3,"It does not change, it just comes earlier"
+TUT_SIR_S4,"In the panel on the left, change γ to 0.2. It is the only unlocked control."
+TUT_SIR_S4_DONE,γ = 0.2. The simulation went back to day 0.
+TUT_SIR_S5,Run it again until day 60.
+TUT_SIR_S5_DONE,The ODE peak fell from 302 to 66: less than a quarter.
+TUT_SIR_S6,"The equation for the infectious is dI/dt = β·S·I/N − γ·I. The basic reproduction number, R₀ = β/γ, fell from 3 to 1.5. The epidemic only grows while S/N > 1/R₀. With R₀ = 1.5, it starts to fall once a third of the people are no longer susceptible; with R₀ = 3, two thirds. That is why the peak falls more than R₀ does."
+TUT_SIR_Q1,"With β = 0.4 and γ = 0.2 per day, what is R₀?"
+TUT_SIR_Q1_O1,0.08
+TUT_SIR_Q1_O1_WHY,That is β × γ. R₀ is the ratio: transmissions per day times the days of infection (1/γ).
+TUT_SIR_Q1_O2,2
+TUT_SIR_Q1_O2_WHY,"0.4 transmissions per day, for 1/0.2 = 5 days, gives 2 cases per initial case."
+TUT_SIR_Q1_O3,0.5
+TUT_SIR_Q1_O3_WHY,"That is γ/β, the inverse: the fraction of susceptibles at which the epidemic stops growing."
+TUT_SIR_Q2,Why does the SIR epidemic end before reaching everyone?
+TUT_SIR_Q2_O1,The disease loses strength over time
+TUT_SIR_Q2_O1_WHY,β and γ do not change in the model. What changes is how many susceptibles are left.
+TUT_SIR_Q2_O2,The infectious meet fewer and fewer susceptibles
+TUT_SIR_Q2_O2_WHY,"When S falls below N/R₀, each case generates less than one new case, and the epidemic dies out with susceptibles still left over."
+TUT_SIR_Q2_O3,Everyone has already been infected
+TUT_SIR_Q2_O3_WHY,"Almost, but no: with R₀ = 3, the ODE ends with 94% infected, and the rest escape."
+TUT_SIR_Q3,"With R₀ = 3 and 1000 people, when does the number of infectious start to fall?"
+TUT_SIR_Q3_O1,When 333 susceptibles are left
+TUT_SIR_Q3_O1_WHY,"S = N/R₀ = 1000/3. From then on, each case generates less than one."
+TUT_SIR_Q3_O2,When half the people have been infected
+TUT_SIR_Q3_O2_WHY,Half would only be the threshold with R₀ = 2.
+TUT_SIR_Q3_O3,When there are no susceptibles left
+TUT_SIR_Q3_O3_WHY,The fall starts much earlier: there are susceptibles even at the end of the epidemic.
+TUT_SIS_TITLE,SIS: the disease that never leaves
+TUT_SIS_OBJECTIVE,watch a disease without immunity become endemic and understand the threshold R₀ = 1.
+TUT_SIS_END,"Without immunity, the disease persists in the ODE whenever R₀ > 1. On the map, it can still die out by chance early on; below the threshold, it always disappears."
+TUT_SIS_S1,"In the SIS model, those who recover become susceptible again. With β = 0.3 and γ = 0.1, the same as in the SIR, what happens in the long run?"
+TUT_SIS_S1_O1,"The epidemic ends, as in the SIR"
+TUT_SIS_S1_O2,Everyone becomes infectious
+TUT_SIS_S1_O3,The number of infectious levels off
+TUT_SIS_S2,Run until day 100.
+TUT_SIS_S2_DONE,"In the ODE, the infectious settle at 667. On the map, the number keeps fluctuating, because of chance."
+TUT_SIS_S3,"Without immunity, susceptibles are replenished all the time. Equilibrium comes when infections and recoveries per day are equal: β·S·I/N = γ·I. Hence S = N/R₀ and I* = N·(1 − 1/R₀). This is an endemic disease: transmission does not stop, but the numbers are stable."
+TUT_SIS_S4,"If γ doubles, from 0.1 to 0.2, R₀ falls from 3 to 1.5. Where does the number of infectious at equilibrium go?"
+TUT_SIS_S4_O1,It falls by half
+TUT_SIS_S4_O2,"It falls to less than a quarter, like the SIR peak"
+TUT_SIS_S4_O3,It does not change
+TUT_SIS_S5,Change γ to 0.2.
+TUT_SIS_S5_DONE,"The ODE equilibrium is now 333 infectious: I* = 1000 × (1 − 1/1.5), half of what it was."
+TUT_SIS_S6,Now cross the threshold: change γ to 0.35.
+TUT_SIS_S6_DONE,R₀ = 0.86: less than 1.
+TUT_SIS_S7,Run until day 100.
+TUT_SIS_S7_DONE,"The disease dies out: in the ODE, the infectious only decrease from day 0."
+TUT_SIS_S8,"With R₀ < 1, each case generates less than one new case, and the disease vanishes even without immunity. R₀ = 1 is the threshold between disappearing and persisting."
+TUT_SIS_Q1,"With β = 0.5 and γ = 0.1, how many out of 1000 are infectious at the ODE equilibrium?"
+TUT_SIS_Q1_O1,500
+TUT_SIS_Q1_O1_WHY,That would be so with R₀ = 2. Here R₀ = 0.5/0.1 = 5.
+TUT_SIS_Q1_O2,800
+TUT_SIS_Q1_O2_WHY,"R₀ = 5, so I* = 1000 × (1 − 1/5)."
+TUT_SIS_Q1_O3,1000
+TUT_SIS_Q1_O3_WHY,There is always someone who has just recovered and is susceptible.
+TUT_SIS_Q2,"At equilibrium, the number of infectious does not change. What does that mean?"
+TUT_SIS_Q2_O1,Transmission has stopped
+TUT_SIS_Q2_O1_WHY,"It continues every day. Without transmission, I would fall to zero."
+TUT_SIS_Q2_O2,It is always the same people who are ill
+TUT_SIS_Q2_O2_WHY,People take turns: some recover while others are infected.
+TUT_SIS_Q2_O3,"Each day, as many are infected as recover"
+TUT_SIS_Q2_O3_WHY,The two rates are equal; that is why the total stays put.
+TUT_SIS_Q3,A measure brings R₀ from 3 down to 1.5 in the SIS model. Does it eliminate the disease?
+TUT_SIS_Q3_O1,No: R₀ is still above the threshold
+TUT_SIS_Q3_O1_WHY,"The disease stays endemic, with fewer infectious: 333 instead of 667 in the ODE."
+TUT_SIS_Q3_O2,Yes: transmission fell by half
+TUT_SIS_Q3_O2_WHY,"Falling by half is not enough. To eliminate it, R₀ must be below 1."
+TUT_SIS_Q3_O3,"Yes, but it takes longer"
+TUT_SIS_Q3_O3_WHY,"With R₀ > 1, the ODE goes to the endemic equilibrium, not to zero, however long you wait."
+TUT_SIRS_TITLE,SIRS: when immunity wears off
+TUT_SIRS_OBJECTIVE,"see how loss of immunity brings new waves and sustains the disease, without changing R₀."
+TUT_SIRS_END,"Loss of immunity does not change R₀, but it replenishes susceptibles: it brings ever smaller waves, until equilibrium, and sets the level of the disease there."
+TUT_SIRS_S1,"In the SIRS model, immunity lasts for a while: on average 1/ω days. With ω = 0.01 per day, that is 100 days. After that, the person becomes susceptible again."
+TUT_SIRS_S2,Run until day 200 and watch what comes after the first peak. Increase the speed if you like.
+TUT_SIRS_S2_DONE,"After the first peak, of 312 infectious in the ODE, the curve falls and rises again: it is a second, smaller wave. The waves shrink until equilibrium. If the disease vanished from your map in the trough between waves, that was chance; the ODE never reaches zero."
+TUT_SIRS_S3,What if immunity lasts only 20 days (ω = 0.05)? R₀ = β/γ does not depend on ω. What changes?
+TUT_SIRS_S3_O1,"Nothing: with the same R₀, the epidemic is the same"
+TUT_SIRS_S3_O2,There will be more infectious at equilibrium
+TUT_SIRS_S3_O3,The first peak doubles
+TUT_SIRS_S4,Change ω to 0.05.
+TUT_SIRS_S4_DONE,ω = 0.05: mean immunity of 20 days.
+TUT_SIRS_S5,Run until day 150.
+TUT_SIRS_S5_DONE,"The first peak hardly changed (from 312 to 347 in the ODE), but the equilibrium rose from 61 to 222 infectious."
+TUT_SIRS_S6,"At equilibrium, S* = N/R₀, the same in both cases: 333. What changes is how the rest are split between infectious and recovered: I* = (N − S*)·ω/(ω + γ). The faster immunity wears off, the more people can be infected again, and the more infectious there are each day. R₀ says whether the disease persists; ω helps say at what level."
+TUT_SIRS_Q1,"With ω = 0.02 (50 days of immunity), how many infectious are there at the ODE equilibrium?"
+TUT_SIRS_Q1_O1,333
+TUT_SIRS_Q1_O1_WHY,"That is the number of susceptibles at equilibrium, N/R₀, which does not depend on ω."
+TUT_SIRS_Q1_O2,111
+TUT_SIRS_Q1_O2_WHY,I* = (1000 − 333) × 0.02/(0.02 + 0.1).
+TUT_SIRS_Q1_O3,222
+TUT_SIRS_Q1_O3_WHY,That is the value with ω = 0.05.
+TUT_SIRS_Q2,"If ω = 0, which model does the SIRS become?"
+TUT_SIRS_Q2_O1,"SIS, and the disease becomes endemic"
+TUT_SIRS_Q2_O1_WHY,"The SIS has no immunity at all. It appears at the opposite extreme, with very large ω."
+TUT_SIRS_Q2_O2,"SIR, and the epidemic ends"
+TUT_SIRS_Q2_O2_WHY,"With ω = 0, immunity never wears off, and susceptibles are not replenished."
+TUT_SIRS_Q2_O3,None: ω must be greater than zero
+TUT_SIRS_Q2_O3_WHY,ω = 0 is valid: it means permanent immunity.
+TUT_SIRS_Q3,Why does a second wave appear?
+TUT_SIRS_Q3_O1,The pathogen became more transmissible
+TUT_SIRS_Q3_O1_WHY,β does not change in the model. The wave appears even though the disease is the same.
+TUT_SIRS_Q3_O2,The recovered start transmitting again
+TUT_SIRS_Q3_O2_WHY,"They become susceptible again, not infectious. They only transmit if they catch the disease once more."
+TUT_SIRS_Q3_O3,Susceptibles are replenished until they exceed N/R₀
+TUT_SIRS_Q3_O3_WHY,"When S rises above 333 again, each case generates more than one, and the curve climbs once more."
+TUT_SEIR_TITLE,SEIR: the hidden time
+TUT_SEIR_OBJECTIVE,separate two questions: how large the epidemic is and how fast it arrives.
+TUT_SEIR_END,R₀ tells the size of the epidemic; the latent period changes only the speed and the height of the peak.
+TUT_SEIR_S1,"The SEIR has one more state: exposed (E). The person is already infected but does not transmit yet. This latent period lasts 1/σ days on average. With σ = 0.2 per day, that is 5 days."
+TUT_SEIR_S2,Run until day 100.
+TUT_SEIR_S2_DONE,"In the ODE, the peak was 198 infectious, around day 58. In the SIR with the same β and γ, it was 302, around day 30."
+TUT_SEIR_S3,"Let's double the latent period, from 5 to 10 days (σ = 0.1). What happens to the total infected by the end of the epidemic?"
+TUT_SEIR_S3_O1,It decreases
+TUT_SEIR_S3_O2,It does not change
+TUT_SEIR_S3_O3,It increases
+TUT_SEIR_S4,Change σ to 0.1.
+TUT_SEIR_S4_DONE,σ = 0.1: 10 days on average before transmitting.
+TUT_SEIR_S5,Run until day 150.
+TUT_SEIR_S5_DONE,"The ODE peak is lower and later, around day 78. But the total infected was the same in both cases: 94%."
+TUT_SEIR_S6,"Each person transmits for the same 1/γ days, whenever they start. So, without births or deaths, R₀ = β/γ does not depend on σ, and neither does the total infected. The latent period only stretches the interval between one case and the next: the epidemic grows more slowly, with a lower and later peak."
+TUT_SEIR_Q1,"With β = 0.3, γ = 0.1 and σ = 0.1, what is R₀ (without births or deaths)?"
+TUT_SEIR_Q1_O1,1.5
+TUT_SEIR_Q1_O1_WHY,The latent period postpones transmission but takes no days away from it.
+TUT_SEIR_Q1_O2,3
+TUT_SEIR_Q1_O2_WHY,R₀ = β/γ. σ plays no part.
+TUT_SEIR_Q1_O3,6
+TUT_SEIR_Q1_O3_WHY,Doubling the latent period does not double transmissions: the exposed do not transmit.
+TUT_SEIR_Q2,What is the difference between exposed and infectious in this model?
+TUT_SEIR_Q2_O1,"The exposed have no symptoms, the infectious do"
+TUT_SEIR_Q2_O1_WHY,"The model says nothing about symptoms. In many diseases, people transmit before falling ill."
+TUT_SEIR_Q2_O2,The exposed had contact but may not be infected
+TUT_SEIR_Q2_O2_WHY,"In the SEIR, the exposed are already infected: they will become infectious."
+TUT_SEIR_Q2_O3,The exposed are infected but do not transmit yet
+TUT_SEIR_Q2_O3_WHY,"That is what defines E: infection without transmission, for 1/σ days on average."
+TUT_SEIR_Q3,"Two diseases have the same β and the same γ, but one has a longer latent period. What do you expect from it, in the ODE?"
+TUT_SEIR_Q3_O1,"A lower and later peak, with the same total"
+TUT_SEIR_Q3_O1_WHY,"As you saw: the timing changes, the size does not."
+TUT_SEIR_Q3_O2,"The same peak, only later"
+TUT_SEIR_Q3_O2_WHY,"The peak is also lower: at any moment, some of the infected are still in E."
+TUT_SEIR_Q3_O3,Fewer infected in total
+TUT_SEIR_Q3_O3_WHY,"The total depends on R₀, which is the same for both."
+TUT_SIRV_TITLE,SIRV: how many to vaccinate
+TUT_SIRV_OBJECTIVE,"find out how many people must be vaccinated beforehand, and why it need not be everyone."
+TUT_SIRV_END,The required coverage grows with R₀ and with lower efficacy: (1 − 1/R₀)/ε. It is the same if the vaccine protects everyone partially (leaky); what changes is the number of cases below it. Compare the two types in the Laboratory.
+TUT_SIRV_S1,"Here some of the people were vaccinated before the disease arrived. p₀ is that share. The vaccine fully protects 90% of those who receive it (ε = 0.9) and has no effect on the other 10%. Without vaccination, the ODE gives R₀ = 3 and a peak of 302 infectious."
+TUT_SIRV_S2,Vaccinate half: change p₀ to 0.5.
+TUT_SIRV_S2_DONE,"p₀ = 0.5. On the map, the protected (V) appear as crosses."
+TUT_SIRV_S3,Run until day 100.
+TUT_SIRV_S3_DONE,"There is still an epidemic, but the ODE peak fell from 302 to 54. Vaccinating half cut far more than half of the peak. On the map, chance matters too: with this coverage, about 1 in 12 runs dies out on its own at the start."
+TUT_SIRV_S4,"With R₀ = 3 and a 90% effective vaccine, what is the lowest coverage that keeps the epidemic from growing?"
+TUT_SIRV_S4_O1,67%
+TUT_SIRV_S4_O2,74%
+TUT_SIRV_S4_O3,100%
+TUT_SIRV_S5,Vaccinate more: change p₀ to 0.8.
+TUT_SIRV_S5_DONE,p₀ = 0.8. Each initial case now generates 0.84 cases on average: less than one.
+TUT_SIRV_S6,Run until day 60.
+TUT_SIRV_S6_DONE,"There is no epidemic: in the ODE, 20 new cases in 200 days, against 936 without a vaccine."
+TUT_SIRV_S7,"The epidemic does not grow if each case generates less than one: R₀·(1 − protected) < 1. The protected must exceed 1 − 1/R₀ = 67%, the herd immunity threshold. Since the vaccine only protects 90% of those who receive it, coverage must be higher: 67% ÷ 0.9 = 74%."
+TUT_SIRV_Q1,"With R₀ = 5 and the same vaccine (ε = 0.9), what is the minimum coverage?"
+TUT_SIRV_Q1_O1,74%
+TUT_SIRV_Q1_O1_WHY,That is the coverage for R₀ = 3. A more transmissible disease requires more.
+TUT_SIRV_Q1_O2,80%
+TUT_SIRV_Q1_O2_WHY,"That is the threshold for the protected, 1 − 1/5. You still have to divide by the efficacy."
+TUT_SIRV_Q1_O3,89%
+TUT_SIRV_Q1_O3_WHY,80% ÷ 0.9.
+TUT_SIRV_Q2,Those who are not vaccinated are also safer when many others are. Why?
+TUT_SIRV_Q2_O1,The vaccine passes from one person to another
+TUT_SIRV_Q2_O1_WHY,Not in this model. The protection of the unvaccinated is indirect.
+TUT_SIRV_Q2_O2,There are fewer infectious people to meet
+TUT_SIRV_Q2_O2_WHY,"Transmission chains stop early, and a susceptible person rarely crosses paths with a case. This is herd immunity."
+TUT_SIRV_Q2_O3,The disease's R₀ decreases
+TUT_SIRV_Q2_O3_WHY,R₀ assumes everyone is susceptible and is still 3. What falls is the effective reproduction number.
+TUT_SIRV_Q3,"What if the efficacy is only 60%, with R₀ = 3?"
+TUT_SIRV_Q3_O1,Vaccinating 67% is enough
+TUT_SIRV_Q3_O1_WHY,"67% is the share that must be protected, not vaccinated."
+TUT_SIRV_Q3_O2,Vaccinating 90% is enough
+TUT_SIRV_Q3_O2_WHY,"Vaccinating 90% protects only 54%, below the 67% needed."
+TUT_SIRV_Q3_O3,Not even vaccinating everyone is enough
+TUT_SIRV_Q3_O3_WHY,"You would have to vaccinate 111% of the people. The vaccine still greatly reduces cases, but another measure must be added."
+TUT_OBJECTIVE,Objective: %s
+TUT_NEXT,Next ▸
+TUT_STEP,Step %d of %d
+TUT_QUESTION,Quiz: question %d of %d
+TUT_PREDICTED,Prediction noted. Let's see what happens.
+TUT_RECALL,Your prediction: %s
+TUT_END,✔ Tutorial completed
+TUT_NEXT_TUTORIAL,Next tutorial ▸
+MENU_SUBTITLE,Epidemics in pixels: compartmental models alongside simulated individuals.
+MENU_TUTORIALS,Tutorials
+MENU_TUTORIALS_DESC,"Five models, one at a time: predict, experiment, understand and answer three questions. About 10 minutes each."
+MENU_COMPARATOR_DESC,Two scenarios side by side that differ in a single factor. Scenario A is the one in the Laboratory.
+MENU_LAB,Laboratory
+MENU_LAB_DESC,"Total freedom: model, parameters, population, map, behaviors and actions."
+MENU_MISSIONS,Missions
+MENU_MISSIONS_DESC,"A goal, limited resources and chance against you. Pause, decide on the current day and see whether the plan also works in 100 other epidemics."
+MENU_OPEN,Open
+MISSION_GOAL,Goal: %s
+MISSION_HOW,"★ your plan succeeds in at least %d%% of another %d epidemics, always the same ones. ★★ and costs, on average, at most %s. ★★★ and succeeds in at least %d%%. You see every infectious individual on the map: in real life, only some of them are visible."
+MISSION_SITUATION,Situation
+MISSION_STATUS,"Infectious now: %d
+Infected since the start: %d"
+MISSION_MEASURE_PEAK,Highest number of infectious so far: %s
+MISSION_MEASURE_CASES,People infected: %s
+MISSION_MEASURE_HEALTHY,Living animals that were not infected: %s
+MISSION_BUDGET,Used: %s of %s
+MISSION_SPENT,Used: %s
+MISSION_COST_DOSES,doses
+MISSION_COST_HOME_DAYS,person-days at home
+MISSION_COST_CULLED,animals culled
+MISSION_COST_MASK_DAYS,person-days of mask use
+MISSION_COST_BARRIER_DAYS,days of movement control
+MISSION_LIMIT_PEAK,limit
+MISSION_LIMIT_HEALTHY,goal: at least
+MISSION_DECIDE,Decide today (day %s)
+MISSION_USED,Already used
+MISSION_USES,%d× left
+MISSION_DELAY,Takes effect %s day(s) after the decision.
+MISSION_DECISIONS,Decisions
+MISSION_NO_DECISIONS,None yet. A decision cannot be undone.
+MISSION_RULE_DAY,on day %s
+MISSION_RULE_CASES,"on day %s, on reaching %d infected"
+MISSION_RULE_WAIT,"on day %s, %s day(s) after reaching %d infected"
+MISSION_RULE_NOTE,"In the other epidemics, each decision was made on reaching the same number of infected, not on the same day: some epidemics move faster than others."
+MISSION_FIELD_STOCK,Doses
+MISSION_FIELD_RATE,Pace
+MISSION_FIELD_SITE,Who receives
+MISSION_FIELD_PLACE,Place
+MISSION_FIELD_DURATION,Duration
+MISSION_PICK_STOCK,%s doses
+MISSION_PICK_RATE,%s per day
+MISSION_PICK_DURATION,%s days
+MISSION_PICK_DETECTION,case found in ~%s day(s)
+MISSION_SITE_ALL,everyone
+MISSION_SITE,those who attend: %s
+MISSION_RUSH,To the end ▸▸
+MISSION_RUSH_TIP,Fast-forwards to the last day and evaluates the plan.
+MISSION_EVALUATING,Repeating your plan in another %d epidemics… %d%%
+MISSION_MET,Goal achieved
+MISSION_NOT_MET,Goal not achieved
+MISSION_RESULT_PLAN,Your plan succeeded in %d of %d epidemics (95%% interval: %s to %s).
+MISSION_RESULT_IDLE,"Without any measures, in the same epidemics: %d of %d."
+MISSION_RESULT_CLOSE,"The interval includes 80%: with another draw of epidemics, the grade could be different."
+MISSION_RESULT_COST,"Mean cost: %s (for the second star, at most %s)."
+MISSION_LUCK_BOTH,It also worked in your epidemic.
+MISSION_LUCK_GOOD,"It worked in your epidemic, but the plan fails in %d of the others: this time, luck helped."
+MISSION_LUCK_BAD,"It did not work in your epidemic, but the plan is good: this time, it was bad luck."
+MISSION_LUCK_NONE,It did not work in your epidemic either.
+MISSION_ODE,"In the ODE, which has no chance, with the dates from your epidemic: the infectious peak would go from %s to %s, and cases from %s to %s."
+MISSION_ODE_CASES,"In the ODE, which has no chance, with the dates from your epidemic: the people infected would go from %s to %s. This is a mean, so it is almost never zero: the ODE does not say in how many epidemics the goal is achieved."
+MISSION_ODE_CULLING,"The ODE is left out of this calculation: it does not know who lives with whom, and so it does not represent culling."
+MISSION_SERIES_FREE,"ODE, without measures"
+MISSION_SERIES_PLAN,"ODE, with your plan"
+MISSION_SERIES_ALL, (total)
+MISSION_ODE_BUDGET,"The ODE does not know the person-day limit: in it, the places stay closed until the end of the period."
+MISSION_RETRY,Try again
+MISSION_RETRY_TIP,"The same mission, with another epidemic."
+MISSION_NEXT,Next mission ▸
+WARN_VACCINE_SITE,"The ODE does not know who attends each place: in it, the same doses go to random susceptibles."
+ACTION_SITE,Who receives
+MISSION_DOSES_TITLE,Counted doses
+MISSION_DOSES_BRIEF,"A new disease has reached the village of 600 people, and 6 are already infected. There is a vaccine, but the doses are few and take time to arrive. The health post can handle at most 100 infectious people at the same time. (The model has no hospitalization: the capacity is just the number of infectious.)"
+MISSION_DOSES_GOAL,"never more than %s infectious at the same time, over 120 days."
+MISSION_DOSES_TOOL1,"One campaign, with at most 300 doses. The vaccine protects 9 out of every 10 vaccinated."
+MISSION_DOSES_LESSON,"Vaccinating early is worth more than vaccinating a lot. While the doses are on their way, the epidemic grows exponentially: 200 doses decided on the first day work more often than 300 decided when there are already 30 infected. The pace matters as much as the date: 300 doses decided on the first day but given at 10 per day also work less often than 200 at 40 per day."
+MISSION_RESERVOIR_TITLE,Keep the outbreak out of the village
+MISSION_RESERVOIR_BRIEF,"Infected cattle arrive from outside, one every 10 days on average. The disease spreads among cattle and, sometimes, to those who work with them; people do not transmit it. There is no vaccine for people."
+MISSION_RESERVOIR_GOAL,%s people infected in 120 days.
+MISSION_RESERVOIR_TOOL1,Blocks 9 out of every 10 arrivals of infected cattle while it lasts.
+MISSION_RESERVOIR_TOOL2,"Only for the 200 cattle, with at most 180 doses. Protects 9 out of every 10 vaccinated."
+MISSION_RESERVOIR_LESSON,"Protecting people, here, means acting on the reservoir. Movement control alone, even if long, lets an infected animal through now and then, and one can be enough. The vaccine alone, decided on the first day, fails in about 1 in 8 epidemics: the herd is exposed until the doses arrive. Together, each covers the other's weakness: movement control buys time, and the vaccine protects once it ends. People are dead-end hosts: without infection in cattle, there are no human cases."
+MISSION_SCHOOL_TITLE,Open school
+MISSION_SCHOOL_BRIEF,"In the village of 600 people, 4 in every 10 are students. Closing the school or the workplaces reduces contacts, but every person at home counts: there are at most 4000 person-days. When they run out, everything reopens."
+MISSION_SCHOOL_GOAL,"never more than %s infectious at the same time, over 120 days."
+MISSION_SCHOOL_TOOL1,Up to three closures. Only the hours the person would have spent at the place are counted.
+MISSION_SCHOOL_LESSON,"Timing matters. Closing on the first day, here, only postpones the epidemic: at reopening, almost everyone is still susceptible. (With a vaccine on the way, postponing can be the goal.) Closing late meets a peak that has already formed. Closing on the way up, when some people have already been infected, flattens the curve."
+MISSION_FARM_TITLE,The animal unit
+MISSION_FARM_BRIEF,"The unit has 500 animals in pens, and animals change pens every day. When you are called in, 20 are already infected. Each case found leads to the culling of the whole pen, and there are at most 200 cullings."
+MISSION_FARM_GOAL,"at least %s living animals that were never infected, after 120 days."
+MISSION_FARM_TOOL1,Searches for cases and culls each one's pen. Finding them faster costs nothing extra in this mission.
+MISSION_FARM_TOOL2,Blocks 9 out of every 10 pen swaps while it lasts.
+MISSION_FARM_LESSON,"Culling early means culling little. Every infected pen left in contact with the others seeds new pens, and the culling limit runs out before the epidemic does. Stopping movement keeps the infection where it already is."
+MISSION_FATIGUE_TITLE,Everyone is tired
+MISSION_FATIGUE_BRIEF,"There are 600 people and no vaccine: only masks. Almost everyone complies at the start of a campaign, but each person gives up after 25 days, on average."
+MISSION_FATIGUE_GOAL,"never more than %s infectious at the same time, over 150 days, including a second wave."
+MISSION_FATIGUE_TOOL1,Up to two campaigns. Nine out of every 10 people start wearing one; the mask cuts transmission by half.
+MISSION_FATIGUE_LESSON,"Long measures lose strength. Starting on the first day spends adherence while there are few cases, and the wave comes when people have already given up. One campaign on the way up and another near the peak work better than a single long one."
+EXPORT_BUTTON,Export data
+EXPORT_TIP,"Saves a ZIP with the time series, the list of cases, the transmissions and everything needed to repeat the simulation. For analysis in R, Python or a spreadsheet."
+EXPORT_TITLE,Data
+EXPORT_DONE,"Saved: %s.
+%s"
+EXPORT_FAILED,The file could not be saved: %s.
+EXPORT_ODE_ONLY,"Only the ODE, because the agents are turned off."
+EXPORT_SUMMARY,"The ODE, the run on screen up to day %s (%d infections, including the initial ones) and %d replicates."
+EXPORT_REPLICAS_RUNNING,"The replicates were still running: to include them, wait and export again."
+EXPORT_COMPARISON,"Folders A and B, with the runs up to day %s and the replicates (%d in A, %d in B)."
+EXPORT_MISSION,"Your run (%d infections, including the initial ones), the ODE and the plan's result in %d epidemics."
+OPEN_EXPERIMENT,Open experiment
+OPEN_EXPERIMENT_TIP,"Opens an exported ZIP (or its metadados.json) and redoes the same simulation, with the same seed. What is on screen is replaced."
+OPEN_OTHER_SYSTEM,"The experiment was opened. It came from another system or another version of the game: the ODE is the same, but the agents' run may differ, even with the same seed."
+OPEN_FAILED,The experiment could not be opened: %s.
+WARN_BUDGET,This experiment came from a mission: its resource limits still apply to the agents. The ODE does not know them.
+EXPORT_README,"EPIPIXEL DATA
+
+Hypothetical disease, for teaching only. Time in days. Columns separated by commas, decimals with a point. Empty field = not applicable or not yet happened. File names are in Portuguese in every language, so that the same script works for everyone.
+
+FILES
+serie_edo.csv: the equation model (ODE), with the measures (if any).
+serie_edo_sem_medidas.csv: the same epidemic without the measures (only if there are measures).
+serie_abm.csv: the agents (ABM). replica 0 is the run on screen, up to the day you exported; 1, 2, 3... are the replicates.
+casos.csv: one row per infection in the run on screen.
+transmissao.csv: who infected whom, in the run on screen.
+avaliacao.csv: the plan's result in each epidemic (missions only).
+metadados.json: everything that defines the simulation. Open this file, or the whole ZIP, in Laboratory > Open experiment. The same seed only repeats the same run on the same system (platform) and in the same version of the game.
+
+TIME SERIES
+t: day. S, E, I, R, V: individuals in each compartment (with several species, S_human, S_dog...).
+incidence: new infections per day. For the agents, it is the mean over the last day.
+cumulative_infections: new infections since the start, not counting the initial cases.
+rt: in the ODE, the effective reproduction number at that instant. For the agents, the mean number of secondary cases of those infected on that day. These are different definitions.
+
+CASES
+infection_id: the infection. With reinfection, the same individual appears in more than one row.
+agent_id, species: the individual. group: where they lived (home, pen, pasture or refuge) when infected.
+t_infection: day of infection. t_infectious: day they started transmitting. t_end: day the infection ended.
+end_reason: recovered, death (died), culled, ongoing (still infected).
+origin: initial (initial case), contact (caught it from someone), imported (came from outside).
+infector_id, infector_infection_id: who transmitted it, and in which infection.
+x, y, place: position (in tiles) and type of place of the infection; outside = not in any place.
+The simulation advances in steps, and an infection is dated at the start or the end of a step. So the number infected counted from the list of cases may differ from the time series by a few individuals: they are the infections dated exactly at that instant.
+
+BEWARE OF ONGOING INFECTIONS
+Those still infected (ongoing) have no t_end and may still transmit. Discarding these rows, or treating them as recovered, shortens the infectious period. And counting the secondary cases of those infected recently underestimates the mean and the dispersion k. Export at the end of the epidemic or use methods for censored data.
+
+EXAMPLE IN R
+cases <- read.csv(""casos.csv"")
+edges <- read.csv(""transmissao.csv"")
+ended <- cases[cases$end_reason != ""ongoing"", ]
+mean(ended$t_end - ended$t_infectious, na.rm = TRUE)   # infectious period
+mean(edges$t_infection - edges$t_infector)             # generation interval
+z <- table(factor(edges$infector_infection_id, levels = cases$infection_id))
+mean(z); var(as.vector(z))                             # secondary cases
+
+EXAMPLE IN PYTHON (with pandas)
+import pandas as pd
+cases = pd.read_csv(""casos.csv"")
+edges = pd.read_csv(""transmissao.csv"")
+ended = cases[cases.end_reason != ""ongoing""]
+print((ended.t_end - ended.t_infectious).mean())
+print((edges.t_infection - edges.t_infector).mean())
+z = edges.infector_infection_id.value_counts().reindex(cases.infection_id, fill_value=0)
+print(z.mean(), z.var())
+"
+ABM_ERROR_LIMIT,N = %d exceeds the ABM limit (%d agents)
+ABM_ERROR_NEEDS_MAP,the chosen behavior needs a map with places
+ABM_ERROR_NEEDS_PLACE,the map %s lacks the place this behavior needs (%s)
+FILE_ERROR_OPEN,the file could not be read
+FILE_ERROR_ZIP,the ZIP has no %s in its main folder
+FILE_ERROR_NOT_EXPERIMENT,it is not an experiment file
+FILE_ERROR_NEWER,it was saved by a newer version of the game
+FILE_ERROR_MODEL,unknown model: %s
+FILE_ERROR_FIELD,missing or invalid field: %s
+FILE_ERROR_UNKNOWN_PARAM,unknown parameter: %s
+FILE_ERROR_RANGE,value out of range: %s
+FILE_ERROR_MISSING_PARAM,missing parameter: %s
+FILE_ERROR_POPULATION,invalid population
+FILE_ERROR_SPECIES,invalid species
+FILE_ERROR_BEHAVIOR,invalid or unknown behavior
+FILE_ERROR_AGENTS,invalid agent settings
+FILE_ERROR_LIMITS,invalid resource limits
+FILE_ERROR_MANY_ACTIONS,too many actions
+FILE_ERROR_ACTION,invalid action
+OPTIONS_LANGUAGE,Language:
+OPTIONS_LANGUAGE_TIP,Language of the texts. Changing an option restarts the run open in the Laboratory; its scenario is kept.
+OPTIONS_TEXT_SIZE,Text:
+OPTIONS_TEXT_SIZE_TIP,Text size on every screen.
+OPTIONS_COLORS,Color-blind colors
+OPTIONS_COLORS_TIP,Replaces the compartment colors with others that can be told apart in all three types of color blindness. The shapes stay the same.
+OPTIONS_MOTION,Less motion
+OPTIONS_MOTION_TIP,Individuals on the map change position without sliding and without animation. The simulation is the same.
+KEYS_HELP,"Keyboard: Tab and arrows move through the controls · space, play or pause · period, advance one day · in the chart, arrows move the cursor · on the map, arrows go through the infected and Enter opens the card"
+SUMMARY_HEADER,Chart summary
+SUMMARY_ODE,"ODE: peak of %s infectious on day %s; by day %s, %s new infections since the start (%s infectious)."
+SUMMARY_RUN,"Map, up to day %s: at most %s infectious on day %s; %s new infections; now, %s infectious."
+WORLD_NAME,Map of individuals
+CHART_NAME,Chart

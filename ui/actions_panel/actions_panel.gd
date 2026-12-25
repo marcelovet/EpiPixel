@@ -55,12 +55,14 @@ var _start_spins := {}
 func _ready() -> void:
 	var header := Label.new()
 	header.text = tr("PANEL_ACTIONS")
+	header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.tooltip_text = tr("PANEL_ACTIONS_TIP")
 	header.mouse_filter = Control.MOUSE_FILTER_PASS
-	header.add_theme_font_size_override("font_size", 15)
+	header.add_theme_font_size_override("font_size", Settings.font(15))
 	header.add_theme_color_override("font_color", Color(0.39, 0.61, 1.0))
 	add_child(header)
 	_add = OptionButton.new()
+	_add.accessibility_name = tr("ACTION_ADD")
 	_add.tooltip_text = tr("PANEL_ACTIONS_TIP")
 	_add.fit_to_longest_item = false
 	_add.clip_text = true
@@ -199,6 +201,7 @@ func _block(a: Intervention) -> Control:
 	var remove := Button.new()
 	remove.text = "×"
 	remove.tooltip_text = tr("ACTION_REMOVE")
+	remove.accessibility_name = remove.tooltip_text
 	remove.pressed.connect(func() -> void:
 		actions.erase(a)
 		_rebuild.call_deferred()
@@ -231,7 +234,8 @@ func _block(a: Intervention) -> Control:
 		var property: String = PROPERTY.get(field, field)
 		var name := Label.new()
 		name.text = tr(info[0])
-		name.add_theme_font_size_override("font_size", 12)
+		name.add_theme_font_size_override("font_size", Settings.font(12))
+		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(name)
 		var spin := SpinBox.new()
@@ -242,6 +246,7 @@ func _block(a: Intervention) -> Control:
 		spin.value_changed.connect(func(v: float) -> void:
 			a.set(property, int(v) if property == "stock" else v)
 			changed.emit())
+		spin.get_line_edit().accessibility_name = name.text
 		grid.add_child(spin)
 		if field == "start":
 			_start_spins[a] = spin
@@ -254,10 +259,11 @@ func _choice(label_key: String, names: Array, selected: int, on_pick: Callable) 
 	var row := HBoxContainer.new()
 	var label := Label.new()
 	label.text = tr(label_key)
-	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_font_size_override("font_size", Settings.font(12))
 	row.add_child(label)
 	var option := OptionButton.new()
 	option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	option.accessibility_name = label.text
 	for n: String in names:
 		option.add_item(n)
 	option.select(maxi(0, selected))

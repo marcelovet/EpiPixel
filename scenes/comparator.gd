@@ -329,6 +329,10 @@ func _set_row(row: int, texts: Array) -> void:
 		_cells[row * texts.size() + column].text = texts[column]
 
 
+func focus_first() -> void:
+	GameUi.focus(_factor_select)
+
+
 static func _signed(v: float, decimals: int = 1) -> String:
 	return ("+" if v > 0.0 else "") + Fmt.num(v, decimals)
 
@@ -364,6 +368,7 @@ func _build_ui() -> void:
 	row.add_child(label)
 	_factor_select = OptionButton.new()
 	_factor_select.tooltip_text = tr("COMPARE_FACTOR_TIP")
+	_factor_select.accessibility_name = label.text
 	_factor_select.fit_to_longest_item = false
 	_factor_select.clip_text = true
 	_factor_select.custom_minimum_size.x = 430
@@ -431,7 +436,7 @@ func _build_ui() -> void:
 		for column in COLUMNS.size() - 1:
 			var cell := Label.new()
 			cell.text = "…"
-			cell.add_theme_font_size_override("font_size", 13)
+			cell.add_theme_font_size_override("font_size", Settings.font(13))
 			grid.add_child(cell)
 			_cells.append(cell)
 	_note = GameUi.text("", 12)
@@ -453,7 +458,7 @@ func _build_value_control() -> void:
 		spin.min_value = factor.min_value
 		spin.max_value = maxf(factor.max_value, _factor_value)
 		spin.step = factor.step
-		spin.custom_minimum_size.x = 110
+		spin.custom_minimum_size.x = 110.0 * Settings.text_scale
 		spin.suffix = factor.unit
 		spin.value_changed.connect(set_value)
 		_value_b.add_child(spin)

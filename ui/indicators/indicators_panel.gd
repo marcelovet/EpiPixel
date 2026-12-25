@@ -38,13 +38,16 @@ func _ready() -> void:
 func _add_row(key: String) -> Array[Control]:
 	var title := Label.new()
 	title.text = tr(key)
+	if Settings.text_scale > 1.0:
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.tooltip_text = tr(key + "_TIP")
 	title.mouse_filter = Control.MOUSE_FILTER_PASS
-	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_font_size_override("font_size", Settings.font(13))
 	var value := Label.new()
 	value.tooltip_text = title.tooltip_text
 	value.mouse_filter = Control.MOUSE_FILTER_PASS
-	value.add_theme_font_size_override("font_size", 13)
+	value.add_theme_font_size_override("font_size", Settings.font(13))
 	value.add_theme_color_override("font_color", Color(0.98, 0.84, 0.45))
 	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	value.custom_minimum_size.x = 170

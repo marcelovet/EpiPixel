@@ -82,7 +82,11 @@ var _side: VBoxContainer
 var _center: VBoxContainer
 var _right_box: VBoxContainer
 var _style_legend: Label
+## [parte, pai, posição] de tudo o que muda de lugar no mapa ampliado.
+var _homes: Array[Array] = []
 var _abm_report: AbmReport
+## O gráfico em palavras.
+var _summary: Label
 var _ui_timer: float = 0.0
 ## Tempo-alvo pendente de um avanço do ABM (< 0: nenhum).
 var _seek_target: float = -1.0
@@ -479,17 +483,17 @@ func set_world_level(level: WorldView.Level) -> void:
 	for panel: Control in _side_panels:
 		panel.visible = not large
 	_side.visible = large
-	for part: Control in [_chart_tabs, _chart, _style_legend]:
-		part.reparent(_side if large else _center, false)
-	if not large:
-		_center.move_child(_time, -1)
-	_description.reparent(_center if large else _root, false)
-	if not large:
-		_root.move_child(_description, 1)
+	if large:
+		for part: Control in [_inspector, _chart_tabs, _chart, _style_legend]:
+			part.reparent(_side, false)
+		_description.reparent(_center, false)
+		_level_select.reparent(_time, false)
+	else:
+		for home: Array in _homes:
+			(home[0] as Control).reparent(home[1], false)
+			(home[1] as Control).move_child(home[0], home[2])
 	# Na coluna estreita, a legenda quebra em linhas.
-	_style_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if large else TextServer.AUTOWRAP_OFF
-	_inspector.reparent(_side if large else _right_box, false)
-	_inspector.get_parent().move_child(_inspector, 0)
+	_style_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if large or Settings.text_scale > 1.0 else TextServer.AUTOWRAP_OFF
 	_world.set_level(level)
 	_level_select.select(level)
 
@@ -531,6 +535,14 @@ func _until_now(series: Dictionary) -> void:
 ## Trava os parâmetros, menos os da lista, que ficam destacados.
 func unlock_params(ids: PackedStringArray) -> void:
 	_params.restrict(ids)
+
+
+## Foco no que o passo do tutorial pede: o parâmetro liberado ou o botão de tocar.
+func focus_guide(ids: PackedStringArray) -> void:
+	if ids.is_empty():
+		_time.focus_play()
+	else:
+		_params.focus_param(ids[0])
 
 
 ## Mostra a ficha do indivíduo e destaca a cadeia dele no mapa (−1 = fecha).
@@ -627,8 +639,23 @@ func _update_chart() -> void:
 	_chart.set_data(recorder.t, series, refs, tr("CHART_X"), y_label)
 	_chart.tooltip_text = tr(CHART_KEYS[chart_mode] + "_TIP")
 	_style_legend.visible = run != null
+	_summary.text = _summary_text(run)
+	_chart.accessibility_description = "" if _predicting else _summary.text
 	var replicas := _abm_panel.config.replicas
 	_style_legend.text = tr("CHART_STYLE_LEGEND") % replicas if replicas > 0 else tr("CHART_STYLE_LEGEND_RUN")
+
+
+func _summary_text(run: Recorder) -> String:
+	var infectious := Summary.infectious_series(model, recorder)
+	var peak := AbmMetrics.peak(infectious, recorder.t)
+	var out := tr("SUMMARY_ODE") % [Fmt.num(peak.y, 0), Fmt.num(peak.x, 0), Fmt.num(_t_end(), 0),
+		Fmt.num(recorder.cumulative[-1], 0), Fmt.num(infectious[-1], 0)]
+	if run != null:
+		var seen := AbmMetrics.infectious_series(abm.sim.rules, run)
+		var top := AbmMetrics.peak(seen, run.t)
+		out += "\n" + tr("SUMMARY_RUN") % [Fmt.num(abm.sim.t, 0), Fmt.num(top.y, 0), Fmt.num(top.x, 0),
+			Fmt.num(run.cumulative[-1], 0), Fmt.num(seen[-1], 0)]
+	return out
 
 
 func _abm_series(color: Color, shape: String, label: String, values_abm: PackedFloat64Array,
@@ -808,9 +835,7 @@ func _free_mode_p() -> float:
 # --- Construção da interface -------------------------------------------------
 
 func _build_ui() -> void:
-	var theme_res := Theme.new()
-	theme_res.default_font_size = 14
-	theme = theme_res
+	theme = GameUi.make_theme()
 	var bg := ColorRect.new()
 	bg.color = Color(0.07, 0.075, 0.1)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -831,7 +856,7 @@ func _build_ui() -> void:
 	_top = top
 	var title := Label.new()
 	title.text = tr("APP_TITLE")
-	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_font_size_override("font_size", Settings.font(20))
 	title.add_theme_color_override("font_color", Color(0.42, 0.75, 0.19))
 	top.add_child(title)
 	_model_select = OptionButton.new()
@@ -874,7 +899,7 @@ func _build_ui() -> void:
 
 	_description = Label.new()
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_description.add_theme_font_size_override("font_size", 13)
+	_description.add_theme_font_size_override("font_size", Settings.font(13))
 	_description.add_theme_color_override("font_color", Color(0.7, 0.73, 0.8))
 	root.add_child(_description)
 
@@ -890,6 +915,7 @@ func _build_ui() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	left_box.add_child(scroll)
 	var left_inner := VBoxContainer.new()
 	left_inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -913,7 +939,7 @@ func _build_ui() -> void:
 	_warnings = Label.new()
 	_warnings.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_warnings.custom_minimum_size.x = 290
-	_warnings.add_theme_font_size_override("font_size", 13)
+	_warnings.add_theme_font_size_override("font_size", Settings.font(13))
 	_warnings.add_theme_color_override("font_color", Color(0.96, 0.6, 0.3))
 	left_box.add_child(_warnings)
 
@@ -926,21 +952,26 @@ func _build_ui() -> void:
 	center.add_child(world_row)
 	_world = WorldView.new()
 	_world.tooltip_text = tr("WORLD_TIP")
+	_world.focus_mode = Control.FOCUS_ALL
+	_world.accessibility_name = tr("WORLD_NAME")
 	world_row.add_child(_world)
 	_world.agent_clicked.connect(inspect)
 	_world.level_requested.connect(set_world_level)
 	_chart_tabs = TabBar.new()
+	_chart_tabs.accessibility_name = tr("CHART_NAME")
 	for key in CHART_KEYS:
 		_chart_tabs.add_tab(tr(key))
 	_chart_tabs.tab_changed.connect(set_chart_mode)
 	center.add_child(_chart_tabs)
 	_chart = LineChart.new()
 	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_chart.focus_mode = Control.FOCUS_ALL
+	_chart.accessibility_name = tr("CHART_NAME")
 	_chart.cursor_requested.connect(set_cursor)
 	_chart.mark_dragged.connect(_on_mark_dragged)
 	center.add_child(_chart)
 	_style_legend = Label.new()
-	_style_legend.add_theme_font_size_override("font_size", 11)
+	_style_legend.add_theme_font_size_override("font_size", Settings.font(11))
 	_style_legend.add_theme_color_override("font_color", Color(0.7, 0.73, 0.8))
 	center.add_child(_style_legend)
 	_time = TimeControls.new()
@@ -966,6 +997,7 @@ func _build_ui() -> void:
 	_time.scrubbed.connect(set_cursor)
 	_level_select = OptionButton.new()
 	_level_select.tooltip_text = tr("WORLD_LEVEL_TIP")
+	_level_select.accessibility_name = tr("WORLD_NAME")
 	for key in ["WORLD_LEVEL_OVERVIEW", "WORLD_LEVEL_ENLARGED", "WORLD_LEVEL_CLOSE"]:
 		_level_select.add_item(tr(key))
 	_level_select.item_selected.connect(func(i: int) -> void: set_world_level(i as WorldView.Level))
@@ -979,6 +1011,7 @@ func _build_ui() -> void:
 	body.add_child(right)
 	var right_scroll := ScrollContainer.new()
 	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right_scroll.follow_focus = true
 	right.add_child(right_scroll)
 	var right_box := VBoxContainer.new()
 	right_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -999,6 +1032,10 @@ func _build_ui() -> void:
 	right_box.add_child(_equations)
 	_results = VBoxContainer.new()
 	right_box.add_child(_results)
+	_results.add_child(_header("SUMMARY_HEADER"))
+	_summary = GameUi.text("", 13)
+	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_results.add_child(_summary)
 	_results.add_child(_header("PANEL_INDICATORS"))
 	_indicators = IndicatorsPanel.new()
 	_results.add_child(_indicators)
@@ -1008,6 +1045,27 @@ func _build_ui() -> void:
 	_abm_report = AbmReport.new()
 	_abm_report.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	report_box.add_child(_abm_report)
+	_make_room_for_text()
+
+
+## Com letras maiores, a barra e os textos de apoio cedem altura ao gráfico.
+func _make_room_for_text() -> void:
+	if Settings.text_scale > 1.0:
+		for select: OptionButton in [_model_select, _pop_select, _map_select]:
+			select.fit_to_longest_item = false
+		var row := HBoxContainer.new()
+		_center.add_child(row)
+		_center.move_child(row, _chart_tabs.get_index())
+		_chart_tabs.reparent(row, false)
+		_chart_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_level_select.reparent(row, false)
+		_description.reparent(_right_box, false)
+		_right_box.move_child(_description, 1)
+		_style_legend.reparent(_results, false)
+		_results.move_child(_style_legend, 1)
+		_style_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for part: Control in [_inspector, _description, _chart_tabs, _chart, _style_legend, _level_select]:
+		_homes.append([part, part.get_parent(), part.get_index()])
 
 
 func _panel(width: float) -> PanelContainer:
@@ -1031,6 +1089,7 @@ func _label(key: String) -> Label:
 func _labeled(key: String, control: Control) -> HBoxContainer:
 	var box := HBoxContainer.new()
 	box.add_child(_label(key))
+	control.accessibility_name = tr(key)
 	box.add_child(control)
 	return box
 
@@ -1038,6 +1097,7 @@ func _labeled(key: String, control: Control) -> HBoxContainer:
 func _header(key: String) -> Label:
 	var l := Label.new()
 	l.text = tr(key)
-	l.add_theme_font_size_override("font_size", 15)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", Settings.font(15))
 	l.add_theme_color_override("font_color", Color(0.39, 0.61, 1.0))
 	return l

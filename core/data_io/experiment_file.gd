@@ -36,13 +36,13 @@ static func made_here(path: String) -> bool:
 static func read(path: String) -> Scenario:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
-		return _bad("não foi possível abrir o arquivo")
+		return _bad(_text("FILE_ERROR_OPEN"))
 	var text := ""
 	if path.get_extension().to_lower() == "zip":
 		file.close()
 		text = ZipFile.read_text(path, RunExport.METADATA)
 		if text == "":
-			return _bad("o ZIP não tem %s na pasta principal" % RunExport.METADATA)
+			return _bad(_text("FILE_ERROR_ZIP") % RunExport.METADATA)
 	elif file.get_length() <= MAX_BYTES:
 		text = file.get_as_text()
 	return parse(text)
@@ -51,14 +51,18 @@ static func read(path: String) -> Scenario:
 static func parse(text: String) -> Scenario:
 	var reader := JSON.new()
 	if text.length() > MAX_BYTES or reader.parse(text) != OK or typeof(reader.data) != TYPE_DICTIONARY:
-		return _bad("não é um arquivo de experimento")
+		return _bad(_text("FILE_ERROR_NOT_EXPERIMENT"))
 	var d: Dictionary = Scenario.decode(reader.data)
 	if d.get("game") != "EpiPixel" or typeof(d.get("scenario")) != TYPE_DICTIONARY:
-		return _bad("não é um arquivo de experimento")
+		return _bad(_text("FILE_ERROR_NOT_EXPERIMENT"))
 	if typeof(d.get("format")) != TYPE_FLOAT or d["format"] > RunExport.FORMAT:
-		return _bad("foi gravado por uma versão mais nova do jogo")
+		return _bad(_text("FILE_ERROR_NEWER"))
 	var problem := _check(d["scenario"])
 	return _bad(problem) if problem != "" else Scenario.from_dict(d["scenario"])
+
+
+static func _text(key: String) -> String:
+	return TranslationServer.translate(key)
 
 
 static func _bad(message: String) -> Scenario:
@@ -70,15 +74,15 @@ static func _bad(message: String) -> Scenario:
 static func _check(d: Dictionary) -> String:
 	var id := str(d.get("model", ""))
 	if not id.is_valid_identifier() or not FileAccess.file_exists(Scenario.MODEL_DIR.path_join(id + ".json")):
-		return "modelo desconhecido: %s" % id.left(40)
+		return _text("FILE_ERROR_MODEL") % id.left(40)
 	var base := Scenario.new(id)
 	if base.error != "":
-		return "modelo desconhecido: %s" % id.left(40)
+		return _text("FILE_ERROR_MODEL") % id.left(40)
 	for key: String in ["density", "vital"]:
 		if typeof(d.get(key)) != TYPE_BOOL:
-			return "campo ausente ou inválido: %s" % key
+			return _text("FILE_ERROR_FIELD") % key
 	if typeof(d.get("map")) != TYPE_STRING or typeof(d.get("actions")) != TYPE_ARRAY or typeof(d.get("abm")) != TYPE_DICTIONARY:
-		return "campo ausente ou inválido: map, actions ou abm"
+		return _text("FILE_ERROR_FIELD") % "map, actions, abm"
 	var problem := _check_values(d.get("values"), base.definition, true)
 	if problem == "":
 		problem = _check_population(d.get("population"), base.definition)
@@ -91,20 +95,20 @@ static func _check(d: Dictionary) -> String:
 
 static func _check_values(values: Variant, def: ModelDefinition, complete: bool) -> String:
 	if typeof(values) != TYPE_DICTIONARY:
-		return "campo ausente ou inválido: values"
+		return _text("FILE_ERROR_FIELD") % "values"
 	for pid: Variant in values:
 		var p := def.parameter(str(pid))
 		if p == null:
 			# Populações podem ter parâmetros de outros modelos, que este ignora.
 			if complete or not _within(values[pid], [0.0, 1e6]):
-				return "parâmetro desconhecido: %s" % str(pid).left(40)
+				return _text("FILE_ERROR_UNKNOWN_PARAM") % str(pid).left(40)
 			continue
 		if not _within(values[pid], [0.0, MAX_TRANSMISSION] if p.transmission else [p.min_value, p.max_value]):
-			return "valor fora da faixa: %s" % p.id
+			return _text("FILE_ERROR_RANGE") % p.id
 	if complete:
 		for p in def.parameters:
 			if not values.has(p.id):
-				return "parâmetro ausente: %s" % p.id
+				return _text("FILE_ERROR_MISSING_PARAM") % p.id
 	return ""
 
 
@@ -112,15 +116,15 @@ static func _check_population(d: Variant, def: ModelDefinition) -> String:
 	if d == null:
 		return ""
 	if typeof(d) != TYPE_DICTIONARY or typeof(d.get("species")) != TYPE_ARRAY or typeof(d.get("waifw")) != TYPE_ARRAY:
-		return "população inválida"
+		return _text("FILE_ERROR_POPULATION")
 	var species: Array = d["species"]
 	if species.is_empty() or species.size() > MAX_SPECIES:
-		return "população inválida"
+		return _text("FILE_ERROR_POPULATION")
 	for s: Variant in species:
 		if typeof(s) != TYPE_DICTIONARY or not str(s.get("id", "")).is_valid_identifier() or not _is_key(s.get("name")) \
 				or typeof(s.get("params")) != TYPE_DICTIONARY or typeof(s.get("abm")) != TYPE_DICTIONARY \
 				or typeof(s.get("cullable")) != TYPE_BOOL or typeof(s.get("people")) != TYPE_BOOL:
-			return "espécie inválida"
+			return _text("FILE_ERROR_SPECIES")
 		var problem := _check_values(s["params"], def, false)
 		if problem == "":
 			problem = _check_profile(s["abm"])
@@ -128,8 +132,8 @@ static func _check_population(d: Variant, def: ModelDefinition) -> String:
 			return problem
 	for row: Variant in d["waifw"]:
 		if typeof(row) != TYPE_ARRAY or (row as Array).any(func(v: Variant) -> bool: return not _within(v, [0.0, MAX_TRANSMISSION])):
-			return "valor fora da faixa: WAIFW"
-	return "" if _is_key(d.get("name")) and _is_key(d.get("description")) and typeof(d.get("map")) == TYPE_STRING else "população inválida"
+			return _text("FILE_ERROR_RANGE") % "WAIFW"
+	return "" if _is_key(d.get("name")) and _is_key(d.get("description")) and typeof(d.get("map")) == TYPE_STRING else _text("FILE_ERROR_POPULATION")
 
 
 ## Chave de tradução: os textos na tela vêm sempre do jogo, não do arquivo.
@@ -139,36 +143,36 @@ static func _is_key(v: Variant) -> bool:
 
 static func _check_profile(p: Variant) -> String:
 	if typeof(p) != TYPE_DICTIONARY:
-		return "comportamento inválido"
+		return _text("FILE_ERROR_BEHAVIOR")
 	if p.has("movement") and not AbmProfile.MOVEMENT_NAMES.has(str(p["movement"])):
-		return "comportamento desconhecido"
+		return _text("FILE_ERROR_BEHAVIOR")
 	return _check_limits(p, PROFILE_LIMITS)
 
 
 static func _check_abm(d: Dictionary) -> String:
 	if typeof(d.get("enabled")) != TYPE_BOOL or typeof(d.get("calibrated")) != TYPE_BOOL or typeof(d.get("profiles")) != TYPE_ARRAY \
 			or not Scenario.KERNEL_IDS.has(d.get("kernel")) or not Scenario.RULE_IDS.has(d.get("contact_rule")):
-		return "configuração dos agentes inválida"
+		return _text("FILE_ERROR_AGENTS")
 	for p: Variant in d["profiles"]:
 		var problem := _check_profile(p)
 		if problem != "":
 			return problem
 	var budget: Variant = d.get("budget", {})
 	if typeof(budget) != TYPE_DICTIONARY:
-		return "limites inválidos"
+		return _text("FILE_ERROR_LIMITS")
 	for name: Variant in budget:
 		if not Mission.COSTS.has(name) or not _within(budget[name], [0.0, 1e9]):
-			return "limites inválidos"
+			return _text("FILE_ERROR_LIMITS")
 	return _check_limits(d, CONFIG_LIMITS)
 
 
 static func _check_actions(list: Array) -> String:
 	if list.size() > MAX_ACTIONS:
-		return "ações demais"
+		return _text("FILE_ERROR_MANY_ACTIONS")
 	for a: Variant in list:
 		if typeof(a) != TYPE_DICTIONARY or not Intervention.KIND_IDS.has(a.get("kind")) or not WorldMap.KIND_IDS.has(a.get("place")) \
 				or not (a.get("site") == "" or WorldMap.KIND_IDS.has(a.get("site"))) or not _within(a.get("species"), [-1, MAX_SPECIES]):
-			return "ação inválida"
+			return _text("FILE_ERROR_ACTION")
 		var problem := _check_limits(a, ACTION_LIMITS)
 		if problem != "":
 			return problem
@@ -178,7 +182,7 @@ static func _check_actions(list: Array) -> String:
 static func _check_limits(d: Dictionary, limits: Dictionary) -> String:
 	for field: String in limits:
 		if d.has(field) and not _within(d[field], limits[field]):
-			return "valor fora da faixa: %s" % field
+			return _text("FILE_ERROR_RANGE") % field
 	return ""
 
 

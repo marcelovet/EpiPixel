@@ -90,7 +90,8 @@ var _status: Label
 func _ready() -> void:
 	var header := Label.new()
 	header.text = tr("PANEL_ABM")
-	header.add_theme_font_size_override("font_size", 15)
+	header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	header.add_theme_font_size_override("font_size", Settings.font(15))
 	header.add_theme_color_override("font_color", Color(0.39, 0.61, 1.0))
 	add_child(header)
 	_enable_check = CheckBox.new()
@@ -144,6 +145,7 @@ func _ready() -> void:
 	_seed.min_value = 0
 	_seed.max_value = 999999
 	_seed.value = config.seed
+	_seed.get_line_edit().accessibility_name = seed_label.text
 	_seed.tooltip_text = tr("ABM_SEED_TIP")
 	_seed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_seed.value_changed.connect(func(v: float) -> void:
@@ -159,7 +161,7 @@ func _ready() -> void:
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size.x = 280
-	_status.add_theme_font_size_override("font_size", 12)
+	_status.add_theme_font_size_override("font_size", Settings.font(12))
 	_status.add_theme_color_override("font_color", Color(0.7, 0.73, 0.8))
 	_body.add_child(_status)
 	refresh_map()
@@ -198,6 +200,7 @@ func _option(label_key: String, tip_key: String, items: Array) -> OptionButton:
 	row.add_child(label)
 	var option := OptionButton.new()
 	option.tooltip_text = tr(tip_key)
+	option.accessibility_name = label.text
 	option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Nomes longos são cortados; senão, alargariam o painel além da janela.
 	option.fit_to_longest_item = false

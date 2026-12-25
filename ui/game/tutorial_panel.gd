@@ -90,6 +90,7 @@ func _question_key(suffix: String) -> String:
 func _complete() -> void:
 	_done = true
 	_next.disabled = false
+	GameUi.focus(_next)
 
 
 func _go(to: int) -> void:
@@ -133,6 +134,8 @@ func _go(to: int) -> void:
 	add_child(_feedback)
 	add_child(_next)
 	add_child(HSeparator.new())
+	if _done or not _options.is_empty():
+		GameUi.focus(_next if _done else _options[0])
 	unlocked.emit(free)
 	predicting.emit(index < steps and tutorial.steps[index]["type"] == "predict")
 
@@ -146,6 +149,7 @@ func _show_end() -> void:
 		following.text = tr("TUT_NEXT_TUTORIAL")
 		following.pressed.connect(func() -> void: next_requested.emit())
 		add_child(following)
+		GameUi.focus(following)
 	add_child(GameUi.menu_button(func() -> void: menu_requested.emit()))
 	add_child(HSeparator.new())
 	unlocked.emit(PackedStringArray())

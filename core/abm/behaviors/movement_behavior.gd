@@ -64,9 +64,10 @@ static func problem(config: AbmConfig, rules: AbmRules) -> String:
 		if needed < 0:
 			continue
 		if config.map == null:
-			return "o comportamento escolhido precisa de um mapa com lugares"
+			return TranslationServer.translate("ABM_ERROR_NEEDS_MAP")
 		if config.map.zones_for(needed, rules.species_id(g)).is_empty():
-			return "o mapa %s não tem o lugar de que o comportamento precisa (%s)" % [config.map.id, WorldMap.KIND_IDS[needed]]
+			return TranslationServer.translate("ABM_ERROR_NEEDS_PLACE") % [
+				TranslationServer.translate(config.map.name_key), TranslationServer.translate(WorldMap.KIND_NAMES[needed])]
 	return ""
 
 

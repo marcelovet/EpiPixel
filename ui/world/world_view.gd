@@ -59,6 +59,10 @@ var _selected: int = -1
 var _chain := {}
 var _drag_from := Vector2.INF
 var _dragged: bool = false
+## Por slot, 1 = compartimento de infectados.
+var _infected := PackedByteArray()
+## Indivíduo em que o teclado parou (id; −1 = nenhum).
+var _focused: int = -1
 
 
 func _ready() -> void:
@@ -88,6 +92,8 @@ func setup(def: ModelDefinition, abm_config: AbmConfig, species: int = 1, specie
 	sheet.blit_rect(art, Rect2i(Vector2i.ZERO, art.get_size()), Vector2i.ZERO)
 	_markers.clear()
 	_looks.clear()
+	_infected.clear()
+	_focused = -1
 	for g in species:
 		var look := WorldArt.look_for(species_ids[g] if g < species_ids.size() else "", config.profile(g))
 		for c in def.compartments:
@@ -96,6 +102,7 @@ func setup(def: ModelDefinition, abm_config: AbmConfig, species: int = 1, specie
 				Rect2i(0, 0, MARKER, MARKER), at)
 			_markers.append(Rect2(at, Vector2(MARKER, MARKER)))
 			_looks.append(look)
+			_infected.append(int(c.infected))
 	_atlas = ImageTexture.create_from_image(sheet)
 	var key := "%s %s %s" % [config.map.id if config.map != null else "", config.world_w, config.world_h]
 	if key != _ground_key:
@@ -155,7 +162,7 @@ func select(id: int, chain := PackedInt32Array()) -> void:
 
 func show_sim(sim: AbmSim, alpha: float) -> void:
 	_sim = sim
-	_alpha = clampf(alpha, 0.0, 1.0)
+	_alpha = 1.0 if Settings.less_motion else clampf(alpha, 0.0, 1.0)
 	queue_redraw()
 
 
@@ -182,7 +189,46 @@ func _position(i: int) -> Vector2:
 	return now
 
 
+## Setas passam de um infectado a outro, na ordem dos números; Enter abre a ficha.
+func _key(event: InputEventKey) -> void:
+	match event.keycode:
+		KEY_RIGHT, KEY_DOWN:
+			focus_infected(1)
+		KEY_LEFT, KEY_UP:
+			focus_infected(-1)
+		KEY_ENTER, KEY_KP_ENTER:
+			if _focused < 0:
+				return
+			agent_clicked.emit(_focused)
+		_:
+			return
+	accept_event()
+
+
+func focus_infected(direction: int) -> void:
+	if _sim == null:
+		return
+	var best := -1
+	var first := -1
+	for i in _sim.n:
+		var s := _sim.comp[i]
+		if s >= _sim.rules.slots or _infected[s] == 0:
+			continue
+		var id := _sim.agent_id[i]
+		if first < 0 or (id - first) * direction < 0:
+			first = id
+		if _focused >= 0 and (id - _focused) * direction > 0 and (best < 0 or (id - best) * direction < 0):
+			best = id
+	_focused = best if best >= 0 else first
+	var at := CaseHistory.agent_of(_sim, _focused) if _focused >= 0 else -1
+	if at >= 0:
+		move_camera(_position(at) - custom_minimum_size / _tile / 2.0)
+
+
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed:
+		_key(event)
+		return
 	var button := event as InputEventMouseButton
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
 		if button.pressed:
@@ -257,7 +303,7 @@ func _draw() -> void:
 		_draw_markers()
 	else:
 		_draw_sprites()
-	if _selected >= 0:
+	if _selected >= 0 or _focused >= 0:
 		_draw_selection()
 
 
@@ -282,7 +328,7 @@ func _draw_radius() -> void:
 	var r_px := config.radius * _tile
 	var center := Vector2(r_px + 4.0, custom_minimum_size.y - r_px - 4.0)
 	draw_arc(center, r_px, 0.0, TAU, 48, Color(1, 1, 1, 0.35), 1.0)
-	draw_string(get_theme_default_font(), center + Vector2(-4, 4), "r", HORIZONTAL_ALIGNMENT_LEFT, -1, 11,
+	draw_string(get_theme_default_font(), center + Vector2(-4, 4), "r", HORIZONTAL_ALIGNMENT_LEFT, -1, Settings.font(11),
 		Color(1, 1, 1, 0.6))
 
 
@@ -319,6 +365,7 @@ func _draw_sprites() -> void:
 		_faces_left.resize(_sim.n)
 	# Quadro de cada aparência e fase, para não refazer a conta por indivíduo.
 	var phases := WorldArt.WALK_FRAMES
+	var animated := not Settings.less_motion
 	var frames := {}
 	for look in _looks:
 		if not frames.has(look):
@@ -326,7 +373,7 @@ func _draw_sprites() -> void:
 			for variant in WorldArt.LOOKS[look].size():
 				for moving in 2:
 					for phase in phases:
-						table.append(WorldArt.frame_region(look, variant, WorldArt.frame_at(moving == 1, time, phase)))
+						table.append(WorldArt.frame_region(look, variant, WorldArt.frame_at(moving == 1, time, phase) if animated else 0))
 			frames[look] = table
 	var by_slot: Array = []
 	for look in _looks:
@@ -367,6 +414,8 @@ func _draw_selection() -> void:
 	var ring := 14.0 if level == Level.CLOSE else 7.0
 	for i in _sim.n:
 		var id := _sim.agent_id[i]
+		if id == _focused and has_focus() and _sim.comp[i] < _sim.rules.slots:
+			draw_arc(to_view(_position(i)) + lift, ring + 5.0, 0.0, TAU, 24, FocusRing.COLOR, 2.0)
 		if _sim.comp[i] < _sim.rules.slots and (id == _selected or _chain.has(id)):
 			draw_arc(to_view(_position(i)) + lift, ring + (2.0 if id == _selected else 0.0), 0.0, TAU, 20,
 				SELECTED_COLOR if id == _selected else CHAIN_COLOR, 2.0 if id == _selected else 1.0)

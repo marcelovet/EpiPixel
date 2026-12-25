@@ -74,7 +74,7 @@ func _draw() -> void:
 				var c := centers[definition.compartment_index(t.to_id)]
 				var start := Vector2(8, c.y - 40)
 				var end := c + Vector2(-BOX.x * 0.5, -8)
-				draw_string(font, start + Vector2(-2, -4), "∅", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, label_color)
+				draw_string(font, start + Vector2(-2, -4), "∅", HORIZONTAL_ALIGNMENT_LEFT, -1, Settings.font(14), label_color)
 				_arrow(PackedVector2Array([start, Vector2(start.x + 10, end.y), end]), width, color)
 				_label(font, _labels[ti], Vector2(start.x + 2, c.y - 54))
 			TransitionDef.Type.DEATH:
@@ -119,7 +119,7 @@ func _draw() -> void:
 		ShapeIcons.draw(self, c.shape, rect.position + Vector2(12, BOX.y * 0.5), 6.0, c.color)
 		draw_string(font, rect.position + Vector2(22, BOX.y * 0.5 + 6), c.id, HORIZONTAL_ALIGNMENT_LEFT, BOX.x - 24, 17, Color.WHITE)
 		if ci < _totals.size():
-			draw_string(font, rect.position + Vector2(0, -5), Fmt.smart(_totals[ci]), HORIZONTAL_ALIGNMENT_CENTER, BOX.x, 11, c.color.lightened(0.3))
+			draw_string(font, rect.position + Vector2(0, -5), Fmt.smart(_totals[ci]), HORIZONTAL_ALIGNMENT_CENTER, BOX.x, Settings.font(11), c.color.lightened(0.3))
 
 
 func _arrow(pts: PackedVector2Array, width: float, color: Color) -> void:
@@ -133,7 +133,7 @@ func _arrow(pts: PackedVector2Array, width: float, color: Color) -> void:
 
 
 func _label(font: Font, text: String, center: Vector2) -> void:
-	var fs := 12
+	var fs := Settings.font(12)
 	var sz := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	var rect := Rect2(center - Vector2(sz.x * 0.5 + 3, sz.y * 0.5 + 1), sz + Vector2(6, 2))
 	draw_rect(rect, Color(0.1, 0.11, 0.15, 0.85))

@@ -70,6 +70,7 @@ func _rebuild() -> void:
 			continue
 		var header := Label.new()
 		header.text = tr(GROUP_KEYS[group])
+		header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		header.add_theme_color_override("font_color", Color(0.98, 0.84, 0.45))
 		add_child(header)
 		for p in params:
@@ -103,6 +104,7 @@ func _add_param_row(p: ParameterDef) -> void:
 func _group_header(group: String) -> void:
 	var header := Label.new()
 	header.text = tr(GROUP_KEYS[group])
+	header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_theme_color_override("font_color", Color(0.98, 0.84, 0.45))
 	_target.add_child(header)
 
@@ -111,6 +113,7 @@ func _group_header(group: String) -> void:
 func _rebuild_species() -> void:
 	var header := Label.new()
 	header.text = tr("GROUP_WAIFW")
+	header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.tooltip_text = tr("WAIFW_TIP")
 	header.mouse_filter = Control.MOUSE_FILTER_PASS
 	header.add_theme_color_override("font_color", Color(0.98, 0.84, 0.45))
@@ -173,6 +176,7 @@ func _add_row(key: String, name_key: String, symbol: String, unit_key: String, d
 	var tooltip := "%s (%s)\n%s\n%s: %s" % [tr(name_key), symbol, tr(desc_key), tr("UI_UNIT"), tr(unit_key)]
 	var title := Label.new()
 	title.text = "%s  %s" % [symbol, tr(name_key)]
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.tooltip_text = tooltip
 	title.mouse_filter = Control.MOUSE_FILTER_PASS
 	_target.add_child(title)
@@ -194,18 +198,25 @@ func _add_row(key: String, name_key: String, symbol: String, unit_key: String, d
 	spin.get_line_edit().text = str(spin.value)
 	var unit := Label.new()
 	unit.text = tr(unit_key)
-	unit.custom_minimum_size.x = 64
-	unit.add_theme_font_size_override("font_size", 11)
+	unit.custom_minimum_size.x = 64.0 * Settings.text_scale
+	unit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	unit.add_theme_font_size_override("font_size", Settings.font(11))
 	row.add_child(slider)
 	row.add_child(spin)
 	row.add_child(unit)
 	_target.add_child(row)
+	slider.accessibility_name = title.text
+	spin.get_line_edit().accessibility_name = title.text
 	_controls[key] = [slider, spin]
 	if _unlocked != null:
 		_restrict_row(key, title)
 	_titles[key] = title
 	slider.value_changed.connect(_on_changed.bind(key, spin))
 	spin.value_changed.connect(_on_changed.bind(key, slider))
+
+
+func focus_param(key: String) -> void:
+	GameUi.focus(_controls[key][0])
 
 
 ## Trava todos os parâmetros, menos os de `keys`.

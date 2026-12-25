@@ -4,7 +4,9 @@ extends RefCounted
 
 var id: String
 var name_key: String
-var color: Color
+var color: Color:
+	get:
+		return Settings.compartment_color(id, color)
 ## Forma usada junto com a cor (acessibilidade para daltônicos):
 ## "circle", "triangle", "square", "diamond", "cross" ou "hexagon".
 var shape: String
