@@ -16,10 +16,12 @@ var _targets := PackedInt32Array()
 var _markets := PackedInt32Array()
 var _anywhere := PackedInt32Array()
 var _day: int = -1
+var _species: int = 0
 
 
 func prepare(sim: AbmSim, g: int) -> void:
 	super(sim, g)
+	_species = g
 	var map := sim.config.map
 	var id := sim.rules.species_id(g)
 	var count := sim.members[g].size()
@@ -92,6 +94,16 @@ func max_step() -> float:
 
 func can_stay_home() -> bool:
 	return true
+
+
+func site_kinds(sim: AbmSim) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(sim.n)
+	out.fill(-1)
+	var members := sim.members[_species]
+	for k in members.size():
+		out[members[k]] = sim.config.map.kind[_workplace[k]]
+	return out
 
 
 func _plan_day(rng: Rng) -> void:

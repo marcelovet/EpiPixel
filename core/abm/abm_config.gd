@@ -61,6 +61,9 @@ var p_contact: float = 0.0135
 ## fechados desde o início (para medir os contatos nessa situação).
 var actions: Array[Intervention] = []
 var closed_kinds: Array = []
+## Limites de uma missão ("doses", "home_days", "culled"): a medida para antes de passar
+## deles. Vazio = sem limite.
+var budget: Dictionary = {}
 ## Fração das saídas que uma barreira sanitária impede desde o início (idem).
 var barrier: float = 0.0
 var replicas: int = 20
@@ -106,6 +109,7 @@ func copy() -> AbmConfig:
 	for a in actions:
 		c.actions.append(a.copy())
 	c.closed_kinds = closed_kinds.duplicate()
+	c.budget = budget.duplicate()
 	c.profiles.clear()
 	for p in profiles:
 		c.profiles.append(p.copy())

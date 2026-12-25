@@ -136,9 +136,10 @@ confirmar na simulação, a missão muda, não o motor.
 - **Arrastar as ações no gráfico.**
 - **Vacinar por tipo de lugar** (escola, trabalho). A EDO recebe as mesmas doses ao acaso, e a tela avisa que o alvo não é representado.
 
-### A decidir antes da 3ª entrega (pareceres 20 e 22 do consultor)
+### Recomendações do consultor (pareceres 20 e 22), aprovadas em 24/12/2026
 
-Nada disto muda ainda as decisões aprovadas:
+Valem as três: sucesso de não agir ao lado do plano, gatilho em vez de dia fixo e 100 réplicas. Onde este documento diz 40 réplicas, leia 100.
+Os motivos:
 
 - **Gatilho em vez de dia fixo:** nas réplicas, a epidemia começa antes ou depois, e um bom plano reativo pode ser reprovado só por isso.
   Opções: gravar a ação com a condição em que foi tomada ("20 infecciosos") ou usar I₀ alto o bastante para sincronizar as réplicas.

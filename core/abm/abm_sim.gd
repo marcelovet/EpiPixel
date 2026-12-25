@@ -166,6 +166,17 @@ func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: flo
 	_record()
 
 
+## Acrescenta uma medida com a rodada em curso. Nada é sorteado antes de uma medida começar:
+## o resultado é o de uma rodada que já nascesse com ela. Não serve para eventos nem para o
+## medo, que dependem do que veio antes.
+func add_action(a: Intervention) -> void:
+	config.actions.append(a)
+	if control == null:
+		control = AbmControl.new(self)
+	else:
+		control.add(self, a)
+
+
 ## Movimento sem infecção antes de t = 0, para comportamentos que levam tempo a se formar.
 func _settle() -> void:
 	var days := 0
@@ -288,6 +299,8 @@ func substep() -> void:
 		return
 	var t_next := steps_done * dt + (_substep_done + 1) * sub_dt
 	if control != null:
+		if _substep_done == 0:
+			control.check_triggers(self, t)
 		control.update(self, t, sub_dt)
 	if _pressure_state < 0:
 		_measure_pressure()

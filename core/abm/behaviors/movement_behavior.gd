@@ -94,6 +94,12 @@ func residences() -> PackedInt32Array:
 	return PackedInt32Array()
 
 
+## Tipo de lugar (WorldMap.Kind) em que cada agente estuda ou trabalha, por índice do AbmSim;
+## vazio se o comportamento não tem isso.
+func site_kinds(_sim: AbmSim) -> PackedInt32Array:
+	return PackedInt32Array()
+
+
 ## Dias inteiros de movimento antes de t = 0, até o regime.
 func settle_days() -> int:
 	return 0

@@ -11,7 +11,9 @@ const KIND_IDS := ["vaccination", "mask", "isolation", "closure", "culling",
 const EVENTS := [Kind.TRAVELLERS, Kind.GATHERING, Kind.TRANSIT]
 ## Comportamentos que só existem em pessoas.
 const PEOPLE_ONLY := [Kind.MASK, Kind.SELF_ISOLATION, Kind.FEAR, Kind.GATHERING]
-const FIELDS := ["start", "delay", "duration", "coverage", "efficacy", "rate", "stock", "fatigue", "threshold", "lag"]
+const FIELDS := ["start", "delay", "duration", "coverage", "efficacy", "rate", "stock", "fatigue", "threshold", "lag",
+	"trigger", "wait"]
+const INT_FIELDS := ["stock", "trigger"]
 
 var kind: Kind
 ## Espécie alvo (−1 = todas).
@@ -38,6 +40,12 @@ var threshold: float = 0.02
 var lag: float = 0.0
 ## Tipo de lugar fechado ou da aglomeração.
 var place: WorldMap.Kind = WorldMap.Kind.SCHOOL
+## Vacinação só de quem estuda ou trabalha nesse tipo de lugar (−1 = todos). Só o ABM sabe quem é.
+var site: int = -1
+## Com `trigger` > 0, o ABM decide a ação `wait` dias depois do trigger-ésimo caso (contando os
+## iniciais), e não no dia `start`; a EDO continua usando `start`.
+var trigger: int = 0
+var wait: float = 0.0
 
 
 func _init(k: Kind = Kind.MASK) -> void:
@@ -71,14 +79,16 @@ static func from_dict(d: Dictionary) -> Intervention:
 	var a := Intervention.new(maxi(0, KIND_IDS.find(str(d.get("kind", "")))) as Kind)
 	for field: String in FIELDS:
 		if d.has(field):
-			a.set(field, float(d[field]) if field != "stock" else int(d[field]))
+			a.set(field, int(d[field]) if INT_FIELDS.has(field) else float(d[field]))
 	a.species = int(d.get("species", -1))
 	a.place = maxi(0, WorldMap.KIND_IDS.find(str(d.get("place", "school")))) as WorldMap.Kind
+	a.site = WorldMap.KIND_IDS.find(str(d.get("site", "")))
 	return a
 
 
 func to_dict() -> Dictionary:
-	var d := {"kind": KIND_IDS[kind], "species": species, "place": WorldMap.KIND_IDS[place]}
+	var d := {"kind": KIND_IDS[kind], "species": species, "place": WorldMap.KIND_IDS[place],
+		"site": WorldMap.KIND_IDS[site] if site >= 0 else ""}
 	for field: String in FIELDS:
 		d[field] = get(field)
 	return d
@@ -102,7 +112,7 @@ static func possible_targets(k: Kind, count: int, cullable: PackedByteArray, peo
 
 func copy() -> Intervention:
 	var a := Intervention.new(kind)
-	for field: String in FIELDS + ["species", "place"]:
+	for field: String in FIELDS + ["species", "place", "site"]:
 		a.set(field, get(field))
 	a.eligible = eligible.duplicate()
 	return a

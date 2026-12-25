@@ -17,6 +17,8 @@ var isolated_days: float = 0.0
 var home_days: float = 0.0
 var culled: int = 0
 var imported: int = 0
+## Pessoas-dia de máscara.
+var mask_days: float = 0.0
 
 var _actions: Array[Intervention] = []
 var _active := PackedByteArray()
@@ -35,23 +37,58 @@ var _event: int = -1
 var _area := Rect2()
 var _own_x := PackedFloat32Array()
 var _own_y := PackedFloat32Array()
+## Ações à espera do gatilho e quantos usam máscara, por ação.
+var _waiting: Array[Intervention] = []
+var _masked := PackedInt32Array()
+var _budget: Dictionary = {}
+var _home_spent: bool = false
+## Por espécie, `MovementBehavior.site_kinds` (preenchido na primeira vacinação por lugar).
+var _sites: Array[PackedInt32Array] = []
 
 
 func _init(sim: AbmSim) -> void:
-	_actions = Intervention.resolve(sim.config.actions, sim.rules.model.population)
+	_budget = sim.config.budget
 	for arr in [source, target, isolated, _isolation]:
 		arr.resize(sim.n)
 	source.fill(1.0)
 	target.fill(1.0)
 	caution.resize(sim.rules.species)
 	caution.fill(1.0)
-	for a in _actions:
-		_seen.append(PackedFloat64Array())
-		_afraid = _afraid or a.kind == Intervention.Kind.FEAR
-		_active.append(0)
-		_wearing.append(PackedByteArray())
-		_credit.append(0.0)
-		_left.append(a.stock)
+	for a in Intervention.resolve(sim.config.actions, sim.rules.model.population):
+		_append(a)
+
+
+## Acrescenta uma medida com a rodada em curso (ver `AbmSim.add_action`).
+func add(sim: AbmSim, a: Intervention) -> void:
+	for b in Intervention.resolve([a] as Array[Intervention], sim.rules.model.population):
+		_append(b)
+
+
+func _append(a: Intervention) -> void:
+	if a.trigger > 0:
+		a = a.copy()
+		a.start = INF
+		_waiting.append(a)
+	_actions.append(a)
+	_seen.append(PackedFloat64Array())
+	_afraid = _afraid or a.kind == Intervention.Kind.FEAR
+	_active.append(0)
+	_wearing.append(PackedByteArray())
+	_masked.append(0)
+	_credit.append(0.0)
+	_left.append(a.stock)
+
+
+## Data as ações cujo gatilho foi atingido. Só no começo de cada passo, como o `Recorder`.
+func check_triggers(sim: AbmSim, t: float) -> void:
+	for a in _waiting.duplicate():
+		if sim.index_ids.size() + sim.ev_t.size() >= a.trigger:
+			a.start = t + a.wait
+			_waiting.erase(a)
+
+
+func _limit(cost: String) -> float:
+	return float(_budget.get(cost, INF))
 
 
 ## Aplica o que vale no subpasso que começa em t e dura `step`.
@@ -90,6 +127,11 @@ func update(sim: AbmSim, t: float, step: float) -> void:
 			Intervention.Kind.MASK:
 				if a.fatigue > 0.0 and not masks_changed:
 					_tire(sim, k, a, step)
+	# Reabrir só vale no movimento seguinte: guarda o gasto máximo de dois passos, e o limite
+	# nunca é passado.
+	if not _home_spent and home_days + 2.0 * sim.n * step > _limit("home_days"):
+		_home_spent = true
+		closing = true
 	if closing:
 		_close_places(sim)
 	if moving:
@@ -100,6 +142,8 @@ func update(sim: AbmSim, t: float, step: float) -> void:
 	if masks_changed:
 		_apply_masks(sim)
 	isolated_days += _isolated_count * step
+	for count in _masked:
+		mask_days += count * step
 	for mover in sim.movers:
 		home_days += mover.kept_home * step
 
@@ -245,6 +289,7 @@ func _apply_masks(sim: AbmSim) -> void:
 	for k in _actions.size():
 		if _actions[k].kind != Intervention.Kind.MASK:
 			continue
+		_masked[k] = _wearing[k].count(1)
 		for i in _wearing[k].size():
 			if _wearing[k][i] == 1:
 				target[i] *= 1.0 - _actions[k].efficacy
@@ -256,7 +301,7 @@ func _close_places(sim: AbmSim) -> void:
 	var closed := PackedByteArray()
 	closed.resize(WorldMap.KIND_IDS.size())
 	for k in _actions.size():
-		if _active[k] == 1 and _actions[k].kind == Intervention.Kind.CLOSURE:
+		if _active[k] == 1 and _actions[k].kind == Intervention.Kind.CLOSURE and not _home_spent:
 			closed[_actions[k].place] = 1
 	for mover in sim.movers:
 		mover.closed = closed
@@ -270,17 +315,26 @@ func _vaccinate(sim: AbmSim, k: int, a: Intervention, t: float, step: float) -> 
 		return
 	_credit[k] += a.rate * minf(step, a.end() - t)
 	var available := mini(int(_credit[k] + 1e-6), _left[k])
+	if _budget.has("doses"):
+		available = mini(available, int(_budget["doses"]) - doses)
 	if available <= 0:
 		return
 	var from := model.definition.compartment_index(model.definition.transitions[ti].from_id)
 	var to := model.definition.compartment_index(model.definition.transitions[ti].to_id)
 	var candidates := PackedInt32Array()
 	var comps := sim.comp
+	if a.site >= 0 and _sites.is_empty():
+		for mover in sim.movers:
+			_sites.append(mover.site_kinds(sim))
+	# Onde ninguém tem rotina, não há lugar a escolher.
+	var by_site := a.site >= 0 and _sites.any(func(s: PackedInt32Array) -> bool: return not s.is_empty())
 	for g in sim.rules.species:
 		if a.targets(g):
+			if by_site and _sites[g].is_empty():
+				continue
 			var slot := model.slot(g, from)
 			for i in sim.members[g]:
-				if comps[i] == slot:
+				if comps[i] == slot and (not by_site or _sites[g][i] == a.site):
 					candidates.append(i)
 	for d in available:
 		if candidates.is_empty():
@@ -345,7 +399,7 @@ func _cull_group(sim: AbmSim, i: int) -> void:
 			continue
 		var near := homes[j] == homes[i] if not homes.is_empty() \
 			else (sim.px[j] - sim.px[i]) ** 2 + (sim.py[j] - sim.py[i]) ** 2 <= r2
-		if near:
+		if near and culled < _limit("culled"):
 			sim.remove_agent(j)
 			culled += 1
 
