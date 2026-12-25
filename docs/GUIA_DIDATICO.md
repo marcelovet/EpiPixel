@@ -218,7 +218,7 @@ Os dois usam o SIR padrão (seed 1) no Laboratório. O `LEIA-ME.txt` do ZIP desc
 
 46. **Quanto dura a infecção?** Avance até o dia 20 e exporte. Em `casos.csv`, calcule a média de `t_end − t_infectious` só de quem já se
     curou: 3,9 dias. Exporte de novo no fim da epidemia: 10,2 dias, perto do valor usado (1/γ = 10). Por que a primeira conta erra tanto?
-    No dia 20, 219 dos 408 infectados ainda não se curaram, e são justamente os de infecção longa que faltam. Agora some o tempo infeccioso de
+    No dia 20, 222 dos 411 infectados ainda não se curaram, e são justamente os de infecção longa que faltam. Agora some o tempo infeccioso de
     todos até o dia 20, curados ou não, e divida pelo número de curas: 9,2 dias. Por que essa conta funciona melhor?
 47. **Quem infecta quem.** Com o arquivo do fim da epidemia, conte em `transmissao.csv` quantos casos cada infecção gerou. A média é quase 1
     (0,99), e não R₀ = 3. Por quê? Pista: toda infecção, menos as cinco iniciais, foi gerada por outra. Refaça a conta só com quem
