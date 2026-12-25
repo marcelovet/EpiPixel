@@ -45,6 +45,12 @@ func _ready() -> void:
 	add_child(_time_label)
 
 
+## A linha do tempo só mostra o dia (missões: ninguém volta nem salta no tempo).
+func lock_timeline() -> void:
+	_timeline.editable = false
+	_timeline.tooltip_text = ""
+
+
 func _button(text: String, tip_key: String) -> Button:
 	var b := Button.new()
 	b.text = text

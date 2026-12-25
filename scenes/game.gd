@@ -13,6 +13,10 @@ var guided: Control
 var panel: TutorialPanel
 var tutorials: Array[Tutorial] = []
 var tutorial_index: int = -1
+var missions: Array[Mission] = []
+var mission_index: int = -1
+## Missão aberta (null fora das missões).
+var mission_play: MissionPlay
 
 ## Cenário do Laboratório já entregue ao Comparador.
 var _compared: String = ""
@@ -23,20 +27,22 @@ func _ready() -> void:
 	tutorials = Tutorial.load_all()
 	menu = GameMenu.new()
 	add_child(menu)
-	menu.setup(tutorials)
+	missions = Mission.load_all()
+	menu.setup(tutorials, missions)
 	menu.lab_requested.connect(open_lab)
 	menu.comparator_requested.connect(open_comparator)
 	menu.tutorial_requested.connect(open_tutorial)
+	menu.mission_requested.connect(open_mission)
 
 
 func open_menu() -> void:
-	_close_tutorial()
+	_close_activity()
 	menu.refresh()
 	_show_only(menu)
 
 
 func open_lab() -> void:
-	_close_tutorial()
+	_close_activity()
 	if lab == null:
 		lab = LAB.instantiate()
 		add_child(lab)
@@ -46,7 +52,7 @@ func open_lab() -> void:
 
 ## O cenário A é o do Laboratório (o SIR padrão, se ele ainda não foi aberto).
 func open_comparator() -> void:
-	_close_tutorial()
+	_close_activity()
 	if comparator == null:
 		comparator = Comparator.new()
 		add_child(comparator)
@@ -61,7 +67,7 @@ func open_comparator() -> void:
 
 
 func open_tutorial(index: int) -> void:
-	_close_tutorial()
+	_close_activity()
 	tutorial_index = index
 	guided = LAB.instantiate()
 	add_child(guided)
@@ -78,12 +84,29 @@ func open_tutorial(index: int) -> void:
 	_show_only(guided)
 
 
+func open_mission(index: int) -> void:
+	_close_activity()
+	mission_index = index
+	mission_play = MissionPlay.new()
+	add_child(mission_play)
+	mission_play.menu_requested.connect(open_menu, CONNECT_DEFERRED)
+	mission_play.next_requested.connect(func() -> void: open_mission(mission_index + 1), CONNECT_DEFERRED)
+	mission_play.graded.connect(func(stars: int) -> void: Progress.mark_stars(missions[mission_index].id, stars))
+	mission_play.start(missions[index], index + 1 < missions.size())
+	_show_only(mission_play)
+
+
 func _process(_delta: float) -> void:
 	if guided != null:
 		panel.observe(guided.values, guided.cursor_t)
 
 
-func _close_tutorial() -> void:
+## Descarta o tutorial ou a missão em aberto.
+func _close_activity() -> void:
+	if mission_play != null:
+		remove_child(mission_play)
+		mission_play.queue_free()
+		mission_play = null
 	if guided != null:
 		remove_child(guided)
 		guided.queue_free()
@@ -92,7 +115,7 @@ func _close_tutorial() -> void:
 
 
 func _show_only(mode: Control) -> void:
-	for other: Control in [menu, lab, comparator, guided]:
+	for other: Control in [menu, lab, comparator, guided, mission_play]:
 		if other != null:
 			other.visible = other == mode
 			other.process_mode = Node.PROCESS_MODE_INHERIT if other == mode else Node.PROCESS_MODE_DISABLED
