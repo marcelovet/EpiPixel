@@ -1,0 +1,23 @@
+<script>
+// As threads exigem isolamento de origem. Se o site não manda os cabeçalhos, o service worker os acrescenta,
+// mas o primeiro registro feito pela página do Godot 4.8 falhou no Chrome. Aqui ele é refeito depois do load.
+if (window.crossOriginIsolated) {
+	sessionStorage.removeItem('epipixel_sw');
+} else if ('serviceWorker' in navigator) {
+	window.addEventListener('load', async () => {
+		try {
+			if (sessionStorage.getItem('epipixel_sw')) throw new Error('sem isolamento depois de recarregar');
+			await navigator.serviceWorker.register('index.service.worker.js');
+			await navigator.serviceWorker.ready;
+			sessionStorage.setItem('epipixel_sw', '1');
+			window.location.reload();
+		} catch (err) {
+			console.error(err);
+			const p = document.createElement('p');
+			p.style.cssText = 'position:fixed;inset:40% 10% auto;color:#fff;text-align:center;font:18px sans-serif';
+			p.textContent = 'O jogo não pôde abrir neste site ou navegador. / The game could not start on this site or browser.';
+			document.body.appendChild(p);
+		}
+	});
+}
+</script>

@@ -5,18 +5,29 @@ extends Node
 signal experiment_opened(scenario: Scenario)
 
 const README := "LEIA-ME.txt"
-const WEB_TEMP := "user://exportar.zip"
+## O seletor de arquivos do Godot só vê as pastas internas da página; este é o do navegador.
+const WEB_PICKER := """(done) => {
+	const input = document.createElement('input');
+	input.type = 'file';
+	input.accept = '.zip,.json';
+	input.onchange = async () => done(input.files[0].name, await input.files[0].arrayBuffer());
+	input.click();
+}"""
 
 var _dialog: FileDialog
 var _message: AcceptDialog
+## Precisa ficar guardada enquanto o navegador puder chamá-la.
+var _web_picked: JavaScriptObject
 
 
 ## `files`: nome → texto; `summary`: o que há nele, para a mensagem final.
 func save(files: Dictionary, base_name: String, summary: String) -> void:
 	var name := "%s_%s.zip" % [base_name, Time.get_datetime_string_from_system().replace(":", "").replace("T", "_")]
 	if OS.has_feature("web"):
-		if write(files, WEB_TEMP, summary):
-			JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(WEB_TEMP), name, "application/zip")
+		var temp := "user://" + name
+		if write(files, temp, summary):
+			JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(temp), name, "application/zip")
+			DirAccess.remove_absolute(temp)
 		return
 	_open_dialog(FileDialog.FILE_MODE_SAVE_FILE, PackedStringArray(["*.zip"]), func(path: String) -> void:
 		write(files, path if path.get_extension().to_lower() == "zip" else path + ".zip", summary))
@@ -33,6 +44,11 @@ func write(files: Dictionary, path: String, summary: String) -> bool:
 
 
 func ask_experiment() -> void:
+	if OS.has_feature("web"):
+		_web_picked = JavaScriptBridge.create_callback(_open_web_file)
+		JavaScriptBridge.eval("window.epipixelPick = " + WEB_PICKER, true)
+		JavaScriptBridge.get_interface("window").epipixelPick(_web_picked)
+		return
 	_open_dialog(FileDialog.FILE_MODE_OPEN_FILE, PackedStringArray(["*.zip", "*.json"]), open)
 
 
@@ -44,6 +60,16 @@ func open(path: String) -> void:
 	experiment_opened.emit(s)
 	if not ExperimentFile.made_here(path):
 		_say(tr("OPEN_OTHER_SYSTEM"))
+
+
+## `args`: nome do arquivo e conteúdo (ArrayBuffer).
+func _open_web_file(args: Array) -> void:
+	var temp := "user://aberto." + ("json" if str(args[0]).get_extension().to_lower() == "json" else "zip")
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	file.store_buffer(JavaScriptBridge.js_buffer_to_packed_byte_array(args[1]))
+	file.close()
+	open(temp)
+	DirAccess.remove_absolute(temp)
 
 
 func last_message() -> String:

@@ -68,6 +68,8 @@ var _focused: int = -1
 func _ready() -> void:
 	clip_contents = true
 	custom_minimum_size = VIEW
+	# Pixel nítido só aqui: o texto da interface precisa do filtro suave quando a janela não tem 720 px.
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 ## Cor do compartimento na espécie g: a própria, mais escura, mais clara, acinzentada.
@@ -405,7 +407,7 @@ func _draw_sprites() -> void:
 		var body := region.size * scale_px
 		var top := foot - Vector2(body.x * 0.5, body.y)
 		draw_texture_rect_region(_atlas, Rect2(top, Vector2(-body.x, body.y) if _faces_left[i] == 1 else body), region)
-		draw_texture_rect_region(_atlas, Rect2(foot.x - marker_size.x * 0.5, top.y - marker_size.y + scale_px,
+		draw_texture_rect_region(_atlas, Rect2(floorf(foot.x - marker_size.x * 0.5), top.y - marker_size.y + scale_px,
 			marker_size.x, marker_size.y), _markers[s])
 
 
