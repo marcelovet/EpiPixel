@@ -43,7 +43,7 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var map := sim.config.map
 	var w := sim.config.world_w
 	var h := sim.config.world_h
-	var rng := sim.rng
+	var rng := sim.rng.native
 	var xs := sim.px
 	var ys := sim.py
 	var zones := zone

@@ -7,7 +7,7 @@ extends MovementBehavior
 func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var dist := profile.speed * dt
 	var sd := profile.turn_sd * sqrt(dt)
-	var rng := sim.rng
+	var rng := sim.rng.native
 	var headings := sim.heading
 	var angles := PackedFloat64Array()
 	angles.resize(members.size())

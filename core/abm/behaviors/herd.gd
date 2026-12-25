@@ -61,7 +61,7 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var company := maxf(1.0, profile.company)
 	var sd := profile.turn_sd * sqrt(dt)
 	var targets := _targets
-	var rng := sim.rng
+	var rng := sim.rng.native
 	var angles := PackedFloat64Array()
 	angles.resize(count)
 	_turn = 1 - _turn

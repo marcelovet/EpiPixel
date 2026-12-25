@@ -48,7 +48,7 @@ func _walk(sim: AbmSim, members: PackedInt32Array, targets: PackedInt32Array, dt
 	var top := map.y0
 	var right := map.x1
 	var bottom := map.y1
-	var rng := sim.rng
+	var rng := sim.rng.native
 	var xs := sim.px
 	var ys := sim.py
 	var headings := sim.heading
@@ -69,9 +69,9 @@ func _walk(sim: AbmSim, members: PackedInt32Array, targets: PackedInt32Array, dt
 		var dx := xs[i] - x + cos(a) * dist
 		var dy := ys[i] - y + sin(a) * dist
 		# Reflexão exata, mesmo se o passo for maior que a zona.
-		if int(floor(dx / w)) % 2 != 0:
+		if (dx < 0.0 or dx >= w) and int(floorf(dx / w)) % 2 != 0:
 			a = PI - a
-		if int(floor(dy / h)) % 2 != 0:
+		if (dy < 0.0 or dy >= h) and int(floorf(dy / h)) % 2 != 0:
 			a = -a
 		xs[i] = x + pingpong(dx, w)
 		ys[i] = y + pingpong(dy, h)

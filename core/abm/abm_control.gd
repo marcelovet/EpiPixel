@@ -17,8 +17,9 @@ var isolated_days: float = 0.0
 var home_days: float = 0.0
 var culled: int = 0
 var imported: int = 0
-## Pessoas-dia de máscara.
+## Pessoas-dia de máscara e dias de barreira.
 var mask_days: float = 0.0
+var barrier_days: float = 0.0
 
 var _actions: Array[Intervention] = []
 var _active := PackedByteArray()
@@ -87,6 +88,7 @@ func check_triggers(sim: AbmSim, t: float) -> void:
 			_waiting.erase(a)
 
 
+## Limite de uma missão para esse custo; INF se não há.
 func _limit(cost: String) -> float:
 	return float(_budget.get(cost, INF))
 
@@ -144,6 +146,8 @@ func update(sim: AbmSim, t: float, step: float) -> void:
 	isolated_days += _isolated_count * step
 	for count in _masked:
 		mask_days += count * step
+	if _blocked > 0.0:
+		barrier_days += step
 	for mover in sim.movers:
 		home_days += mover.kept_home * step
 
@@ -161,7 +165,7 @@ func _draw_adherence(sim: AbmSim, a: Intervention) -> PackedByteArray:
 func _tire(sim: AbmSim, k: int, a: Intervention, step: float) -> void:
 	var p := 1.0 - exp(-step / a.fatigue)
 	var wearing := _wearing[k]
-	var rng := sim.rng
+	var rng := sim.rng.native
 	var gave_up := false
 	for i in wearing.size():
 		if wearing[i] == 1 and rng.randf() < p:
@@ -275,7 +279,7 @@ func after_move(sim: AbmSim) -> void:
 	_own_y = sim.py.duplicate()
 	var xs := sim.px
 	var ys := sim.py
-	var rng := sim.rng
+	var rng := sim.rng.native
 	for i in went.size():
 		if went[i] == 1:
 			xs[i] = _area.position.x + rng.randf() * _area.size.x
@@ -363,7 +367,7 @@ func _detect(sim: AbmSim, action: int, a: Intervention, step: float) -> void:
 	var allowed := PackedByteArray()
 	for g in sim.rules.species:
 		allowed.append(1 if a.targets(g) else 0)
-	var rng := sim.rng
+	var rng := sim.rng.native
 	var found := PackedInt32Array()
 	for i in comps.size():
 		if kappa[comps[i]] <= 0.0 or allowed[kinds[i]] == 0 or (not cull and held[i] == 1) \

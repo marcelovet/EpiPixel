@@ -35,7 +35,7 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var returning := 1.0 - exp(-dt / maxf(profile.trip_days, 1e-6))
 	var w := sim.config.world_w
 	var h := sim.config.world_h
-	var rng := sim.rng
+	var rng := sim.rng.native
 	var xs := sim.px
 	var ys := sim.py
 	var cxs := center_x

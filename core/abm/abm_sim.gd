@@ -289,6 +289,11 @@ func step() -> void:
 	if done():
 		return
 	substep()
+	finish_step()
+
+
+## Completa o passo em curso, se houver: as decisões de uma missão são tomadas entre passos.
+func finish_step() -> void:
 	while _substep_done > 0:
 		substep()
 
@@ -410,18 +415,23 @@ func _infect_half_step(time: float) -> void:
 	var controlled := control != null
 	var reach := control.target if controlled else PackedFloat32Array()
 	var caution := control.caution if controlled else PackedFloat64Array()
+	var native := rng.native
+	var receives := _receives
+	var totals := _contact_total
+	var pressure := _pressure
+	var comps := comp
 	for i in n:
-		if _receives[comp[i]] == 0:
+		if receives[comps[i]] == 0:
 			continue
 		var hazard := 0.0
-		var base := comp[i] * g_count
+		var base := comps[i] * g_count
 		var pi := i * g_count
 		for h in g_count:
-			hazard += _contact_total[base + h] * _pressure[pi + h]
+			hazard += totals[base + h] * pressure[pi + h]
 		var reduced := hazard
 		if controlled:
 			reduced *= reach[i] * caution[species[i]]
-		if reduced > 0.0 and rng.randf() < 1.0 - exp(-reduced * half):
+		if reduced > 0.0 and native.randf() < 1.0 - exp(-reduced * half):
 			_infect(i, time, hazard)
 
 
@@ -442,17 +452,26 @@ func _compute_pressure() -> void:
 	var factors := control.source if control != null else PackedFloat32Array()
 	var xs := px
 	var ys := py
+	# Arrays locais no laço por agente: ver MovementBehavior._advance_all.
+	var comps := comp
+	var kinds := species
+	var own := nu
+	var fresh := _fresh
+	var strength := _strength
+	var pressure := _pressure
+	var receives := _receives
+	var controlled := control != null
 	for j in n:
-		var kj := kappa[comp[j]] * nu[j]
-		if control != null:
+		var kj := kappa[comps[j]] * own[j]
+		if controlled:
 			kj *= factors[j]
-		if _fresh[j] == 1:
+		if fresh[j] == 1:
 			kj *= FRESH_WEIGHT
-			_fresh[j] = 0
-		_strength[j] = kj
+			fresh[j] = 0
+		strength[j] = kj
 		if kj <= 0.0:
 			continue
-		var hj := species[j]
+		var hj := kinds[j]
 		var x := xs[j]
 		var y := ys[j]
 		var cx0 := clampi(int((x - r) / cs), 0, cols - 1)
@@ -464,14 +483,17 @@ func _compute_pressure() -> void:
 				var c := cy * cols + cx
 				for k in range(starts[c], starts[c + 1]):
 					var i := items[k]
-					if i == j or _receives[comp[i]] == 0:
+					if i == j or receives[comps[i]] == 0:
 						continue
 					var dx := xs[i] - x
 					var dy := ys[i] - y
 					var d2 := dx * dx + dy * dy
 					if d2 > r2:
 						continue
-					_pressure[i * g_count + hj] += kj if step_kernel else kj * (1.0 - sqrt(d2) / r)
+					pressure[i * g_count + hj] += kj if step_kernel else kj * (1.0 - sqrt(d2) / r)
+	_fresh = fresh
+	_strength = strength
+	_pressure = pressure
 
 
 ## Infecção de i: saída por contato k e espécie-fonte h sorteadas com probabilidade

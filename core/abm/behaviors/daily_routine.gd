@@ -59,7 +59,7 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var day := int(floor(time))
 	if day != _day:
 		_day = day
-		_plan_day(sim.rng)
+		_plan_day(sim.rng.native)
 	var hour := (time - day) * 24.0
 	var homes := _homes
 	var targets := _targets
@@ -69,20 +69,23 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var kinds := sim.config.map.kind
 	var shut := closed
 	var sick := held
-	kept_home = 0
+	var destination := _destination
+	var market := _market
+	var kept := 0
 	for k in members.size():
 		var z := homes[k]
 		if hour >= leave[k]:
 			if hour < back[k]:
-				z = _destination[k]
+				z = destination[k]
 			elif hour < market_end[k]:
-				z = _market[k]
+				z = market[k]
 			if not shut.is_empty() and z != homes[k] and shut[kinds[z]] == 1:
 				z = homes[k]
-				kept_home += 1
+				kept += 1
 			if not sick.is_empty() and sick[members[k]] == 1:
 				z = homes[k]
 		targets[k] = z
+	kept_home = kept
 	_targets = targets
 	_walk(sim, members, targets, dt)
 
@@ -106,7 +109,7 @@ func site_kinds(sim: AbmSim) -> PackedInt32Array:
 	return out
 
 
-func _plan_day(rng: Rng) -> void:
+func _plan_day(rng: RandomNumberGenerator) -> void:
 	var sd := profile.schedule_sd
 	for k in _homes.size():
 		_destination[k] = _workplace[k]

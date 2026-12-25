@@ -5,33 +5,35 @@ extends RefCounted
 ## mesma simulação.
 
 var seed: int
-var _gen := RandomNumberGenerator.new()
+## O gerador por trás deste. Laços por agente usam-no direto: chamar uma função de script para
+## cada um faz as threads das réplicas disputarem o interpretador.
+var native := RandomNumberGenerator.new()
 
 
 func _init(initial_seed: int) -> void:
 	seed = initial_seed
-	_gen.seed = initial_seed
+	native.seed = initial_seed
 
 
 func randf() -> float:
-	return _gen.randf()
+	return native.randf()
 
 
 ## Normal padrão (média 0, desvio 1).
 func randfn() -> float:
-	return _gen.randfn(0.0, 1.0)
+	return native.randfn(0.0, 1.0)
 
 
 ## Inteiro uniforme em [lo, hi].
 func randi_range(lo: int, hi: int) -> int:
-	return _gen.randi_range(lo, hi)
+	return native.randi_range(lo, hi)
 
 
 ## Tempo exponencial com taxa `rate` (INF se a taxa é nula).
 func exponential(rate: float) -> float:
 	if rate <= 0.0:
 		return INF
-	return -log(1.0 - _gen.randf()) / rate
+	return -log(1.0 - native.randf()) / rate
 
 
 ## Tempo Erlang(k) com média 1/rate: soma de k exponenciais de taxa k·rate
@@ -51,16 +53,16 @@ func gamma(shape: float) -> float:
 	if shape <= 0.0:
 		return 0.0
 	if shape < 1.0:
-		return gamma(shape + 1.0) * pow(1.0 - _gen.randf(), 1.0 / shape)
+		return gamma(shape + 1.0) * pow(1.0 - native.randf(), 1.0 / shape)
 	var d := shape - 1.0 / 3.0
 	var c := 1.0 / sqrt(9.0 * d)
 	while true:
-		var x := _gen.randfn(0.0, 1.0)
+		var x := native.randfn(0.0, 1.0)
 		var v := 1.0 + c * x
 		if v <= 0.0:
 			continue
 		v = v * v * v
-		var u := 1.0 - _gen.randf()
+		var u := 1.0 - native.randf()
 		if u < 1.0 - 0.0331 * x * x * x * x or log(u) < 0.5 * x * x + d * (1.0 - v + log(v)):
 			return d * v
 	return d

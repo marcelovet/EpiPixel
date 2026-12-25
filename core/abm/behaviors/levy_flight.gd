@@ -18,7 +18,7 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var dist := profile.speed * dt
 	var alpha := maxf(MIN_ALPHA, profile.levy_alpha)
 	var cap := 2.0 * maxf(sim.config.world_w, sim.config.world_h)
-	var rng := sim.rng
+	var rng := sim.rng.native
 	var headings := sim.heading
 	var left := sim.flight_left
 	var angles := PackedFloat64Array()

@@ -1,0 +1,10 @@
+{
+  "id": "doses", "order": 1,
+  "scenario": {"model": "sirv_aon", "map": "village",
+    "values": {"N": 600, "I0": 6, "beta": 0.3, "gamma": 0.1, "nu": 0, "p0": 0, "epsilon": 0.9, "t_max": 120}, "abm": {"seed": 1}},
+  "goal": {"measure": "peak", "max": 90},
+  "budget": {"doses": 300}, "cost": "doses", "cost_target": 250,
+  "tools": [{"kind": "vaccination", "uses": 2, "fixed": {"delay": 7, "stock": 300},
+    "choices": {"rate": [10, 20, 40], "site": ["", "school", "work"]}}],
+  "reference": [{"kind": "vaccination", "trigger": 10, "delay": 7, "stock": 300, "rate": 40}]
+}

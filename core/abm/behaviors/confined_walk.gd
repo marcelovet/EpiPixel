@@ -21,9 +21,10 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	if moving > 0.0:
 		# Cada troca muda dois animais: metade das mudanças é iniciada por cada um.
 		var p := 1.0 - exp(-moving / 2.0 * dt)
+		var rng := sim.rng.native
 		for k in members.size():
-			if sim.rng.randf() < p:
-				var other := sim.rng.randi_range(0, members.size() - 1)
+			if rng.randf() < p:
+				var other := rng.randi_range(0, members.size() - 1)
 				var pen := _targets[k]
 				_targets[k] = _targets[other]
 				_targets[other] = pen
