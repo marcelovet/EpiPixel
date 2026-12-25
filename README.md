@@ -53,6 +53,26 @@ Especificação completa: [`instructions.md`](instructions.md).
   transmissão e os metadados, para R, Python ou planilha. O arquivo pode ser reaberto no Laboratório e refaz a mesma rodada.
 - **Fase 5, 2ª entrega — Inglês e acessibilidade**: português e inglês, letras em 100, 125 e 150%, cores para daltônicos, menos
   movimento, uso completo pelo teclado e resumo do gráfico em texto.
+- **Fase 5, 3ª entrega — Programas**: versão 1.0.0 para Linux, Windows e navegador, gerada por `tools/exportar.sh`.
+
+## Como gerar os programas
+
+Com os modelos de exportação do Godot 4.8 instalados:
+
+```bash
+tools/exportar.sh
+```
+
+Saem três ZIP em `build/`, cada um com as licenças do que leva dentro.
+
+| Programa | Como abrir |
+|---|---|
+| Linux (64 bits) | extrair e executar `EpiPixel.x86_64` |
+| Windows (64 bits) | extrair e executar `EpiPixel.exe`. Não tem assinatura digital, então o Windows deve mostrar um aviso na primeira vez. **Ainda não foi aberto num Windows** |
+| Navegador | pôr a pasta `web` num site com **HTTPS**. Abrir o `index.html` direto do disco não funciona. No próprio computador: `python3 -m http.server` dentro da pasta e `http://localhost:8000` |
+
+A página do navegador recarrega sozinha uma vez, na primeira visita. Depois de publicar uma versão nova, quem já visitou precisa fechar
+todas as abas do jogo e abrir de novo.
 
 ## Como executar
 
@@ -84,6 +104,7 @@ models/    definições de modelos em JSON (um arquivo por modelo)
 data/      populações (populacoes/), mapas com lugares (mapas/), ações prontas (cenarios/), tutoriais (tutoriais/) e missões (missoes/)
 ui/        componentes de interface
 assets/    pixel art (CC BY 4.0) e a fonte DejaVu
+tools/     geração dos programas
 scenes/    cenas: game (menu e modos), main (Laboratório), comparator e mission_play
 i18n/      textos em português e inglês (chaves → texto)
 tests/     testes headless

@@ -11,6 +11,7 @@
 - `assets/mundo.png`: arte própria do EpiPixel, desenhada pelo Claude (Anthropic) no
   [Pixelwright](https://pixelwright.app) para este projeto, na paleta DB32. Licença CC BY 4.0. Os termos do Pixelwright
   (10/11/2026) dizem que a arte pertence a quem a faz.
+- `assets/icone.png`: ícone do programa, montado com a mesma arte. Licença CC BY 4.0.
 
 ## Fontes
 - **DejaVu Sans** 2.37, em `assets/fontes/DejaVuSans.ttf`: derivada da Bitstream Vera (© 2003 Bitstream, Inc.) e da Arev

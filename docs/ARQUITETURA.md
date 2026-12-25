@@ -111,6 +111,13 @@ scenes/main.gd (Laboratório) ◄───────────────�
   [`GLOSSARIO.md`](GLOSSARIO.md). As mensagens sobre erros nos arquivos que vêm com o jogo só interessam a quem desenvolve e ficam em português.
 - **Teclado**: `FocusRing` desenha a moldura do foco, só quando a última entrada foi pelo teclado. O gráfico emite `cursor_requested`, e o
   mapa, `agent_clicked`, como fazem com o mouse.
+- **Programas**: `export_presets.cfg` e `tools/exportar.sh`. Todos usam o modo gráfico *Compatibility*, o único do navegador.
+- **Navegador**: as threads exigem isolamento de origem. Se o site não manda os cabeçalhos, o *service worker* do Godot os acrescenta. O
+  primeiro registro feito pela página do Godot 4.8 falhou no Chrome; `tools/navegador.html`, copiado para `html/head_include` em
+  `export_presets.cfg`, o refaz depois do *load*. O Godot dá só 30% das threads às tarefas de baixa prioridade, como as réplicas; no navegador,
+  `low_priority_thread_ratio.web` sobe isso para 75% (3 de 4). Abrir experimento usa o seletor do navegador (`DataFiles`).
+- **Filtro das texturas**: suave na interface, para o texto não se deformar quando a janela não tem 720 px de altura, e por pixel só em
+  `WorldView`.
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o
   diagrama são desenhados com `_draw()`.
 - **`scenes/main.gd`**: o Laboratório; liga núcleo e interface. Constrói a

@@ -5,6 +5,12 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
 Os números das rodadas de agentes foram obtidos no programa de Linux. No navegador, a mesma seed pode dar outra rodada, com números
 diferentes; a curva da EDO é a mesma. Para a turma toda ver a mesma rodada, use a mesma versão do jogo e o mesmo sistema.
 
+## Antes da aula (Fase 5)
+
+- **Navegador:** abra o jogo uma vez em cada computador antes da aula. A primeira visita baixa cerca de 32 MB e recarrega a página sozinha.
+- **Tempo:** no navegador, avaliar uma missão levou até uns 30 segundos num computador rápido. Num mais lento, pode levar bem mais: teste antes.
+- **Progresso:** fica gravado no navegador ou no computador de cada um. Janela anônima e computador que se apaga ao desligar perdem o progresso.
+
 ## Idioma e acessibilidade (Fase 5)
 
 No fim do menu. As escolhas ficam gravadas no computador.

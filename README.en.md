@@ -12,7 +12,12 @@ undergraduate and graduate courses in veterinary medicine, medicine, public heal
 The game is in Portuguese and English (choose in the menu). The teaching guide and the technical documents are in Portuguese only.
 The diseases in it are hypothetical, and the values are not meant for real decisions.
 
-## Run
+## Programs
+
+`tools/exportar.sh` builds Linux, Windows and browser versions into `build/` (Godot 4.8 export templates required). The browser version must be
+served over HTTPS, or from `localhost`. The Windows version has not been tested on Windows yet.
+
+## Run from source
 
 With [Godot 4.8](https://godotengine.org):
 

@@ -54,8 +54,8 @@ São medidas no programa nativo. **No navegador**, medidas em 25/12/2026 com uma
   durante a avaliação inteira.
 - **Réplicas do Laboratório (20):** com 4 threads e 2000 indivíduos, ainda faltavam de 51 a 63 s depois dos 6 s de animação medidos.
 - **Threads:** com 4, o tempo é parecido com o de uma só; com 16, cai a cerca de um quarto. É o que se espera se o Godot reservar às
-  tarefas de baixa prioridade, como as nossas, 30% das threads (1 de 4; 4 de 16). Essa causa **não foi isolada**; se for ela, a
-  entrega 3 pode mudar a proporção em vez de criar mais threads.
+  tarefas de baixa prioridade, como as nossas, 30% das threads (1 de 4; 4 de 16). Confirmado na
+  entrega 3: com 3 das 4 threads para as tarefas, *Todos cansados* foi avaliada em cerca de 30 s no Chrome, a 60 fps.
 - **Limite da medida:** um computador só, de 24 threads. Um computador de laboratório de ensino pode ser bem mais lento.
 
 ## 2. Entrega 1: dados
@@ -166,6 +166,9 @@ ficam em `build/`, fora do Git. Publicar em GitHub Releases ou num site é outra
 
 **O risco vai na frente:** se a decisão B for aprovada, um build de navegador de teste sai antes da entrega 1, para medir a lentidão.
 Se uma missão passar de 2 minutos para avaliar, volto com alternativas em vez de cortar réplicas por conta própria.
+
+*Resultado da entrega 3:* as capturas nos dois modos gráficos diferem em até 0,01% dos pixels, e os 60 fps se mantêm. A exigência de
+cabeçalhos no site caiu: um *service worker* os acrescenta, e basta HTTPS.
 
 ## 5. Ordem
 
