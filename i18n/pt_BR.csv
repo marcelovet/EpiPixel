@@ -789,6 +789,7 @@ EXPORT_COMPARISON,"Pastas A e B, com as rodadas até o dia %s e as réplicas (%d
 EXPORT_MISSION,"A sua rodada (%d infecções, com as iniciais), a EDO e o resultado do plano em %d epidemias."
 OPEN_EXPERIMENT,"Abrir experimento"
 OPEN_EXPERIMENT_TIP,"Abre um ZIP exportado (ou o metadados.json dele) e refaz a mesma simulação, com a mesma seed. O que está na tela é substituído."
+OPEN_OTHER_SYSTEM,"O experimento foi aberto. Ele veio de outro sistema ou de outra versão do jogo: a EDO é a mesma, mas a rodada dos agentes pode ser outra, mesmo com a mesma seed."
 OPEN_FAILED,"Não foi possível abrir o experimento: %s."
 WARN_BUDGET,"Este experimento veio de uma missão: os limites de recursos dela continuam valendo para os agentes. A EDO não os conhece."
 EXPORT_README,"DADOS DO EPIPIXEL
@@ -802,7 +803,7 @@ serie_abm.csv: os agentes. replica 0 é a rodada da tela, até o dia em que voc�
 casos.csv: uma linha por infecção da rodada da tela.
 transmissao.csv: quem infectou quem, na rodada da tela.
 avaliacao.csv: o resultado do plano em cada epidemia (só nas missões).
-metadados.json: tudo o que define a simulação. Abra este arquivo, ou o ZIP inteiro, em Laboratório > Abrir experimento.
+metadados.json: tudo o que define a simulação. Abra este arquivo, ou o ZIP inteiro, em Laboratório > Abrir experimento. A mesma seed só refaz a mesma rodada no mesmo sistema (platform) e na mesma versão do jogo.
 
 SÉRIES
 t: dia. S, E, I, R, V: indivíduos em cada compartimento (com várias espécies, S_human, S_dog...).

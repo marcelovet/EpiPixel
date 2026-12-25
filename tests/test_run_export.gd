@@ -199,3 +199,22 @@ func test_bad_files_are_refused() -> void:
 		at[change[0][-1]] = change[1]
 		assert_true(ExperimentFile.parse(JSON.stringify(d)).error != "", "aceitou %s = %s" % change)
 	assert_true(ExperimentFile.read("user://nao_existe.zip").error != "", "arquivo ausente")
+
+
+func test_warns_when_the_file_came_from_another_system() -> void:
+	_with_scene(func(scene: Node) -> void:
+		var path := "user://teste_plataforma.json"
+		for change: Array in [["", ""], ["platform", "Outro"], ["version", "0.0.1"]]:
+			var d := _metadata(Scenario.new("sis"))
+			if change[0] != "":
+				d[change[0]] = change[1]
+			var file := FileAccess.open(path, FileAccess.WRITE)
+			file.store_string(JSON.stringify(d))
+			file.close()
+			scene.select_model(0)
+			var before: String = scene.data_files.last_message()
+			scene.data_files.open(path)
+			assert_eq(scene.definition.id, "sis", "abriu")
+			assert_eq(scene.data_files.last_message(), before if change[0] == "" else tr("OPEN_OTHER_SYSTEM"), str(change))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	)

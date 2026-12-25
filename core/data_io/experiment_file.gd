@@ -24,6 +24,15 @@ const MAX_TRANSMISSION := 1000.0
 const TOLERANCE := 1e-6
 
 
+## O arquivo veio desta plataforma e desta versão do jogo? Senão, a mesma seed pode dar outra
+## rodada: seno e cosseno diferem no último algarismo entre sistemas.
+static func made_here(path: String) -> bool:
+	var text := ZipFile.read_text(path, RunExport.METADATA) if path.get_extension().to_lower() == "zip" else FileAccess.get_file_as_string(path)
+	var d: Variant = JSON.parse_string(text)
+	return typeof(d) == TYPE_DICTIONARY and d.get("platform") == OS.get_name() \
+		and d.get("version") == str(ProjectSettings.get_setting("application/config/version"))
+
+
 static func read(path: String) -> Scenario:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:

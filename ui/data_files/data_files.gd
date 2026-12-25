@@ -42,6 +42,8 @@ func open(path: String) -> void:
 		_say(tr("OPEN_FAILED") % s.error)
 		return
 	experiment_opened.emit(s)
+	if not ExperimentFile.made_here(path):
+		_say(tr("OPEN_OTHER_SYSTEM"))
 
 
 func last_message() -> String:
