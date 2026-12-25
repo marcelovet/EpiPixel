@@ -18,6 +18,26 @@ três perguntas, sem nota. Convém fazer na ordem. O tempo é uma estimativa: ai
 Para a discussão em aula: peça as previsões por escrito antes de abrir o jogo e compare-as depois. Os números citados são da EDO; os
 do mapa variam com o acaso.
 
+## Missões (Fase 4)
+
+No menu, em *Missões*. O estudante joga uma epidemia, pausa e decide no dia atual; depois, o plano dele é repetido em 100 epidemias. A
+nota é do plano, não da sorte. Uma decisão não pode ser desfeita, mas a missão pode ser repetida à vontade.
+
+| Missão | Meta | Sem agir | O que discutir |
+|---|---|---|---|
+| Doses contadas | até 100 infecciosos ao mesmo tempo, com 300 doses | 1 de 100 | Por que 200 doses decididas no primeiro dia valem mais que 300 decididas com 30 infectados |
+| O surto não chega à vila | nenhuma pessoa infectada | 7 de 100 | Proteger pessoas agindo no reservatório; o que é um hospedeiro terminal |
+| Escola aberta | até 100 infecciosos, com 4000 pessoas-dia em casa | 4 de 100 | Por que fechar no primeiro dia só adia a epidemia |
+| A granja | ao menos 250 animais vivos nunca infectados, com 200 abates | 0 de 100 | Por que abater cedo é abater menos |
+| Todos cansados | até 80 infecciosos, contando a segunda onda | 1 de 100 | A adesão que se perde com o tempo |
+
+- **Antes de avaliar,** peça que cada um diga quantas das 100 epidemias o plano vai controlar, e por quê.
+- **Sorte e plano.** Quando a rodada do estudante e as 100 discordam, a tela diz se foi sorte ou azar. É a melhor hora de discutir o que uma
+  epidemia só pode ensinar sobre uma política.
+- **O que o jogo simplifica:** o jogador vê todos os infecciosos, quando na vida real só parte dos casos é notificada; não há internação, e a
+  "capacidade" é um número de infecciosos; os custos não se comparam entre missões. As metas foram escolhidas por simulação para dar bom
+  jogo: não são recomendações para doenças reais.
+
 ## Experimentos sugeridos com o MVP determinístico (Fase 1)
 
 1. **SIR — o papel de γ.** Com β = 0,3, dobre γ de 0,1 para 0,2. O que acontece

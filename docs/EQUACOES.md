@@ -952,6 +952,20 @@ A média dos picos fica acima da EDO porque cada rodada tem o pico em outro dia 
 21. **Trânsito entre baias:** sem ele, a infecção fica nas baias iniciais. Com 0,05 troca por animal por dia, o
     pico médio na granja vai a 202 infectados, 7 vezes o de sem trânsito (30); a EDO não muda.
 
+### 10.10 Missões: gatilho, orçamento, vacina por lugar e nota
+
+- **Gatilho:** nas réplicas, uma decisão tomada no dia t vale w dias depois do X-ésimo caso acumulado (com os iniciais e os importados).
+  X e w são os que caem no dia t na rodada do jogador. Usamos casos acumulados porque só crescem: o número de
+  infecciosos passa duas vezes pelo mesmo valor. Uma réplica que nunca chega a X casos nunca aplica a medida.
+  A EDO usa o dia t.
+- **Orçamento:** a medida para quando a próxima dose, o próximo abate ou o próximo passo de fechamento passaria do limite. Não existe na EDO.
+- **Vacina por lugar:** no ABM, as doses vão só para suscetíveis que estudam (ou trabalham). A EDO recebe as mesmas doses por
+  dia, ao acaso: **não representa o alvo**.
+- **Nota:** a proporção de réplicas que cumprem a meta, em n = 100, com o intervalo de Wilson (1927) de 95% (z = 1,96):
+  centro (k + z²/2)/(n + z²) e meia-largura z·√(k(n − k)/n + z²/4)/(n + z²). Corte de 80% para passar e de 95% para a
+  terceira estrela. Um plano com 75% de sucesso real passa em 15% dos sorteios (com 40 réplicas, em 30%). As seeds são
+  fixas por missão: a nota não muda se o plano não muda, mas também herda o acaso dessas 100.
+
 ---
 
 ## Referências
@@ -979,6 +993,7 @@ A média dos picos fica acima da EDO porque cada rodada tem o pico em outro dia 
 - Vynnycky, E., & White, R. G. (2010). *An Introduction to Infectious Disease Modelling*. Oxford University Press.
 - Wearing, H. J., Rohani, P., & Keeling, M. J. (2005). Appropriate models for the management of infectious diseases. *PLoS Medicine*, 2(7), e174.
 - Whittle, P. (1955). The outcome of a stochastic epidemic — a note on Bailey's paper. *Biometrika*, 42(1/2), 116–122.
+- Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association*, 22(158), 209–212. https://doi.org/10.1080/01621459.1927.10502953
 
 **Nota sobre os capítulos citados:** os números de capítulo de Keeling & Rohani
 (2: modelos simples; 3: heterogeneidades do hospedeiro; 6: dinâmica estocástica;

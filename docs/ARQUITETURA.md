@@ -85,7 +85,16 @@ scenes/main.gd (Laboratório) ◄───────────────�
   `value`, ou `day`), `quiz` (`options`, `answer`) e `facts`. Os textos ficam no CSV, com chaves montadas pelo id e pela posição
   (`TUT_SIR_Q1_O2_WHY`). Cada item de `facts` liga um número citado (`in`, `shown`) à grandeza do motor (`get`, `set`), e um teste o
   recalcula. Enquanto o estudante não prevê, a tela esconde os indicadores e o equilíbrio, e o gráfico só vai até o dia atual.
-- **Progresso**: `user://progresso.json` guarda só os ids dos tutoriais concluídos.
+- **Missões** (`data/missoes/*.json`, `core/mission.gd`): `scenario`; `goal` (`measure`: `peak`, `cases` ou `healthy`; `max` ou `min`;
+  `species`); `budget` (`doses`, `home_days`, `culled`); `cost` e `cost_target` (segunda estrela); `tools` (`kind`, `uses`, `fixed`,
+  `choices`); `reference` (um plano que cumpre a meta) e `idle_successes` (sucessos sem agir). `test_missions.gd` recalcula os dois últimos.
+  Textos no CSV, com chaves pelo id (`MISSION_DOSES_BRIEF`).
+- **Decidir em curso**: `AbmSim.add_action` acrescenta uma medida sem recalcular o passado: o resultado é igual, bit a bit, ao de uma
+  rodada que já nascesse com ela. `Mission.decide` grava a decisão como regra (`trigger` casos acumulados + `wait` dias), que
+  `AbmControl` confere no início de cada passo. O orçamento (`AbmConfig.budget`) é imposto pelo motor.
+- **Avaliação**: `MissionEvaluation` roda o plano em 100 réplicas em segundo plano, com seeds que dependem só da missão: o mesmo plano
+  recebe sempre a mesma nota. A calibração é sempre a da seed da missão; cada tentativa muda só a rodada visível.
+- **Progresso**: `user://progresso.json` guarda os ids dos tutoriais concluídos e as melhores estrelas de cada missão.
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o
   diagrama são desenhados com `_draw()`.
 - **`scenes/main.gd`**: o Laboratório; liga núcleo e interface. Constrói a
@@ -240,7 +249,7 @@ Critérios da Fase 3a:
 | 2000 agentes, 2 espécies, Lévy e k: passo < 10 ms | `test_abm_performance.gd::test_step_time_2000_agents_two_species` |
 
 A validação estatística (`test_abm_validation*.gd`, `test_mean_field_reference.gd`)
-ocupa a maior parte dos ~22 minutos da suíte numa máquina de 24 núcleos; para pular: `tests/run.sh` com um filtro (ex.: `tests/run.sh ode`).
+ocupa a maior parte dos ~24 minutos da suíte numa máquina de 24 núcleos; para pular: `tests/run.sh` com um filtro (ex.: `tests/run.sh ode`).
 
 ## Desempenho
 
@@ -261,7 +270,10 @@ por vez, então o quadro não trava: a simulação é que atrasa.
 locais, percorra num laço só e devolva-os no fim. Acessar `sim.px[i]` ou chamar uma
 função por agente faz as threads das réplicas disputarem recursos do interpretador:
 o movimento chegou a ficar 10× mais lento em paralelo e derrubou a janela para 33 fps.
-`test_movement_scales_with_threads` protege contra isso.
+`test_movement_scales_with_threads` protege contra isso. Também disputam recursos, mesmo sem função própria, os métodos de
+objetos (`rng.randf()` pelo nosso `Rng`; use `rng.native`) e conversões como `int(floor(x))`, até ~10× mais lentas com 24 threads;
+`cos`, `sqrt`, `maxf` e `floorf` não. Com isso resolvido, a janela fica a 60 fps com 2000 pessoas na *Vila*, nove ações e as réplicas rodando
+(antes, 45 a 54).
 
 **EDO:**
 

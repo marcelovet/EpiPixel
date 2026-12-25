@@ -104,3 +104,17 @@ func test_best_stars_are_kept() -> void:
 	assert_eq(Progress.done(), ["sir"], "os tutoriais continuam lá")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PROGRESS_TEST))
 	Progress.path = "user://progresso.json"
+
+
+func test_exhausted_budget_is_explained() -> void:
+	_with_game(func(game: Game) -> void:
+		game.open_mission(2)
+		var play := game.mission_play
+		play.decide(0, {"place": "work", "duration": 14})
+		play.finish_now()
+		assert_true(not play.result_text().contains(tr("MISSION_ODE_BUDGET")), "sobrou")
+		play.retry()
+		play.decide(0, {"place": "work", "duration": 42})
+		play.decide(0, {"place": "school", "duration": 42})
+		play.finish_now()
+		assert_true(play.result_text().contains(tr("MISSION_ODE_BUDGET")), "acabou: %s" % Mission.spent(play.abm.sim, "home_days")))

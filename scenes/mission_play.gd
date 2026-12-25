@@ -272,6 +272,10 @@ func _ode_text() -> String:
 		Fmt.num(summary["free_cases"], 0), Fmt.num(_ode.recorder.cumulative[-1], 0)]
 	if decisions.any(func(a: Intervention) -> bool: return a.site >= 0):
 		text += " " + tr("WARN_VACCINE_SITE")
+	# O motor reserva um passo de fechamento: "acabou" é quase tudo gasto.
+	var limit := float(mission.scenario.config.budget.get("home_days", INF))
+	if Mission.spent(abm.sim, "home_days") >= 0.98 * limit:
+		text += " " + tr("MISSION_ODE_BUDGET")
 	return text
 
 

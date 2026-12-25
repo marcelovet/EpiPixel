@@ -687,7 +687,7 @@ MENU_MISSIONS,Missões
 MENU_MISSIONS_DESC,"Uma meta, recursos limitados e o acaso contra. Pause, decida no dia atual e veja se o plano funciona também em outras 100 epidemias."
 MENU_OPEN,Abrir
 MISSION_GOAL,"Meta: %s"
-MISSION_HOW,"★ o seu plano dá certo em ao menos %d%% de outras %d epidemias, sorteadas depois da sua. ★★ e custa, em média, até %s. ★★★ e dá certo em ao menos %d%%. Você vê todos os infecciosos do mapa: na vida real, só parte deles aparece."
+MISSION_HOW,"★ o seu plano dá certo em ao menos %d%% de outras %d epidemias, sempre as mesmas. ★★ e custa, em média, até %s. ★★★ e dá certo em ao menos %d%%. Você vê todos os infecciosos do mapa: na vida real, só parte deles aparece."
 MISSION_SITUATION,"Situação"
 MISSION_STATUS,"Infecciosos agora: %d
 Infectados desde o início: %d"
@@ -741,6 +741,7 @@ MISSION_ODE,"Na EDO, que não tem acaso, com as datas da sua epidemia: o pico de
 MISSION_ODE_CULLING,"A EDO não entra nesta conta: ela não sabe quem mora com quem, e por isso não representa o abate."
 MISSION_SERIES_FREE,"EDO, sem medidas"
 MISSION_SERIES_PLAN,"EDO, com o seu plano"
+MISSION_ODE_BUDGET,"A EDO não conhece o limite de pessoas-dia: nela, os lugares ficam fechados até o fim do prazo."
 MISSION_RETRY,"Tentar de novo"
 MISSION_RETRY_TIP,"A mesma missão, com outra epidemia."
 MISSION_NEXT,"Próxima missão ▸"
