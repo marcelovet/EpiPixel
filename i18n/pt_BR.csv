@@ -818,6 +818,7 @@ end_reason: recovered (curou), death (morreu), culled (abatido), ongoing (ainda 
 origin: initial (caso inicial), contact (pegou de alguém), imported (veio de fora).
 infector_id, infector_infection_id: quem transmitiu, e em qual infecção.
 x, y, place: posição (em tiles) e tipo de lugar da infecção; outside = fora dos lugares.
+A simulação anda em passos, e uma infecção é datada no início ou no fim do passo. Por isso, infectados contados pela lista de casos podem diferir da série em alguns indivíduos: são as infecções datadas exatamente naquele instante.
 
 CUIDADO COM AS INFECÇÕES EM CURSO
 Quem ainda está infectado (ongoing) não tem t_end e ainda pode transmitir. Descartar essas linhas, ou tratá-las como curadas, encurta o período infeccioso. E contar os casos secundários de quem se infectou há pouco subestima a média e a dispersão k. Exporte no fim da epidemia ou use métodos para dados censurados.

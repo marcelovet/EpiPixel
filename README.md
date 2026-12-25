@@ -67,11 +67,15 @@ defina `GODOT=/caminho/do/godot`. Para rodar só alguns testes: `tests/run.sh od
 A suíte completa leva cerca de 24 minutos, quase todo o tempo na validação estatística do
 ABM (`tests/run.sh abm_validation`).
 
+- **Fase 5, 1ª entrega — Dados**: o Laboratório, o Comparador e as missões exportam um ZIP com as séries, a lista de casos, a árvore de
+  transmissão e os metadados, para R, Python ou planilha. O arquivo pode ser reaberto no Laboratório e refaz a mesma rodada.
+
 ## Estrutura
 
 ```
 core/      núcleo de simulação, sem dependência de cenas (testável headless)
   abm/     simulação baseada em agentes (behaviors/: movimento e infecciosidade por perfil)
+  data_io/ exportação dos dados e leitura de um experimento exportado
 models/    definições de modelos em JSON (um arquivo por modelo)
 data/      populações (populacoes/), mapas com lugares (mapas/), ações prontas (cenarios/), tutoriais (tutoriais/) e missões (missoes/)
 ui/        componentes de interface

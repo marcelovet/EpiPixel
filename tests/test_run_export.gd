@@ -55,6 +55,21 @@ func test_tables_agree_with_the_screen() -> void:
 		var ongoing := cases.filter(func(r: Dictionary) -> bool: return r["end_reason"] == "ongoing")
 		assert_eq(ongoing.size(), sim.counts[1], "em curso = infecciosos agora")
 		assert_true(ongoing.all(func(r: Dictionary) -> bool: return r["t_end"] == ""), "sem fim")
+		# Refeita só com a lista de casos, a curva fica entre contar ou não as infecções datadas em t.
+		var outside := 0
+		for row in abm:
+			if row["replica"] != "0":
+				continue
+			var t := float(row["t"])
+			var low := 0
+			var high := 0
+			for c in cases:
+				var began := float(c["t_infection"])
+				var stop := INF if c["t_end"] == "" else float(c["t_end"])
+				low += 1 if (c["origin"] == "initial" or began < t - 1e-6) and stop > t + 1e-6 else 0
+				high += 1 if began <= t + 1e-6 and stop >= t - 1e-6 else 0
+			outside += 0 if low <= float(row["I"]) and float(row["I"]) <= high else 1
+		assert_eq(outside, 0, "curva refeita pela lista de casos")
 		var edges := _table(files["transmissao.csv"])
 		assert_eq(edges.size(), sim.ev_t.size(), "toda infecção local tem quem transmitiu")
 		for e in edges:

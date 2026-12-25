@@ -211,3 +211,15 @@ O cenário A é o que está no Laboratório. Escolha o fator que muda em B.
 45. **O mapa protege?** No Laboratório, escolha a população *Vila rural*. No Comparador, troque o mapa por *Campo aberto*. Sem os
     lugares, os casos sobem de 184 para cerca de 730 (100 réplicas). As matrizes de transmissão digitadas são iguais. O que os lugares
     impedem?
+
+## Experimentos sugeridos com os dados exportados (Fase 5)
+
+Os dois usam o SIR padrão (seed 1) no Laboratório. O `LEIA-ME.txt` do ZIP descreve as colunas e traz um exemplo em R e em Python.
+
+46. **Quanto dura a infecção?** Avance até o dia 20 e exporte. Em `casos.csv`, calcule a média de `t_end − t_infectious` só de quem já se
+    curou: 3,9 dias. Exporte de novo no fim da epidemia: 10,2 dias, perto do valor usado (1/γ = 10). Por que a primeira conta erra tanto?
+    No dia 20, 219 dos 408 infectados ainda não se curaram, e são justamente os de infecção longa que faltam. Agora some o tempo infeccioso de
+    todos até o dia 20, curados ou não, e divida pelo número de curas: 9,2 dias. Por que essa conta funciona melhor?
+47. **Quem infecta quem.** Com o arquivo do fim da epidemia, conte em `transmissao.csv` quantos casos cada infecção gerou. A média é quase 1
+    (0,99), e não R₀ = 3. Por quê? Pista: toda infecção, menos as cinco iniciais, foi gerada por outra. Refaça a conta só com quem
+    se infectou nos primeiros 5 dias: 2,7 (22 infecções, então varia muito de uma seed para outra).

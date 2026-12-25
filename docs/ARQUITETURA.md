@@ -95,6 +95,15 @@ scenes/main.gd (Laboratório) ◄───────────────�
 - **Avaliação**: `MissionEvaluation` roda o plano em 100 réplicas em segundo plano, com seeds que dependem só da missão: o mesmo plano
   recebe sempre a mesma nota. A calibração é sempre a da seed da missão; cada tentativa muda só a rodada visível.
 - **Progresso**: `user://progresso.json` guarda os ids dos tutoriais concluídos e as melhores estrelas de cada missão.
+- **`core/data_io/`**: `RunExport` monta os arquivos como texto (séries, casos, transmissões, avaliação e `metadados.json`);
+  `ZipFile` grava e lê; `ExperimentFile` reabre um experimento. O arquivo vem de fora, então tipos, ids e faixas são conferidos
+  antes de qualquer cálculo, os nomes na tela só podem ser chaves de tradução e nada é avaliado como expressão. `ui/data_files`
+  cuida das janelas (no navegador, gravar é baixar).
+- **Registro das infecções**: `AbmSim.case_*` tem uma linha por infecção: casos iniciais e, depois, os eventos `ev_*`, na mesma ordem.
+  Guarda começo da fase infecciosa, fim, motivo do fim e a linha de quem transmitiu. Não usa números aleatórios: as rodadas
+  são as mesmas de antes do registro.
+- **`calibration_seed`**: numa missão, a calibração é a da primeira tentativa e só a rodada muda. A seed da calibração vai no arquivo
+  exportado, com os limites de recursos, para a rodada poder ser refeita no Laboratório.
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o
   diagrama são desenhados com `_draw()`.
 - **`scenes/main.gd`**: o Laboratório; liga núcleo e interface. Constrói a
