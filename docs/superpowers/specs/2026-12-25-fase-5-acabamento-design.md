@@ -1,6 +1,6 @@
 # Fase 5 — Acabamento (proposta de design)
 
-**Situação: proposta, à espera de aprovação.** Nada foi implementado.
+**Situação: aprovada em 25/12/2026, com as quatro recomendações da seção 7.** Implementação em três entregas (seção 5).
 
 ## Intenção
 
