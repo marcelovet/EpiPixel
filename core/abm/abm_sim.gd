@@ -25,6 +25,9 @@ const FRESH_WEIGHT := 1.5
 ## no máximo 0,3% do esperado na varredura da faixa dos controles (§6.1).
 const MAX_RATE_STEP := 0.05
 
+## Como terminou uma infecção.
+enum CaseEnd { ONGOING, RECOVERED, DEATH, CULLED }
+
 var rules: AbmRules
 var config: AbmConfig
 var dt: float
@@ -78,6 +81,21 @@ var ev_x := PackedFloat32Array()
 var ev_y := PackedFloat32Array()
 var ev_species := PackedInt32Array()
 var ev_source_species := PackedInt32Array()
+## Uma linha por infecção: os casos iniciais e, depois deles, os eventos, na mesma ordem.
+## Indivíduo, tempo, começo da fase infecciosa e fim (NAN = ainda não), linha da infecção de
+## quem transmitiu (−1 = inicial ou de fora), zona onde mora (−1 = nenhuma) e posição.
+var case_agent := PackedInt32Array()
+var case_species := PackedInt32Array()
+var case_t := PackedFloat64Array()
+var case_onset := PackedFloat64Array()
+var case_end := PackedFloat64Array()
+var case_reason := PackedByteArray()
+var case_source := PackedInt32Array()
+var case_home := PackedInt32Array()
+var case_x := PackedFloat32Array()
+var case_y := PackedFloat32Array()
+## Por agente: linha da infecção em curso (−1 = nenhuma).
+var _case := PackedInt32Array()
 
 ## Por espécie: agentes, movimento e modificador de contato.
 var members: Array[PackedInt32Array] = []
@@ -161,6 +179,12 @@ func _init(abm_rules: AbmRules, abm_config: AbmConfig, step: float, horizon: flo
 	if not config.actions.is_empty():
 		control = AbmControl.new(self)
 	_settle()
+	_case.resize(n)
+	_case.fill(-1)
+	for a in index_ids:
+		_open_case(a, 0.0, -1)
+		if rules.infectivity[comp[a]] > 0.0:
+			case_onset[-1] = 0.0
 	prev_x = px.duplicate()
 	prev_y = py.duplicate()
 	_record()
@@ -522,6 +546,7 @@ func _infect(i: int, time: float, hazard: float) -> void:
 	ev_y.append(py[i])
 	ev_species.append(species[i])
 	ev_source_species.append(h)
+	_open_case(i, time, _case[source] if source >= 0 else -1)
 	_move_to(i, rules.contact_dest[s][pick / g_count], time)
 	_fresh[i] = 1 if rules.infectivity[comp[i]] > 0.0 else 0
 
@@ -535,6 +560,7 @@ func import_case(i: int, dest: int, time: float) -> void:
 	ev_y.append(py[i])
 	ev_species.append(species[i])
 	ev_source_species.append(-1)
+	_open_case(i, time, -1)
 	_move_to(i, dest, time)
 	_fresh[i] = 1 if rules.infectivity[comp[i]] > 0.0 else 0
 
@@ -566,7 +592,42 @@ func _pick_infector(i: int, h: int) -> int:
 	return -1
 
 
+func _open_case(i: int, time: float, source: int) -> void:
+	_case[i] = case_agent.size()
+	case_agent.append(agent_id[i])
+	case_species.append(species[i])
+	case_t.append(time)
+	case_onset.append(NAN)
+	case_end.append(NAN)
+	case_reason.append(CaseEnd.ONGOING)
+	case_source.append(source)
+	var homes := movers[species[i]].residences()
+	case_home.append(homes[i] if not homes.is_empty() else -1)
+	case_x.append(px[i])
+	case_y.append(py[i])
+
+
+## Atualiza a infecção em curso de i, que passa ao slot `dest` (ou morre).
+func _follow_case(i: int, dest: int, time: float) -> void:
+	var row := _case[i]
+	if row < 0:
+		return
+	if dest == AbmRules.DEATH or rules.infected[dest] == 0:
+		_close_case(i, time, CaseEnd.DEATH if dest == AbmRules.DEATH else CaseEnd.RECOVERED)
+	elif is_nan(case_onset[row]) and rules.infectivity[dest] > 0.0:
+		case_onset[row] = time
+
+
+func _close_case(i: int, time: float, reason: CaseEnd) -> void:
+	case_end[_case[i]] = time
+	case_reason[_case[i]] = reason
+	# O abatido ainda pode ser sorteado como infectante, pela última medida de pressão.
+	if reason != CaseEnd.CULLED:
+		_case[i] = -1
+
+
 func _move_to(i: int, dest: int, time: float) -> void:
+	_follow_case(i, dest, time)
 	counts[comp[i]] -= 1
 	if dest == AbmRules.DEATH:
 		dest = rules.birth_slot(species[i])
@@ -592,6 +653,8 @@ func remove_agent(i: int) -> void:
 	comp[i] = rules.slots
 	counts[rules.slots] += 1
 	exit_time[i] = INF
+	if _case[i] >= 0:
+		_close_case(i, t, CaseEnd.CULLED)
 	if control != null:
 		control.on_move(self, i)
 
