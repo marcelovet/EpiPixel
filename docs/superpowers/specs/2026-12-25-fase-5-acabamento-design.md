@@ -105,7 +105,7 @@ nada a mais: as 12 combinações de controle devem continuar idênticas.
 
 ### Cores
 
-Simulei os três tipos de daltonismo (matrizes de Machado, Oliveira & Fernandes, 2009, citadas de memória, a conferir) e medi a
+Simulei os três tipos de daltonismo (matrizes de Machado, Oliveira & Fernandes, 2009, conferidas na [página dos autores](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)) e medi a
 distância entre as cores dos compartimentos (ΔE 1976; abaixo de uns 10, difíceis de separar em linhas finas):
 
 | Par | Visão comum | Pior caso |
@@ -118,6 +118,8 @@ distância entre as cores dos compartimentos (ΔE 1976; abaixo de uns 10, difíc
 As formas já separam os estados no mapa e na legenda, mas entre dois marcadores uma linha do gráfico só tem a cor. Proponho uma opção
 **Cores para daltônicos**, que troca as cores dos compartimentos em todas as telas de uma vez, com teste exigindo ΔE ≥ 20 em todos os
 pares e nos três tipos. A paleta atual continua padrão. As sprites não mudam: o estado é desenhado por cima.
+
+*Resultado:* a paleta nova tem ΔE ≥ 34 em todos os pares e contra o fundo do gráfico, na visão comum e nos três tipos.
 
 ### Leitura e controle
 

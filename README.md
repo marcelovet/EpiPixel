@@ -1,5 +1,7 @@
 # EpiPixel
 
+*[Short version in English](README.en.md)*
+
 Simulador didático, em pixel art, de modelos compartimentais de doenças
 infecciosas (SIR e variações), feito em **Godot 4.8 / GDScript**. Público-alvo:
 graduação e pós-graduação em medicina veterinária, medicina, saúde pública e
@@ -47,6 +49,11 @@ Especificação completa: [`instructions.md`](instructions.md).
   é repetido em 100 epidemias. No Laboratório, as ações podem ser arrastadas no gráfico, e a vacina pode ir só para quem frequenta
   a escola ou o trabalho.
 
+- **Fase 5, 1ª entrega — Dados**: o Laboratório, o Comparador e as missões exportam um ZIP com as séries, a lista de casos, a árvore de
+  transmissão e os metadados, para R, Python ou planilha. O arquivo pode ser reaberto no Laboratório e refaz a mesma rodada.
+- **Fase 5, 2ª entrega — Inglês e acessibilidade**: português e inglês, letras em 100, 125 e 150%, cores para daltônicos, menos
+  movimento, uso completo pelo teclado e resumo do gráfico em texto.
+
 ## Como executar
 
 ```bash
@@ -64,11 +71,8 @@ tests/run.sh
 O script importa o projeto, roda `res://tests/run_tests.gd` e sai com código ≠ 0
 se algum teste falhar ou se houver erro de script. Para outro binário do Godot,
 defina `GODOT=/caminho/do/godot`. Para rodar só alguns testes: `tests/run.sh ode`.
-A suíte completa leva cerca de 24 minutos, quase todo o tempo na validação estatística do
+A suíte completa leva cerca de 25 minutos, quase todo o tempo na validação estatística do
 ABM (`tests/run.sh abm_validation`).
-
-- **Fase 5, 1ª entrega — Dados**: o Laboratório, o Comparador e as missões exportam um ZIP com as séries, a lista de casos, a árvore de
-  transmissão e os metadados, para R, Python ou planilha. O arquivo pode ser reaberto no Laboratório e refaz a mesma rodada.
 
 ## Estrutura
 
@@ -79,11 +83,11 @@ core/      núcleo de simulação, sem dependência de cenas (testável headless
 models/    definições de modelos em JSON (um arquivo por modelo)
 data/      populações (populacoes/), mapas com lugares (mapas/), ações prontas (cenarios/), tutoriais (tutoriais/) e missões (missoes/)
 ui/        componentes de interface
-assets/    pixel art (CC BY 4.0)
+assets/    pixel art (CC BY 4.0) e a fonte DejaVu
 scenes/    cenas: game (menu e modos), main (Laboratório), comparator e mission_play
-i18n/      traduções (chaves → texto)
+i18n/      textos em português e inglês (chaves → texto)
 tests/     testes headless
-docs/      EQUACOES.md, ARQUITETURA.md, CREDITS.md, GUIA_DIDATICO.md
+docs/      EQUACOES.md, ARQUITETURA.md, CREDITS.md, GUIA_DIDATICO.md, GLOSSARIO.md (termos pt–en)
 ```
 
 Para adicionar um modelo, basta criar um novo JSON em `models/` (veja

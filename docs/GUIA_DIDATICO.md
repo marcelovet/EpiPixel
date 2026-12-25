@@ -5,6 +5,24 @@ Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
 Os números das rodadas de agentes foram obtidos no programa de Linux. No navegador, a mesma seed pode dar outra rodada, com números
 diferentes; a curva da EDO é a mesma. Para a turma toda ver a mesma rodada, use a mesma versão do jogo e o mesmo sistema.
 
+## Idioma e acessibilidade (Fase 5)
+
+No fim do menu. As escolhas ficam gravadas no computador.
+
+| Opção | O que faz |
+|---|---|
+| Idioma | Português ou inglês, inclusive nos números. Este guia existe só em português; os termos nos dois idiomas estão em [`GLOSSARIO.md`](GLOSSARIO.md) |
+| Texto | 100, 125 ou 150%. Em sala, projetado, 125% ajuda quem senta ao fundo |
+| Cores para daltônicos | Troca as cores dos compartimentos. As formas (círculo, triângulo, quadrado...) não mudam |
+| Menos movimento | Os indivíduos pulam de um passo a outro, sem deslizar nem andar |
+
+**Teclado.** *Tab* e setas percorrem os controles, *Enter* aciona. Espaço toca ou pausa, ponto avança um dia. No gráfico, as setas movem o
+cursor um dia (dez com *Shift*), *Home* e *End* vão às pontas. No mapa, as setas passam de um infectado a outro, e *Enter* abre a ficha.
+Com o mapa de agentes ligado, o tempo só avança.
+
+**Resumo do gráfico.** No Laboratório, à direita, uma frase diz o pico, o dia e o total de casos. Serve a quem usa leitor de tela, e como
+modelo para pedir que a turma descreva um gráfico em palavras.
+
 ## Tutoriais do jogo (Fase 4)
 
 No menu, em *Tutoriais*. Cada um leva uns 10 minutos e segue a mesma ordem: prever, experimentar, explicar com a equação e responder a

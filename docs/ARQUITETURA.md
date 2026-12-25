@@ -104,6 +104,13 @@ scenes/main.gd (Laboratório) ◄───────────────�
   são as mesmas de antes do registro.
 - **`calibration_seed`**: numa missão, a calibração é a da primeira tentativa e só a rodada muda. A seed da calibração vai no arquivo
   exportado, com os limites de recursos, para a rodada poder ser refeita no Laboratório.
+- **Preferências**: `Settings` (em `core/`) guarda idioma, tamanho do texto, cores e menos movimento em `user://opcoes.json`. Trocar uma
+  opção no menu refaz as telas (`Game.apply_options`) e devolve o cenário ao Laboratório. Todo tamanho de letra passa por
+  `Settings.font`, e a cor de um compartimento, por `CompartmentDef.color`.
+- **Idiomas**: um CSV por idioma, com as mesmas chaves e os mesmos marcadores, na mesma ordem (`test_translation.gd`). Termos em
+  [`GLOSSARIO.md`](GLOSSARIO.md). As mensagens sobre erros nos arquivos que vêm com o jogo só interessam a quem desenvolve e ficam em português.
+- **Teclado**: `FocusRing` desenha a moldura do foco, só quando a última entrada foi pelo teclado. O gráfico emite `cursor_requested`, e o
+  mapa, `agent_clicked`, como fazem com o mouse.
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o
   diagrama são desenhados com `_draw()`.
 - **`scenes/main.gd`**: o Laboratório; liga núcleo e interface. Constrói a
