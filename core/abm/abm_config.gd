@@ -68,9 +68,15 @@ var budget: Dictionary = {}
 var barrier: float = 0.0
 var replicas: int = 20
 var seed: int = 1
+## Seed da calibração, quando não é a da rodada (tentativas de uma missão); −1 = a mesma.
+var calibration_seed: int = -1
 ## Aquecimento da calibração: passos de movimento e agentes focais por passo.
 var warmup_steps: int = 30
 var warmup_focal: int = 250
+
+
+func seed_for_calibration() -> int:
+	return calibration_seed if calibration_seed >= 0 else seed
 
 
 ## Troca o mapa: o tamanho do mundo e o raio de contato vêm dele (null = campo aberto).
@@ -104,7 +110,7 @@ func ensure_profiles(count: int) -> void:
 func copy() -> AbmConfig:
 	var c := AbmConfig.new()
 	for prop in ["world_w", "world_h", "radius", "map", "kernel", "calibrated", "contact_rule",
-			"p_contact", "replicas", "seed", "warmup_steps", "warmup_focal", "barrier"]:
+			"p_contact", "replicas", "seed", "calibration_seed", "warmup_steps", "warmup_focal", "barrier"]:
 		c.set(prop, get(prop))
 	for a in actions:
 		c.actions.append(a.copy())

@@ -74,7 +74,7 @@ func plan(model: CompiledModel, abm_config: AbmConfig, step: float, horizon: flo
 			closed.actions.clear()
 			closed.closed_kinds = kinds
 			closed.barrier = barrier
-			var measured := AbmCalibration.measure(r, closed, step, abm_config.seed)
+			var measured := AbmCalibration.measure(r, closed, step, abm_config.seed_for_calibration())
 			for k in measured.size():
 				measured[k] = measured[k] / c_bar[k] if c_bar[k] > 0.0 else 1.0
 			_closure_cache[key] = measured
@@ -121,12 +121,12 @@ func _home_ratio(r: AbmRules, abm_config: AbmConfig, step: float, g: int) -> flo
 	if not _closure_cache.has(key):
 		var free := abm_config.copy()
 		free.actions.clear()
-		_closure_cache[key] = AbmCalibration.stay_home_ratio(r, free, step, abm_config.seed, g)
+		_closure_cache[key] = AbmCalibration.stay_home_ratio(r, free, step, abm_config.seed_for_calibration(), g)
 	return _closure_cache[key]
 
 
 func _calibrate(r: AbmRules, abm_config: AbmConfig, step: float) -> void:
-	var key := "%s|%s|%d|%s|%d|%s" % [r.species_agents, abm_config.radius, abm_config.kernel, step, abm_config.seed,
+	var key := "%s|%s|%d|%s|%d|%s" % [r.species_agents, abm_config.radius, abm_config.kernel, step, abm_config.seed_for_calibration(),
 		abm_config.map.id if abm_config.map != null else ""]
 	for g in r.species:
 		key += "|" + r.species_id(g) + abm_config.profile(g).movement_key()
@@ -135,12 +135,12 @@ func _calibrate(r: AbmRules, abm_config: AbmConfig, step: float) -> void:
 	cv2 = PackedFloat64Array()
 	contacts_error = PackedFloat64Array()
 	if abm_config.map != null:
-		var places := AbmCalibration.measure_places(r, abm_config, step, abm_config.seed)
+		var places := AbmCalibration.measure_places(r, abm_config, step, abm_config.seed_for_calibration())
 		c_bar = places["contacts"]
 		cv2 = places["cv2"]
 		contacts_error = places["relative_error"]
 	else:
-		c_bar = AbmCalibration.measure(r, abm_config, step, abm_config.seed)
+		c_bar = AbmCalibration.measure(r, abm_config, step, abm_config.seed_for_calibration())
 	contacts_mean = _mean_contacts(r, c_bar)
 	_calibration_key = key
 

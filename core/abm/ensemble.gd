@@ -7,6 +7,7 @@ extends RefCounted
 ##   (incidência); inf_mean/inf_lo/inf_hi (infecciosos); lo/hi = percentis 2,5 e 97,5
 ##   pontuais; cases (novos casos), peaks e peak_times por réplica (NAN
 ##   no dia do pico das que se apagaram cedo: não houve epidemia); r0_emergent por réplica; early_extinct; n;
+##   runs: cada réplica (t, totals, incidence, cumulative, rt), para a exportação;
 ##   places (só com mapa): infecções por tipo de lugar, somadas nas réplicas;
 ##   baseline (se paired): efeito das medidas em cada réplica e custos (_aggregate_pairs);
 ##   reference (se reference_runs > 0): modelo estocástico sem espaço, com
@@ -137,6 +138,8 @@ func _run_replica(i: int) -> void:
 		"r0": AbmMetrics.emergent_r0(sim),
 		"early": AbmMetrics.early_extinct(sim, EARLY_FRACTION),
 		"places": AbmMetrics.infections_by_place(sim),
+		"cumulative": sim.recorder.cumulative,
+		"rt": AbmMetrics.cohort_rt(sim),
 	}
 	if sim.control != null:
 		out["costs"] = PackedFloat64Array([sim.control.doses, sim.control.isolated_days, sim.control.home_days,
@@ -265,6 +268,7 @@ func _aggregate() -> void:
 		mean.append(band[0])
 		lo.append(band[1])
 		hi.append(band[2])
+	result["runs"] = _runs
 	result["mean"] = mean
 	result["lo"] = lo
 	result["hi"] = hi

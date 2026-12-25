@@ -72,6 +72,7 @@ var _indicators: IndicatorsPanel
 var _results: VBoxContainer
 var _abm_panel: AbmPanel
 var _actions_panel: ActionsPanel
+var data_files: DataFiles
 var _world: WorldView
 var _inspector: Inspector
 var _level_select: OptionButton
@@ -201,6 +202,33 @@ func load_scenario(source: Scenario) -> void:
 	_update_description()
 	_setup_params()
 	recompute()
+
+
+## Os dados do que está na tela: a EDO, a rodada até o dia atual e as réplicas já prontas.
+func run_export() -> RunExport:
+	var out := RunExport.new()
+	out.scenario = scenario()
+	out.model = model
+	out.ode = recorder
+	out.free_ode = free_recorder
+	out.ode_represents_actions = timeline.represented
+	out.step = effective_dt
+	if _abm_active():
+		out.sim = abm.sim
+		out.replicas = abm.ensemble_result
+	return out
+
+
+func export_data() -> void:
+	if model == null or model.error != "":
+		return
+	var out := run_export()
+	var summary := tr("EXPORT_ODE_ONLY")
+	if out.sim != null:
+		summary = tr("EXPORT_SUMMARY") % [Fmt.num(out.sim.t, 0), out.sim.case_agent.size(), out.replicas.get("runs", []).size()]
+		if abm.ensemble != null:
+			summary += " " + tr("EXPORT_REPLICAS_RUNNING")
+	data_files.save(out.files(), "epipixel_" + definition.id, summary)
 
 
 func population_count() -> int:
@@ -407,6 +435,8 @@ func _restart_abm(warnings: PackedStringArray) -> void:
 	if saturation > SATURATION_WARNING:
 		warnings.append(tr("WARN_SATURATION") % Fmt.pct(saturation))
 	_warn_capacity(warnings)
+	if not abm.config.budget.is_empty():
+		warnings.append(tr("WARN_BUDGET"))
 
 
 ## Avisa se alguma espécie passa da capacidade das moradias ou baias do mapa.
@@ -832,6 +862,15 @@ func _build_ui() -> void:
 	_reparam_check.tooltip_text = tr("UI_REPARAM_TIP")
 	_reparam_check.toggled.connect(set_reparam)
 	top.add_child(_reparam_check)
+	data_files = DataFiles.new()
+	data_files.experiment_opened.connect(load_scenario)
+	add_child(data_files)
+	top.add_child(GameUi.export_button(export_data))
+	var open := Button.new()
+	open.text = tr("OPEN_EXPERIMENT")
+	open.tooltip_text = tr("OPEN_EXPERIMENT_TIP")
+	open.pressed.connect(data_files.ask_experiment)
+	top.add_child(open)
 
 	_description = Label.new()
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

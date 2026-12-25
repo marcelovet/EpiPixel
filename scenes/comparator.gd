@@ -28,6 +28,7 @@ var playing: bool = false
 var speed: float = 1.0
 ## Dia comum às duas rodadas.
 var clock: float = 0.0
+var data_files: DataFiles
 var runs: Array[ScenarioRun] = [null, null]
 var controllers: Array[AbmController] = []
 
@@ -194,6 +195,36 @@ func _stop_playing() -> void:
 	_time.set_playing(false)
 
 
+## Os arquivos dos dois cenários, em pastas A e B.
+func export_files() -> Dictionary:
+	var out := {}
+	for k in 2:
+		var run := runs[k]
+		var data := RunExport.new()
+		data.scenario = [a, b][k]
+		data.model = run.model
+		data.ode = run.recorder
+		data.free_ode = run.free_recorder
+		data.ode_represents_actions = run.timeline.represented
+		data.step = run.effective_dt
+		data.sim = controllers[k].sim
+		data.replicas = controllers[k].ensemble_result
+		data.extra = {"comparison": "AB"[k], "factor": factor.id}
+		var files := data.files()
+		for name: String in files:
+			out["%s/%s" % ["AB"[k], name]] = files[name]
+	return out
+
+
+func export_data() -> void:
+	if runs[0] == null or runs[1] == null or runs[0].failed or runs[1].failed:
+		return
+	if _pending >= 0.0:
+		apply_now()
+	data_files.save(export_files(), "epipixel_comparacao", tr("EXPORT_COMPARISON") % [Fmt.num(clock, 0),
+		controllers[0].ensemble_result.get("runs", []).size(), controllers[1].ensemble_result.get("runs", []).size()])
+
+
 # --- Resultados -----------------------------------------------------------------
 
 func _refresh() -> void:
@@ -321,6 +352,9 @@ func _build_ui() -> void:
 	edit.tooltip_text = tr("COMPARE_EDIT_TIP")
 	edit.pressed.connect(func() -> void: lab_requested.emit())
 	top.add_child(edit)
+	data_files = DataFiles.new()
+	add_child(data_files)
+	top.add_child(GameUi.export_button(export_data))
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)

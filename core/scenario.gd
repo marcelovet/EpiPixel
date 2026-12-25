@@ -183,6 +183,11 @@ func to_dict() -> Dictionary:
 		"profiles": profiles}
 	for field: String in CONFIG_FIELDS:
 		abm[field] = config.get(field)
+	# Só o que veio de uma missão tem isto.
+	if config.calibration_seed >= 0:
+		abm["calibration_seed"] = config.calibration_seed
+	if not config.budget.is_empty():
+		abm["budget"] = config.budget.duplicate()
 	return {"model": definition.id, "values": values.duplicate(), "density": density, "vital": vital,
 		"population": population.to_dict() if population != null else null,
 		"map": config.map.id if config.map != null else "", "abm": abm,
@@ -229,6 +234,8 @@ func _read_abm(d: Dictionary) -> void:
 	for field: String in CONFIG_FIELDS:
 		if d.has(field):
 			config.set(field, type_convert(d[field], typeof(config.get(field))))
+	config.calibration_seed = int(d.get("calibration_seed", -1))
+	config.budget = (d.get("budget", {}) as Dictionary).duplicate()
 	config.kernel = maxi(0, KERNEL_IDS.find(d.get("kernel", ""))) as AbmConfig.Kernel
 	if d.has("contact_rule"):
 		config.contact_rule = maxi(0, RULE_IDS.find(d["contact_rule"])) as AbmConfig.ContactRule

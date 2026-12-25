@@ -776,3 +776,68 @@ MISSION_FATIGUE_BRIEF,"São 600 pessoas e nenhuma vacina: só máscaras. Quase t
 MISSION_FATIGUE_GOAL,"nunca mais de %s infecciosos ao mesmo tempo, em 150 dias, contando uma segunda onda."
 MISSION_FATIGUE_TOOL1,"Até duas campanhas. Nove de cada 10 pessoas começam a usar; a máscara corta metade da transmissão."
 MISSION_FATIGUE_LESSON,"Medidas longas perdem força. Começar no primeiro dia gasta a adesão enquanto há poucos casos, e a onda vem quando as pessoas já desistiram. Uma campanha na subida e outra perto do pico funcionam melhor que uma só, longa."
+EXPORT_BUTTON,"Exportar dados"
+EXPORT_TIP,"Grava um ZIP com as séries, a lista de casos, as transmissões e tudo o que é preciso para repetir a simulação. Para analisar no R, no Python ou numa planilha."
+EXPORT_TITLE,"Dados"
+EXPORT_DONE,"Gravado: %s.
+%s"
+EXPORT_FAILED,"Não foi possível gravar o arquivo: %s."
+EXPORT_ODE_ONLY,"Só a EDO, porque os agentes estão desligados."
+EXPORT_SUMMARY,"A EDO, a rodada da tela até o dia %s (%d infecções, com as iniciais) e %d réplicas."
+EXPORT_REPLICAS_RUNNING,"As réplicas ainda estavam rodando: para incluí-las, espere e exporte de novo."
+EXPORT_COMPARISON,"Pastas A e B, com as rodadas até o dia %s e as réplicas (%d em A, %d em B)."
+EXPORT_MISSION,"A sua rodada (%d infecções, com as iniciais), a EDO e o resultado do plano em %d epidemias."
+OPEN_EXPERIMENT,"Abrir experimento"
+OPEN_EXPERIMENT_TIP,"Abre um ZIP exportado (ou o metadados.json dele) e refaz a mesma simulação, com a mesma seed. O que está na tela é substituído."
+OPEN_FAILED,"Não foi possível abrir o experimento: %s."
+WARN_BUDGET,"Este experimento veio de uma missão: os limites de recursos dela continuam valendo para os agentes. A EDO não os conhece."
+EXPORT_README,"DADOS DO EPIPIXEL
+
+Doença hipotética, só para ensino. Tempo em dias. Colunas separadas por vírgula, decimais com ponto. Campo vazio = não se aplica ou ainda não aconteceu.
+
+ARQUIVOS
+serie_edo.csv: o modelo de equações, com as medidas (se houver).
+serie_edo_sem_medidas.csv: a mesma epidemia sem as medidas (só se houver medidas).
+serie_abm.csv: os agentes. replica 0 é a rodada da tela, até o dia em que você exportou; 1, 2, 3... são as réplicas.
+casos.csv: uma linha por infecção da rodada da tela.
+transmissao.csv: quem infectou quem, na rodada da tela.
+avaliacao.csv: o resultado do plano em cada epidemia (só nas missões).
+metadados.json: tudo o que define a simulação. Abra este arquivo, ou o ZIP inteiro, em Laboratório > Abrir experimento.
+
+SÉRIES
+t: dia. S, E, I, R, V: indivíduos em cada compartimento (com várias espécies, S_human, S_dog...).
+incidence: novas infecções por dia. Nos agentes, é a média do último dia.
+cumulative_infections: novas infecções desde o início, sem contar os casos iniciais.
+rt: na EDO, o número efetivo de reprodução naquele instante. Nos agentes, a média de casos secundários de quem se infectou naquele dia. São definições diferentes.
+
+CASOS
+infection_id: a infecção. Com reinfecção, o mesmo indivíduo aparece em mais de uma linha.
+agent_id, species: o indivíduo. group: onde mora (casa, baia, pasto ou refúgio) quando se infectou.
+t_infection: dia da infecção. t_infectious: dia em que começou a transmitir. t_end: dia em que a infecção terminou.
+end_reason: recovered (curou), death (morreu), culled (abatido), ongoing (ainda infectado).
+origin: initial (caso inicial), contact (pegou de alguém), imported (veio de fora).
+infector_id, infector_infection_id: quem transmitiu, e em qual infecção.
+x, y, place: posição (em tiles) e tipo de lugar da infecção; outside = fora dos lugares.
+
+CUIDADO COM AS INFECÇÕES EM CURSO
+Quem ainda está infectado (ongoing) não tem t_end e ainda pode transmitir. Descartar essas linhas, ou tratá-las como curadas, encurta o período infeccioso. E contar os casos secundários de quem se infectou há pouco subestima a média e a dispersão k. Exporte no fim da epidemia ou use métodos para dados censurados.
+
+EXEMPLO EM R
+casos <- read.csv(""casos.csv"")
+arestas <- read.csv(""transmissao.csv"")
+fim <- casos[casos$end_reason != ""ongoing"", ]
+mean(fim$t_end - fim$t_infectious, na.rm = TRUE)      # período infeccioso
+mean(arestas$t_infection - arestas$t_infector)        # intervalo de geração
+z <- table(factor(arestas$infector_infection_id, levels = casos$infection_id))
+mean(z); var(as.vector(z))                            # casos secundários
+
+EXEMPLO EM PYTHON (com pandas)
+import pandas as pd
+casos = pd.read_csv(""casos.csv"")
+arestas = pd.read_csv(""transmissao.csv"")
+fim = casos[casos.end_reason != ""ongoing""]
+print((fim.t_end - fim.t_infectious).mean())
+print((arestas.t_infection - arestas.t_infector).mean())
+z = arestas.infector_infection_id.value_counts().reindex(casos.infection_id, fill_value=0)
+print(z.mean(), z.var())
+"

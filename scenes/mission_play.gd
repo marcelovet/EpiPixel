@@ -28,6 +28,7 @@ var playing: bool = false
 var speed: float = 1.0
 ## Tentativa atual: muda só a seed da rodada visível.
 var attempt: int = 0
+var data_files: DataFiles
 
 var _model: CompiledModel
 var _rushing: bool = false
@@ -49,6 +50,8 @@ func _ready() -> void:
 	abm = AbmController.new()
 	abm.full_report = false
 	add_child(abm)
+	data_files = DataFiles.new()
+	add_child(data_files)
 	_build_ui()
 
 
@@ -83,6 +86,7 @@ func _begin() -> void:
 	abm.config.actions = _events()
 	# A calibração é sempre a da seed da missão; a tentativa muda só esta rodada.
 	abm.config.seed = mission.scenario.config.seed + attempt
+	abm.config.calibration_seed = mission.scenario.config.seed
 	abm.rewind()
 	_set_playing(false)
 	_build_plan_panel()
@@ -168,6 +172,29 @@ func _finish(outcome: Dictionary) -> void:
 	_build_result_panel()
 	_refresh()
 	graded.emit(result["stars"])
+
+
+## Os dados da missão terminada: a rodada, a EDO com o plano e a avaliação.
+func run_export() -> RunExport:
+	var out := RunExport.new()
+	out.scenario = mission.scenario.copy()
+	out.scenario.config = abm.config.copy()
+	out.scenario.actions.append_array(decisions)
+	out.model = _ode.model
+	out.ode = _ode.recorder
+	out.free_ode = _ode.free_recorder
+	out.ode_represents_actions = _ode.timeline.represented
+	out.step = _ode.effective_dt
+	out.sim = abm.sim
+	out.evaluation = result
+	out.extra = {"mission": mission.id, "attempt": attempt + 1, "goal_measure": mission.measure, "goal_limit": mission.limit,
+		"cost_measure": mission.cost}
+	return out
+
+
+func export_data() -> void:
+	data_files.save(run_export().files(), "epipixel_missao_" + mission.id,
+		tr("EXPORT_MISSION") % [abm.sim.case_agent.size(), result["n"]])
 
 
 func _drop_evaluation() -> void:
@@ -502,6 +529,7 @@ func _build_result_panel() -> void:
 	again.tooltip_text = tr("MISSION_RETRY_TIP")
 	again.pressed.connect(retry)
 	_panel.add_child(again)
+	_panel.add_child(GameUi.export_button(export_data))
 	if has_next:
 		var following := Button.new()
 		following.text = tr("MISSION_NEXT")

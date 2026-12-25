@@ -69,10 +69,14 @@ func wait() -> void:
 	_aggregate()
 
 
+func replica_seed(i: int) -> int:
+	return Ensemble.replica_seed(hash(mission.id), i)
+
+
 func _run_replica(i: int) -> void:
 	if _cancel.cancelled:
 		return
-	var sim := AbmSim.new(_rules, _config, _dt, _t_max, Ensemble.replica_seed(hash(mission.id), i), _c_bar)
+	var sim := AbmSim.new(_rules, _config, _dt, _t_max, replica_seed(i), _c_bar)
 	sim.idle_skip = true
 	sim.cancel = _cancel
 	sim.run()
@@ -88,14 +92,20 @@ func _aggregate() -> void:
 	if _cancel.cancelled:
 		return
 	var values := PackedFloat64Array()
+	var costs := PackedFloat64Array()
+	var seeds := PackedInt64Array()
+	var met := PackedByteArray()
 	var successes := 0
 	var cost := 0.0
 	for run: Vector2 in _runs:
 		values.append(run.x)
-		successes += 1 if mission.success(run.x) else 0
+		costs.append(run.y)
+		seeds.append(replica_seed(seeds.size()))
+		met.append(1 if mission.success(run.x) else 0)
+		successes += met[-1]
 		cost += run.y / _n
 	var rate := float(successes) / _n
-	result = {"n": _n, "successes": successes, "rate": rate, "values": values, "cost": cost, "stars": mission.stars(rate, cost)}
+	result = {"n": _n, "successes": successes, "rate": rate, "values": values, "costs": costs, "seeds": seeds, "met": met, "cost": cost, "stars": mission.stars(rate, cost)}
 
 
 ## Intervalo de 95% de Wilson para k sucessos em n: Vector2(mínimo, máximo).

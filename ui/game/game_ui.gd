@@ -42,6 +42,14 @@ static func text(content: String, size: int) -> Label:
 	return label
 
 
+static func export_button(on_press: Callable) -> Button:
+	var button := Button.new()
+	button.text = TranslationServer.translate("EXPORT_BUTTON")
+	button.tooltip_text = TranslationServer.translate("EXPORT_TIP")
+	button.pressed.connect(on_press)
+	return button
+
+
 static func menu_button(on_press: Callable) -> Button:
 	var button := Button.new()
 	button.text = TranslationServer.translate("UI_MENU")

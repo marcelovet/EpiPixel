@@ -1,0 +1,186 @@
+extends TestCase
+## Exportação: os arquivos dizem o mesmo que a tela, e o experimento reaberto refaz a rodada.
+
+const FILE := "user://teste_exportar.zip"
+
+
+func _with_scene(body: Callable) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var scene: Node = load("res://scenes/main.tscn").instantiate()
+	tree.root.add_child(scene)
+	body.call(scene)
+	tree.root.remove_child(scene)
+	scene.free()
+
+
+func _table(text: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var lines := text.strip_edges().split("\n")
+	var names := lines[0].split(",")
+	for i in range(1, lines.size()):
+		var cells := lines[i].split(",")
+		assert_eq(cells.size(), names.size(), "colunas na linha %d" % i)
+		var row := {}
+		for c in names.size():
+			row[names[c]] = cells[c]
+		out.append(row)
+	return out
+
+
+func test_tables_agree_with_the_screen() -> void:
+	_with_scene(func(scene: Node) -> void:
+		scene._abm_panel.config.replicas = 3
+		scene.recompute()
+		scene.abm.finish_ensemble_now()
+		scene.set_cursor(60.0)
+		var files: Dictionary = scene.run_export().files()
+		var sim: AbmSim = scene.abm.sim
+		var ode := _table(files["serie_edo.csv"])
+		assert_eq(ode.size(), scene.recorder.t.size(), "pontos da EDO")
+		var top := 0.0
+		for row in ode:
+			top = maxf(top, float(row["I"]))
+		assert_near(top, scene.summary["peak_value"], 1e-6, "pico da EDO")
+		assert_near(float(ode[-1]["cumulative_infections"]), scene.recorder.cumulative[-1], 1e-6, "casos da EDO")
+		var abm := _table(files["serie_abm.csv"])
+		var seen := {}
+		for row in abm:
+			seen[row["replica"]] = row
+			assert_near(float(row["S"]) + float(row["I"]) + float(row["R"]), 1000.0, 1e-9, "N")
+		assert_eq(seen.size(), 4, "rodada da tela e três réplicas")
+		assert_near(float(seen["0"]["t"]), sim.t, 1e-9, "até o dia da tela")
+		assert_eq(int(seen["2"]["cumulative_infections"]), int(scene.abm.ensemble_result["cases"][1]), "casos da réplica 2")
+		var cases := _table(files["casos.csv"])
+		assert_eq(cases.size(), sim.index_ids.size() + sim.ev_t.size(), "uma linha por infecção")
+		var ongoing := cases.filter(func(r: Dictionary) -> bool: return r["end_reason"] == "ongoing")
+		assert_eq(ongoing.size(), sim.counts[1], "em curso = infecciosos agora")
+		assert_true(ongoing.all(func(r: Dictionary) -> bool: return r["t_end"] == ""), "sem fim")
+		var edges := _table(files["transmissao.csv"])
+		assert_eq(edges.size(), sim.ev_t.size(), "toda infecção local tem quem transmitiu")
+		for e in edges:
+			assert_eq(cases[int(e["infection_id"])]["infector_id"], e["infector_id"], "aresta")
+	)
+
+
+func test_reopened_experiment_repeats_the_run() -> void:
+	_with_scene(func(scene: Node) -> void:
+		for i in scene.population_count():
+			if scene.population_id(i) == "vila_rural":
+				scene.select_population(i)
+		assert_true(scene.population != null, "vila rural escolhida")
+		scene.set_species_param(0, "gamma", 0.13)
+		scene._actions_panel.add_action(Intervention.Kind.MASK)
+		scene._abm_panel.config.seed = 77
+		scene._abm_panel.config.replicas = 0
+		scene.recompute()
+		scene.set_cursor(20.0)
+		assert_true(scene.data_files.write(scene.run_export().files(), FILE, ""), "gravou")
+		var before := [scene.abm.sim.ev_t, scene.abm.sim.ev_infectee, scene.abm.sim.px, scene.recorder.totals]
+		assert_true(before[0].size() > 0, "houve infecções")
+		scene.select_population(0)
+		scene.select_model(0)
+		scene.data_files.open(FILE)
+		scene.set_cursor(20.0)
+		while scene.abm.sim.t < 20.0 - 1e-9:
+			scene.abm.sim.step()
+		assert_eq([scene.abm.sim.ev_t, scene.abm.sim.ev_infectee, scene.abm.sim.px, scene.recorder.totals], before, "mesma rodada")
+	)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE))
+
+
+func test_mission_export_repeats_the_run_in_the_lab() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var play := MissionPlay.new()
+	tree.root.add_child(play)
+	play.start(Mission.load_all()[0], false)
+	play.retry()
+	for day in 8:
+		play._step_day()
+	assert_true(play.decide(0), "decidiu")
+	play.finish_now()
+	var files := play.run_export().files()
+	var graded := _table(files["avaliacao.csv"])
+	assert_eq(graded.size(), Mission.REPLICAS, "uma linha por epidemia")
+	assert_eq(graded.filter(func(r: Dictionary) -> bool: return r["success"] == "1").size(), int(play.result["successes"]), "sucessos")
+	var opened := ExperimentFile.parse(files[RunExport.METADATA])
+	assert_eq(opened.error, "")
+	_with_scene(func(scene: Node) -> void:
+		scene.load_scenario(opened)
+		scene.abm.sim.run()
+		assert_eq(scene.abm.sim.ev_t, play.abm.sim.ev_t, "mesma rodada")
+		assert_eq(scene.abm.sim.control.doses, play.abm.sim.control.doses, "mesmas doses")
+		assert_true(scene._warnings.text.contains(tr("WARN_BUDGET")), "avisa dos limites")
+	)
+	tree.root.remove_child(play)
+	play.free()
+
+
+func test_comparator_exports_both_sides() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var comparator := Comparator.new()
+	tree.root.add_child(comparator)
+	var s := Scenario.new("sir")
+	s.config.replicas = 2
+	comparator.set_base(s)
+	for c in comparator.controllers:
+		c.finish_ensemble_now()
+	var files := comparator.export_files()
+	for side: String in ["A", "B"]:
+		assert_true(files.has(side + "/casos.csv") and files.has(side + "/serie_edo.csv"), side)
+		assert_eq(ExperimentFile.parse(files["%s/%s" % [side, RunExport.METADATA]]).error, "", side)
+	tree.root.remove_child(comparator)
+	comparator.free()
+
+
+func _metadata(s: Scenario) -> Dictionary:
+	var e := RunExport.new()
+	e.scenario = s
+	return JSON.parse_string(Scenario.exact_json(e.metadata()))
+
+
+func test_everything_the_game_ships_can_be_reopened() -> void:
+	for path in ModelLoader.list_models():
+		for on in [false, true]:
+			var s := Scenario.new(path.get_file().get_basename())
+			s.set_vital(on)
+			s.set_density(on)
+			assert_eq(ExperimentFile.parse(JSON.stringify(_metadata(s))).error, "", "%s %s" % [path, on])
+	for path in Population.list_files():
+		var s := Scenario.new("sir")
+		s.population = Population.load_file(path)
+		s.use_population_profiles()
+		for on in [false, true]:
+			s.set_density(on)
+			assert_eq(ExperimentFile.parse(JSON.stringify(_metadata(s))).error, "", path)
+	for m in Mission.load_all():
+		assert_eq(ExperimentFile.parse(JSON.stringify(_metadata(m.scenario))).error, "", m.id)
+	for t in Tutorial.load_all():
+		assert_eq(ExperimentFile.parse(JSON.stringify(_metadata(t.scenario))).error, "", t.id)
+
+
+func test_bad_files_are_refused() -> void:
+	var s := Scenario.new("sir")
+	s.population = Population.load_file("res://data/populacoes/vila_rural.json")
+	s.use_population_profiles()
+	s.actions.append(Intervention.new(Intervention.Kind.MASK))
+	assert_eq(ExperimentFile.parse(JSON.stringify(_metadata(s))).error, "", "o original serve")
+	for text: String in ["", "[]", "{}", "não é json", "{\"game\": \"EpiPixel\"}"]:
+		assert_true(ExperimentFile.parse(text).error != "", "aceitou: " + text)
+	# Cada caso troca um campo: caminho e valor.
+	var bad := [[["format"], 99], [["scenario", "model"], "../sir"], [["scenario", "model"], 3], [["scenario", "values"], "x"],
+		[["scenario", "values", "dt"], 0.0], [["scenario", "values", "t_max"], 1e12], [["scenario", "values", "beta"], "nan"],
+		[["scenario", "values", "beta"], -1], [["scenario", "values", "inventado"], 1], [["scenario", "actions"], {}],
+		[["scenario", "actions", 0, "kind"], "bomba"], [["scenario", "actions", 0, "rate"], [1]], [["scenario", "actions", 0, "species"], 99],
+		[["scenario", "abm", "radius"], 0], [["scenario", "abm", "seed"], "1"], [["scenario", "abm", "profiles", 0, "movement"], "voa"],
+		[["scenario", "abm", "profiles", 0], 7], [["scenario", "abm", "budget"], {"doses": "muitas"}], [["scenario", "map"], "nenhum_lugar"],
+		[["scenario", "population", "waifw", 0, 0], -3], [["scenario", "population", "waifw", 0], []],
+		[["scenario", "population", "species", 0, "id"], "=1+1,x"], [["scenario", "population", "species", 0, "name"], "[url]oi"],
+		[["scenario", "population", "species", 0, "params", "N"], 1e9], [["scenario", "population", "species"], []]]
+	for change: Array in bad:
+		var d := _metadata(s)
+		var at: Variant = d
+		for k in change[0].size() - 1:
+			at = at[change[0][k]]
+		at[change[0][-1]] = change[1]
+		assert_true(ExperimentFile.parse(JSON.stringify(d)).error != "", "aceitou %s = %s" % change)
+	assert_true(ExperimentFile.read("user://nao_existe.zip").error != "", "arquivo ausente")
