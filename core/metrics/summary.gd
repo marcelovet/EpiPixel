@@ -130,6 +130,22 @@ static func infectious_series(m: CompiledModel, rec: Recorder) -> PackedFloat64A
 	return out
 
 
+## Quantos da espécie g já se infectaram no fim: todos menos suscetíveis e vacinados. Só vale
+## onde ninguém volta a ser suscetível.
+static func ever_infected(m: CompiledModel, rec: Recorder, g: int) -> float:
+	var def := m.definition
+	var n_comp := def.compartments.size()
+	var never := [def.compartment_index(def.initial["remainder"])]
+	var vaccine := CompiledModel.vaccine_transition(def)
+	if vaccine >= 0:
+		never.append(def.compartment_index(def.transitions[vaccine].to_id))
+	var out := 0.0
+	for c in n_comp:
+		if not never.has(c):
+			out += rec.totals[g * n_comp + c][-1]
+	return out
+
+
 ## Preenche `rec.rt` com Rₜ = ρ(K(x(t))) em cada ponto registrado.
 static func fill_rt(m: CompiledModel, rec: Recorder) -> void:
 	rec.rt.resize(rec.states.size())

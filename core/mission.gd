@@ -13,7 +13,7 @@ const COSTS := ["doses", "home_days", "culled", "mask_days", "barrier_days"]
 ## Réplicas da avaliação e sucesso exigido para cumprir a meta e para a terceira estrela.
 const REPLICAS := 100
 const PASS := 0.8
-const EXCELLENT := 0.95
+const EXCELLENT := 0.9
 
 var id: String = ""
 var order: int = 0

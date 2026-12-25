@@ -118,3 +118,24 @@ func test_exhausted_budget_is_explained() -> void:
 		play.decide(0, {"place": "school", "duration": 42})
 		play.finish_now()
 		assert_true(play.result_text().contains(tr("MISSION_ODE_BUDGET")), "acabou: %s" % Mission.spent(play.abm.sim, "home_days")))
+
+
+## A32: com duas espécies, a frase da EDO fala das pessoas da meta, e não dos bovinos.
+func test_ode_text_is_about_the_species_of_the_goal() -> void:
+	_with_game(func(game: Game) -> void:
+		game.open_mission(1)
+		var play := game.mission_play
+		play.decide(0, {"duration": 30})
+		play.decide(1, {"stock": 180, "rate": 20})
+		play.finish_now()
+		var ode := play._ode
+		var people := Summary.ever_infected(ode.model, ode.recorder, 1)
+		var free := Summary.ever_infected(ode.model, ode.free_recorder, 1)
+		print("    pessoas na EDO: %.2f sem medidas, %.3f com o plano" % [free, people])
+		assert_true(people > 0.0 and people < 0.5 and free > 1.0, "pessoas")
+		# As duas espécies somadas são os casos da EDO, pois ninguém começa infectado.
+		assert_near(people + Summary.ever_infected(ode.model, ode.recorder, 0), ode.recorder.cumulative[-1], 1e-6, "soma")
+		assert_true(play.result_text().contains(tr("MISSION_ODE_CASES") % [MissionPlay._mean(free), MissionPlay._mean(people)]),
+			play.result_text())
+		var names := play._chart._series.map(func(e: Dictionary) -> String: return e["name"])
+		assert_true(names.has(tr("MISSION_SERIES_PLAN") + tr("MISSION_SERIES_ALL")), "legenda: %s" % [names]))

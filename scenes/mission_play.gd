@@ -268,8 +268,13 @@ func _ode_text() -> String:
 	if not _ode.timeline.represented:
 		return tr("MISSION_ODE_CULLING")
 	var summary := _ode.summary
+	# Com os casos iniciais, como a contagem do mapa.
+	var initial: float = summary["infected_initial"]
 	var text := tr("MISSION_ODE") % [Fmt.num(summary["free_peak"], 0), Fmt.num(summary["peak_value"], 0),
-		Fmt.num(summary["free_cases"], 0), Fmt.num(_ode.recorder.cumulative[-1], 0)]
+		Fmt.num(summary["free_cases"] + initial, 0), Fmt.num(_ode.recorder.cumulative[-1] + initial, 0)]
+	if mission.measure == "cases":
+		text = tr("MISSION_ODE_CASES") % [_mean(Summary.ever_infected(_ode.model, _ode.free_recorder, mission.species)),
+			_mean(Summary.ever_infected(_ode.model, _ode.recorder, mission.species))]
 	if decisions.any(func(a: Intervention) -> bool: return a.site >= 0):
 		text += " " + tr("WARN_VACCINE_SITE")
 	# O motor reserva um passo de fechamento: "acabou" é quase tudo gasto.
@@ -277,6 +282,11 @@ func _ode_text() -> String:
 	if Mission.spent(abm.sim, "home_days") >= 0.98 * limit:
 		text += " " + tr("MISSION_ODE_BUDGET")
 	return text
+
+
+## Uma média da EDO, com uma casa quando é menor que 1.
+static func _mean(value: float) -> String:
+	return Fmt.num(value, 1 if value < 1.0 else 0)
 
 
 static func stars_text(stars: int) -> String:
@@ -325,10 +335,11 @@ func _update_chart() -> void:
 	if mission.measure != "cases":
 		refs.append({"value": mission.limit, "color": LIMIT_COLOR, "label": tr("MISSION_LIMIT_" + mission.measure.to_upper())})
 	if _ode != null and _ode.timeline.represented:
+		var whole := tr("MISSION_SERIES_ALL") if count > 1 else ""
 		if _ode.free_recorder != null:
-			series.append({"name": tr("MISSION_SERIES_FREE"), "color": Color(0.75, 0.75, 0.8), "shape": "circle",
+			series.append({"name": tr("MISSION_SERIES_FREE") + whole, "color": Color(0.75, 0.75, 0.8), "shape": "circle",
 				"values": Summary.infectious_series(_ode.model, _ode.free_recorder), "t": _ode.free_recorder.t, "width": 1.0, "markers": false})
-		series.append({"name": tr("MISSION_SERIES_PLAN"), "color": PLAN_COLOR, "shape": "circle",
+		series.append({"name": tr("MISSION_SERIES_PLAN") + whole, "color": PLAN_COLOR, "shape": "circle",
 			"values": Summary.infectious_series(_ode.model, _ode.recorder), "t": _ode.recorder.t, "width": 1.0, "markers": false})
 	var marks: Array[Dictionary] = []
 	for a in decisions:

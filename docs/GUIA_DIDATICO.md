@@ -27,13 +27,15 @@ nota é do plano, não da sorte. Uma decisão não pode ser desfeita, mas a miss
 |---|---|---|---|
 | Doses contadas | até 100 infecciosos ao mesmo tempo, com 300 doses | 1 de 100 | Por que 200 doses decididas no primeiro dia valem mais que 300 decididas com 30 infectados |
 | O surto não chega à vila | nenhuma pessoa infectada | 7 de 100 | Proteger pessoas agindo no reservatório; o que é um hospedeiro terminal |
-| Escola aberta | até 100 infecciosos, com 4000 pessoas-dia em casa | 4 de 100 | Por que fechar no primeiro dia só adia a epidemia |
+| Escola aberta | até 100 infecciosos, com 4000 pessoas-dia em casa | 4 de 100 | Por que fechar no primeiro dia só adia a epidemia, e quando adiar é o objetivo (uma vacina a caminho, como em *Doses contadas*) |
 | A granja | ao menos 250 animais vivos nunca infectados, com 200 abates | 0 de 100 | Por que abater cedo é abater menos |
 | Todos cansados | até 80 infecciosos, contando a segunda onda | 1 de 100 | A adesão que se perde com o tempo |
 
 - **Antes de avaliar,** peça que cada um diga quantas das 100 epidemias o plano vai controlar, e por quê.
 - **Sorte e plano.** Quando a rodada do estudante e as 100 discordam, a tela diz se foi sorte ou azar. É a melhor hora de discutir o que uma
   epidemia só pode ensinar sobre uma política.
+- **Ajustar demais.** As 100 epidemias são sempre as mesmas em cada missão. Quem repete muitas vezes pode achar um plano que serve a elas e a
+  poucas outras.
 - **O que o jogo simplifica:** o jogador vê todos os infecciosos, quando na vida real só parte dos casos é notificada; não há internação, e a
   "capacidade" é um número de infecciosos; os custos não se comparam entre missões. As metas foram escolhidas por simulação para dar bom
   jogo: não são recomendações para doenças reais.

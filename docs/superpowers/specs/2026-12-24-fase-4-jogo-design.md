@@ -108,7 +108,7 @@ ação foi criada). Toda resposta numérica do quiz é **conferida contra o moto
 Uma rodada só pode dar certo por sorte. Por isso, ao fim, o plano do jogador é repetido em **40 réplicas** com outras seeds:
 
 - **Meta cumprida** se der certo em pelo menos 80% delas. A tela mostra "deu certo em 34 de 40".
-- **Três estrelas:** meta cumprida; custo até o alvo da missão; as duas coisas **e** 95% de sucesso. Sem soma de pontos: juntar casos e custo
+- **Três estrelas:** meta cumprida; custo até o alvo da missão; as duas coisas **e** 90% de sucesso (eram 95%; mudou com o parecer 27). Sem soma de pontos: juntar casos e custo
   num número exigiria inventar um peso entre eles.
 - A tela separa plano e sorte: "na sua epidemia funcionou, mas o plano falha em 14 de 40".
 

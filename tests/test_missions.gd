@@ -142,8 +142,8 @@ func test_goals_and_stars() -> void:
 	assert_true(farm.success(250.0) and not farm.success(249.0), "ao menos")
 	var doses := _mission("doses")
 	assert_true(doses.success(100.0) and not doses.success(101.0), "no máximo")
-	assert_eq([doses.stars(0.79, 0.0), doses.stars(0.8, 999.0), doses.stars(0.8, 220.0), doses.stars(0.95, 220.0),
-		doses.stars(1.0, 221.0)], [0, 1, 2, 3, 1])
+	assert_eq([doses.stars(0.79, 0.0), doses.stars(0.8, 999.0), doses.stars(0.8, 220.0), doses.stars(0.89, 220.0),
+		doses.stars(0.9, 220.0), doses.stars(1.0, 221.0)], [0, 1, 2, 2, 3, 1])
 	# Saudáveis: nem infectados, nem abatidos.
 	var sim := _sim(farm, [farm.action(0, {"rate": 1.0})])
 	sim.run()

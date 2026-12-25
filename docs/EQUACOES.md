@@ -957,14 +957,18 @@ A média dos picos fica acima da EDO porque cada rodada tem o pico em outro dia 
 - **Gatilho:** nas réplicas, uma decisão tomada no dia t vale w dias depois do X-ésimo caso acumulado (com os iniciais e os importados).
   X e w são os que caem no dia t na rodada do jogador. Usamos casos acumulados porque só crescem: o número de
   infecciosos passa duas vezes pelo mesmo valor. Uma réplica que nunca chega a X casos nunca aplica a medida.
-  A EDO usa o dia t.
+  A regra só enxerga casos: quem decide porque "há dez dias não aparece ninguém" vê a decisão virar "dez dias depois
+  do X-ésimo caso", mesmo que na outra epidemia os casos continuem. A EDO usa o dia t.
 - **Orçamento:** a medida para quando a próxima dose, o próximo abate ou o próximo passo de fechamento passaria do limite. Não existe na EDO.
 - **Vacina por lugar:** no ABM, as doses vão só para suscetíveis que estudam (ou trabalham). A EDO recebe as mesmas doses por
   dia, ao acaso: **não representa o alvo**.
 - **Nota:** a proporção de réplicas que cumprem a meta, em n = 100, com o intervalo de Wilson (1927) de 95% (z = 1,96):
-  centro (k + z²/2)/(n + z²) e meia-largura z·√(k(n − k)/n + z²/4)/(n + z²). Corte de 80% para passar e de 95% para a
+  centro (k + z²/2)/(n + z²) e meia-largura z·√(k(n − k)/n + z²/4)/(n + z²). Corte de 80% para passar e de 90% para a
   terceira estrela. Um plano com 75% de sucesso real passa em 15% dos sorteios (com 40 réplicas, em 30%). As seeds são
-  fixas por missão: a nota não muda se o plano não muda, mas também herda o acaso dessas 100.
+  fixas por missão: a nota não muda se o plano não muda, mas também herda o acaso dessas 100. Quem tenta cinco planos
+  parecidos, todos com 75% de sucesso real, passa com algum em 40% a 55% das vezes (`docs/revisao/27-parecer-missoes.md`).
+- **Na explicação pela EDO,** a missão com meta de pessoas infectadas mostra só as pessoas: todas menos suscetíveis e
+  vacinadas, o que vale porque ninguém volta a ser suscetível. É uma média, e por isso quase nunca é zero.
 
 ---
 
