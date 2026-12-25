@@ -523,3 +523,16 @@ func test_vaccination_by_place_in_the_interface() -> void:
 		scene.recompute()
 		assert_true(scene._warnings.text.contains(tr("WARN_VACCINE_SITE")), "a EDO não conhece o lugar")
 	)
+
+
+## Com ações, o estado é dividido entre quem adere e quem não; o diagrama soma as partes.
+func test_diagram_totals_match_the_chart_with_actions() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		scene.set_abm_enabled(false)
+		scene._actions_panel.load_scenario("mascara_isolamento")
+		scene.recompute()
+		for day: float in [0.0, 30.0, 100.0]:
+			scene.set_cursor(day)
+			var at: int = scene.recorder.index_at(day)
+			for c in scene.definition.compartments.size():
+				assert_near(scene._diagram._totals[c], scene.recorder.totals[c][at], 1e-6, "dia %d, compartimento %d" % [day, c]))

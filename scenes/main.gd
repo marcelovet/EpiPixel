@@ -696,7 +696,8 @@ func _update_cursor() -> void:
 		return
 	var idx := recorder.index_at(cursor_t)
 	var x := recorder.states[idx]
-	_diagram.set_state(timeline.model_for(recorder.t[idx], x).transition_fluxes(x), _flux_scale, _by_compartment(model.compartment_totals(x)))
+	var current := timeline.model_for(recorder.t[idx], x)
+	_diagram.set_state(current.transition_fluxes(x), _flux_scale, _by_compartment(current.compartment_totals(x)))
 	_chart.set_cursor(cursor_t)
 	_time.set_time(cursor_t, _t_end(), _abm_active() and abm.config.map != null)
 	var names := population.species_names if population != null else PackedStringArray()
