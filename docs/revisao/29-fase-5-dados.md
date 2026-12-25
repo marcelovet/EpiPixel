@@ -47,7 +47,8 @@ aproximação de R₀ (roteiro 47: 2,7 em 22 infecções; R₀ = 3).
 ## 5. Limitações
 
 - Casos individuais só da rodada da tela; das réplicas, só as séries.
-- Reabrir refaz a rodada na mesma versão e plataforma. Entre plataformas (navegador), ainda não comparamos.
+- Reabrir refaz a rodada na mesma versão e plataforma. Entre o Linux e o navegador, comparamos depois
+  desta entrega: a EDO é idêntica, mas a rodada dos agentes pode ser outra. O jogo passou a avisar ao abrir um arquivo de outro sistema.
 - As janelas de escolher arquivo não foram usadas com o mouse; gravação, leitura e mensagens foram testadas por script.
 - As mensagens de erro ao abrir um arquivo ainda não são traduzíveis. Isso fica para a entrega do inglês.
 - O download no navegador só poderá ser testado com o programa web gerado.

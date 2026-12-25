@@ -284,6 +284,9 @@ objetos (`rng.randf()` pelo nosso `Rng`; use `rng.native`) e conversões como `i
 `cos`, `sqrt`, `maxf` e `floorf` não. Com isso resolvido, a janela fica a 60 fps com 2000 pessoas na *Vila*, nove ações e as réplicas rodando
 (antes, 45 a 54).
 
+**Navegador** (versão de teste, 25/12/2026): 60 fps com threads; avaliar uma missão leva de 7 a 94 s com as 4 threads padrão. Tabela
+completa na proposta da Fase 5, seção 1.
+
 **EDO:**
 
 Uma trajetória padrão (200 dias, Δt = 0,1) e as métricas levam poucas dezenas de

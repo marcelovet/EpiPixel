@@ -2,6 +2,9 @@
 
 Roteiros de uso em aula, objetivos de aprendizagem e experimentos guiados.
 
+Os números das rodadas de agentes foram obtidos no programa de Linux. No navegador, a mesma seed pode dar outra rodada, com números
+diferentes; a curva da EDO é a mesma. Para a turma toda ver a mesma rodada, use a mesma versão do jogo e o mesmo sistema.
+
 ## Tutoriais do jogo (Fase 4)
 
 No menu, em *Tutoriais*. Cada um leva uns 10 minutos e segue a mesma ordem: prever, experimentar, explicar com a equação e responder a

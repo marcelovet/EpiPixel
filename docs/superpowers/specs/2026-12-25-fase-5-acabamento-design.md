@@ -40,8 +40,23 @@ Avaliação de 100 epidemias neste computador (24 threads), com o plano de refer
 | A granja | 1,1 s | 5,6 s |
 | Todos cansados | 11,6 s | 63,6 s |
 
-São medidas no programa nativo. No navegador espera-se mais lentidão; **quanto, não foi medido**, porque depende dos modelos de
-exportação.
+São medidas no programa nativo. **No navegador**, medidas em 25/12/2026 com uma versão de teste, no mesmo computador:
+
+| Missão | Chrome, 4 threads (padrão) | Chrome, 16 threads | Chrome, sem threads | Firefox, 4 threads |
+|---|---|---|---|---|
+| Doses contadas | 78,0 s | 20,9 s | 71,5 s | 65,0 s |
+| O surto não chega à vila | 48,4 s | 13,0 s | 43,5 s | 40,7 s |
+| Escola aberta | 90,5 s | 23,7 s | 82,4 s | 75,1 s |
+| A granja | 8,0 s | 2,1 s | 7,2 s | 6,9 s |
+| Todos cansados | 93,8 s | 24,9 s | 84,6 s | 78,1 s |
+
+- **Fluidez:** com threads, 60 fps durante as avaliações e de 57 a 60 no Laboratório com 2000 indivíduos. Sem threads, a tela congela
+  durante a avaliação inteira.
+- **Réplicas do Laboratório (20):** com 4 threads e 2000 indivíduos, ainda faltavam de 51 a 63 s depois dos 6 s de animação medidos.
+- **Threads:** com 4, o tempo é parecido com o de uma só; com 16, cai a cerca de um quarto. É o que se espera se o Godot reservar às
+  tarefas de baixa prioridade, como as nossas, 30% das threads (1 de 4; 4 de 16). Essa causa **não foi isolada**; se for ela, a
+  entrega 3 pode mudar a proporção em vez de criar mais threads.
+- **Limite da medida:** um computador só, de 24 threads. Um computador de laboratório de ensino pode ser bem mais lento.
 
 ## 2. Entrega 1: dados
 
@@ -136,6 +151,10 @@ que em nativo já levaria até 64 s. Recomendo **com threads** (decisão A).
 **Mesma seed, outra plataforma.** Seno, cosseno e logaritmo podem diferir no último algarismo entre sistemas, e numa simulação de
 contatos isso basta para mudar quem infecta quem. As médias não mudam; a rodada e, no limite, uma estrela podem mudar. Vou comparar o
 Linux com o navegador. Se diferirem, o guia e os metadados dizem que a seed só repete a rodada na mesma plataforma.
+
+*Resultado:* a EDO é idêntica nas 12 combinações testadas. A rodada dos agentes difere do programa de Linux, mas Chrome e Firefox, com ou
+sem threads, dão a mesma. Os sucessos dos planos de referência, de 100, vão de 96, 96, 98, 100 e 98 (Linux) para 96, 98, 98, 100 e 100
+(navegador), na ordem da tabela da seção 1: nenhuma estrela muda. O jogo avisa ao abrir um experimento de outro sistema ou versão.
 
 **Gráficos.** O navegador usa o modo *Compatibility* do Godot, diferente do atual. Proponho usá-lo em todas as plataformas, para a
 aparência ser uma só e notebooks antigos abrirem o jogo, **se** as capturas e os 60 fps se mantiverem.
