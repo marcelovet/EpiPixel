@@ -1,0 +1,51 @@
+{
+  "id": "reservoir",
+  "order": 2,
+  "scenario": {
+    "model": "sirv_aon",
+    "population": {
+      "id": "missao_reservatorio",
+      "name": "MISSION_RESERVOIR_TITLE",
+      "description": "MISSION_RESERVOIR_BRIEF",
+      "map": "rural_village",
+      "species": [
+        {
+          "id": "cattle",
+          "name": "SPECIES_CATTLE",
+          "cullable": true,
+          "params": {"N": 200, "I0": 0},
+          "abm": {"movement": "herd", "speed": 3}
+        },
+        {
+          "id": "human",
+          "name": "SPECIES_HUMAN",
+          "people": true,
+          "params": {"N": 300, "I0": 0},
+          "abm": {"movement": "routine", "speed": 5}
+        }
+      ],
+      "waifw": [[0.3, 0.0], [0.05, 0.0]]
+    },
+    "values": {"gamma": 0.1, "nu": 0, "p0": 0, "epsilon": 0.9, "t_max": 120},
+    "abm": {"seed": 1},
+    "actions": [{"kind": "travellers", "start": 0, "rate": 0.1, "species": 0, "duration": 1000}]
+  },
+  "goal": {"measure": "cases", "species": 1, "max": 0},
+  "budget": {"doses": 180},
+  "cost": "barrier_days",
+  "cost_target": 40,
+  "idle_successes": 7,
+  "tools": [
+    {"kind": "barrier", "uses": 1, "fixed": {"efficacy": 0.9}, "choices": {"duration": [30, 60, 120]}},
+    {
+      "kind": "vaccination",
+      "uses": 1,
+      "fixed": {"species": 0, "delay": 7},
+      "choices": {"stock": [90, 180], "rate": [5, 10, 20]}
+    }
+  ],
+  "reference": [
+    {"kind": "barrier", "start": 0, "efficacy": 0.9, "duration": 30},
+    {"kind": "vaccination", "species": 0, "start": 0, "delay": 7, "stock": 180, "rate": 20}
+  ]
+}

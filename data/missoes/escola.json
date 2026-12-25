@@ -1,0 +1,24 @@
+{
+  "id": "school",
+  "order": 3,
+  "scenario": {
+    "model": "sir",
+    "map": "village",
+    "values": {"N": 600, "I0": 6, "beta": 0.25, "gamma": 0.1, "t_max": 120},
+    "abm": {"seed": 1, "profiles": [{"school_share": 0.4}]}
+  },
+  "goal": {"measure": "peak", "max": 100},
+  "budget": {"home_days": 4000},
+  "cost": "home_days",
+  "cost_target": 3600,
+  "idle_successes": 4,
+  "tools": [
+    {
+      "kind": "closure",
+      "uses": 3,
+      "fixed": {"delay": 2},
+      "choices": {"place": ["school", "work"], "duration": [14, 28, 42]}
+    }
+  ],
+  "reference": [{"kind": "closure", "place": "school", "trigger": 60, "delay": 2, "duration": 42}]
+}

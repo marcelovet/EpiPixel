@@ -1,0 +1,24 @@
+{
+  "id": "farm",
+  "order": 4,
+  "scenario": {
+    "model": "sir",
+    "map": "pens",
+    "values": {"N": 500, "I0": 20, "beta": 0.5, "gamma": 0.1, "t_max": 120},
+    "abm": {"seed": 1},
+    "actions": [{"kind": "transit", "start": 0, "rate": 0.1, "duration": 1000}]
+  },
+  "goal": {"measure": "healthy", "min": 250},
+  "budget": {"culled": 200},
+  "cost": "culled",
+  "cost_target": 140,
+  "idle_successes": 0,
+  "tools": [
+    {"kind": "culling", "uses": 1, "fixed": {"delay": 2}, "choices": {"rate": [0.1, 0.3, 1.0]}},
+    {"kind": "barrier", "uses": 1, "fixed": {"delay": 1, "efficacy": 0.9}, "choices": {"duration": [30, 60, 120]}}
+  ],
+  "reference": [
+    {"kind": "barrier", "trigger": 20, "delay": 1, "efficacy": 0.9, "duration": 60},
+    {"kind": "culling", "trigger": 20, "delay": 2, "rate": 0.3}
+  ]
+}
