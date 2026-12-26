@@ -22,9 +22,9 @@ a rodada andando e as réplicas já prontas.
 | | Este computador | Médio: 4 núcleos a 50% | Fraco: 2 núcleos a 25% | Fraco, sem placa de vídeo |
 |---|---|---|---|---|
 | **Linux:** Laboratório | 60 fps | 60 fps | 47 fps | 5 fps |
-| Vila | 60 fps | 47 fps | 15 fps | 4 fps |
-| Vila: tela parada ao mudar um parâmetro | 0,8 s | 6,6 s | 13 s | 12 s |
-| Avaliar *Todos cansados* | 8 s | 120 s | 248 s | 212 s |
+| Vila | 60 fps | 49 fps | 15 fps | 4 fps |
+| Vila: tela parada ao mudar um parâmetro | 0,5 s | 2,7 s | 13 s | 12 s |
+| Avaliar *Todos cansados* | 5 s | 43 s | 248 s | 212 s |
 | **Chrome:** Laboratório | 60 fps | 59 fps | 20 fps | 1 fps |
 | Vila | 52 fps | 18 fps | 11 fps | 1 fps |
 | Vila: tela parada ao mudar um parâmetro | 2,2 s | 5,8 s | 13 s | 11 s |
@@ -33,25 +33,29 @@ a rodada andando e as réplicas já prontas.
 
 ## O que isso diz
 
-- **Médio:** o jogo é fluido com até 1000 indivíduos. O incômodo é a espera.
+- **Médio:** o jogo é fluido com até 1000 indivíduos. As esperas maiores ficam abaixo de um minuto no programa de Linux.
 - **Fraco:** dá para usar o campo aberto com 1000 indivíduos no programa de Linux. A *Vila* com 2000, não.
 - **Sem placa de vídeo:** não dá para usar. É o pior caso, porque o processador também faz o desenho.
 - **Memória:** não é problema em nenhum perfil.
 - **Em sala com computadores fracos:** prefira o programa ao navegador, e no máximo 1000 indivíduos.
 
-## A espera no programa de Linux
+## O ajuste que encurtou a espera
 
-O Godot dá às contas de fundo 30% das threads. Com 4 núcleos, isso é **uma**. No navegador já subimos para 75%. A mesma mudança no Linux, medida com
-`--ajuste 'threading:worker_pool/low_priority_thread_ratio=0.75'`, dá no perfil médio:
+O Godot dá às contas de fundo 30% das threads. Com 4 núcleos, isso é **uma**. Desde esta medição, `project.godot` dá 75% em todos os sistemas (antes, só
+no navegador). No programa de Linux:
 
-| | Hoje | Com 75% |
-|---|---|---|
-| Vila: tela parada ao mudar um parâmetro | 6,6 s | 2,6 s |
-| Avaliar *Todos cansados* | 120 s | 44 s |
-| 20 réplicas da Vila | 78 s | 27 s |
-| fps na Vila, com réplicas rodando | 52 | 48 |
+| | Médio, antes | Médio, depois | Este computador, antes | Depois |
+|---|---|---|---|---|
+| Vila: tela parada ao mudar um parâmetro | 6,6 s | 2,7 s | 0,8 s | 0,5 s |
+| Avaliar *Todos cansados* | 120 s | 43 s | 8,5 s | 4,8 s |
+| 20 réplicas da Vila | 78 s | 27 s | 5,8 s | 4,8 s |
+| fps na Vila, com réplicas rodando | 52 | 46 | 60 | 54 |
 
-No perfil fraco não muda nada: com 2 núcleos, uma thread é o máximo nos dois casos. **A mudança ainda não foi feita no jogo.**
+O preço é um pouco menos de fluidez na Vila enquanto as réplicas rodam. No perfil fraco não muda nada: com 2 núcleos, uma thread é o máximo nos dois
+casos. Por isso as colunas "Fraco" da primeira tabela, medidas antes do ajuste, continuam valendo.
+
+Em computadores com muitos núcleos, o ganho satura: neste, avaliar a missão levou 8,5 s com 7 threads, 5,0 s com 9 e 4,8 s com 18. As threads
+disputam recursos do interpretador, mas o excesso não piora o tempo total.
 
 ## Limites
 

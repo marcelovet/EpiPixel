@@ -114,8 +114,9 @@ scenes/main.gd (Laboratório) ◄───────────────�
 - **Programas**: `export_presets.cfg` e `tools/exportar.sh`. Todos usam o modo gráfico *Compatibility*, o único do navegador.
 - **Navegador**: as threads exigem isolamento de origem. Se o site não manda os cabeçalhos, o *service worker* do Godot os acrescenta. O
   primeiro registro feito pela página do Godot 4.8 falhou no Chrome; `tools/navegador.html`, copiado para `html/head_include` em
-  `export_presets.cfg`, o refaz depois do *load*. O Godot dá só 30% das threads às tarefas de baixa prioridade, como as réplicas; no navegador,
-  `low_priority_thread_ratio.web` sobe isso para 75% (3 de 4). Abrir experimento usa o seletor do navegador (`DataFiles`).
+  `export_presets.cfg`, o refaz depois do *load*. Abrir experimento usa o seletor do navegador (`DataFiles`).
+- **Threads**: o Godot dá só 30% das threads às tarefas de baixa prioridade, como as réplicas, o que é uma só com 4 núcleos.
+  `low_priority_thread_ratio` sobe isso para 75%. Efeito medido em `PC_FRACO.md`.
 - **Filtro das texturas**: suave na interface, para o texto não se deformar quando a janela não tem 720 px de altura, e por pixel só em
   `WorldView`.
 - **`ui/`**: componentes de interface, sem lógica epidemiológica. O gráfico e o

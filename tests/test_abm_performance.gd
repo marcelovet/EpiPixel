@@ -51,14 +51,17 @@ func test_step_time_2000_agents_two_species() -> void:
 ## travam também a rodada visível. Compara o custo por passo em 1 e em várias threads
 ## (menor de 3 medidas, para tolerar outros programas na máquina).
 func test_movement_scales_with_threads() -> void:
-	var threads := clampi(OS.get_processor_count() - 4, 2, 20)
+	# Com mais threads, a disputa do interpretador cresce mesmo sem o defeito que este teste procura
+	# (10 a 14× com 18), sem piorar o tempo total das réplicas: ver docs/PC_FRACO.md. Com 7, uma chamada
+	# de função por agente dá 3,8 a 6,4×; sem ela, até 2,1×.
+	var threads := clampi(OS.get_processor_count() - 4, 2, 7)
 	for movement: AbmConfig.Movement in [AbmConfig.Movement.RANDOM_WALK, AbmConfig.Movement.LEVY,
 			AbmConfig.Movement.ROUTINE]:
 		var best := INF
 		for round in 3:
 			best = minf(best, _movement_ms(movement, threads) / _movement_ms(movement, 1))
 		print("    movimento %d: %.1f× mais lento com %d threads" % [movement, best, threads])
-		assert_true(best < 7.0, "movimento %d fica %.1f× mais lento com %d threads" % [movement, best, threads])
+		assert_true(best < 3.0, "movimento %d fica %.1f× mais lento com %d threads" % [movement, best, threads])
 
 
 ## Custo médio (ms) de mover 2000 agentes um passo, com `threads` simulações em paralelo.
