@@ -40,6 +40,9 @@ func _synthetic_sim() -> AbmSim:
 	sim.ev_t = PackedFloat64Array([2.5, 2.7, 3.2, 5.1])
 	sim.ev_infectee = PackedInt32Array([10, 12, 11, 13])
 	sim.ev_infector = PackedInt32Array([0, 1, 0, 10])
+	sim.case_agent = PackedInt32Array([0, 1, 10, 12, 11, 13])
+	sim.case_t = PackedFloat64Array([0.0, 0.0, 2.5, 2.7, 3.2, 5.1])
+	sim.case_source = PackedInt32Array([-1, -1, 0, 1, 0, 2])
 	sim.recorder.t = PackedFloat64Array([0.0, 2.5, 3.0, 4.0, 5.5])
 	return sim
 
@@ -56,6 +59,38 @@ func test_emergent_r0_and_cohort_rt() -> void:
 	assert_near(rt[4], 0.0, 1e-12, "coorte do dia 5")
 	sim.index_ids = PackedInt32Array()
 	assert_true(is_nan(AbmMetrics.emergent_r0(sim)), "sem casos iniciais → NAN")
+
+
+## Quem se reinfecta transmite em cada infecção; as transmissões de uma não contam na outra.
+func test_secondary_cases_belong_to_the_infection_not_the_individual() -> void:
+	var sim := _synthetic_sim()
+	# O caso inicial 0 se reinfecta no dia 3,2 (linha 4) e, nessa segunda vez, transmite ao 13.
+	sim.ev_infectee[2] = 0
+	sim.ev_infector[2] = 1
+	sim.ev_infector[3] = 0
+	sim.case_agent[4] = 0
+	sim.case_source = PackedInt32Array([-1, -1, 0, 1, 1, 4])
+	assert_near(AbmMetrics.emergent_r0(sim), 1.5, 1e-12, "só as transmissões da primeira infecção dos iniciais")
+	var rt := AbmMetrics.cohort_rt(sim)
+	assert_near(rt[0], 1.5, 1e-12, "coorte do dia 0")
+	assert_near(rt[2], 1.0, 1e-12, "a reinfecção do dia 3 gerou um caso")
+
+
+func test_each_infection_causes_one_at_the_sis_equilibrium() -> void:
+	var rules := SimTests.rules_for("sis")
+	var c := _config(AbmConfig.Movement.WELL_MIXED)
+	var c_bar := AbmCalibration.measure(rules, c, 0.1, 7)
+	var sim := AbmSim.new(rules, c, 0.1, 200.0, 7, c_bar)
+	sim.run()
+	var rt := AbmMetrics.cohort_rt(sim)
+	var sum := 0.0
+	var days := 0
+	for i in rt.size():
+		if sim.recorder.t[i] >= 60.0 and sim.recorder.t[i] <= 140.0 and not is_nan(rt[i]):
+			sum += rt[i]
+			days += 1
+	assert_near(sum / days, 1.0, 0.1, "Rₜ de coorte no equilíbrio")
+	assert_true(AbmMetrics.emergent_r0(sim) < 8.0, "R₀ emergente não soma as reinfecções (%s)" % AbmMetrics.emergent_r0(sim))
 
 
 func test_early_extinction_and_peak() -> void:

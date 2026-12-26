@@ -6,35 +6,38 @@ extends RefCounted
 const COHORT_DAYS := 1.0
 
 
-## R₀ emergente: média de casos secundários causados pelos casos iniciais.
+## Casos secundários de cada infecção (linha de `sim.case_*`). Por infecção, e não por
+## indivíduo: quem se reinfecta teria, em cada vez, a soma das transmissões de todas.
+static func secondary_cases(sim: AbmSim) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(sim.case_source.size())
+	for source in sim.case_source:
+		if source >= 0:
+			out[source] += 1
+	return out
+
+
+## R₀ emergente: média de casos secundários causados pelos casos iniciais (as primeiras linhas).
 static func emergent_r0(sim: AbmSim) -> float:
 	if sim.index_ids.is_empty():
 		return NAN
-	var index := {}
-	for id in sim.index_ids:
-		index[id] = true
-	var secondary := 0
-	for source in sim.ev_infector:
-		if index.has(source):
-			secondary += 1
-	return float(secondary) / sim.index_ids.size()
+	var secondary := secondary_cases(sim)
+	var sum := 0
+	for r in sim.index_ids.size():
+		sum += secondary[r]
+	return float(sum) / sim.index_ids.size()
 
 
-## Rₜ de coorte (Fraser, 2007): média de casos secundários dos infectados em cada
+## Rₜ de coorte (Fraser, 2007): média de casos secundários das infecções de cada
 ## dia (os casos iniciais contam no dia 0), na grade do recorder; NAN sem coorte.
 ## Censurado à direita: os infectados perto do fim ainda não transmitiram tudo.
 static func cohort_rt(sim: AbmSim) -> PackedFloat64Array:
-	var secondary := {}
-	for source in sim.ev_infector:
-		secondary[source] = int(secondary.get(source, 0)) + 1
+	var secondary := secondary_cases(sim)
 	var sums := {}
 	var sizes := {}
-	for id in sim.index_ids:
-		sums[0] = int(sums.get(0, 0)) + int(secondary.get(id, 0))
-		sizes[0] = int(sizes.get(0, 0)) + 1
-	for e in sim.ev_t.size():
-		var day := int(floor(sim.ev_t[e] / COHORT_DAYS))
-		sums[day] = int(sums.get(day, 0)) + int(secondary.get(sim.ev_infectee[e], 0))
+	for r in secondary.size():
+		var day := int(floor(sim.case_t[r] / COHORT_DAYS))
+		sums[day] = int(sums.get(day, 0)) + secondary[r]
 		sizes[day] = int(sizes.get(day, 0)) + 1
 	var out := PackedFloat64Array()
 	for t in sim.recorder.t:
