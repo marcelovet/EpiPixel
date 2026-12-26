@@ -40,12 +40,12 @@ Um conceito, um nome. Vale para `i18n/pt_BR.csv` e `i18n/en.csv`: quem mudar um 
 |---|---|---|
 | reservatório, hospedeiro terminal | reservoir, dead-end host | |
 | transmissão entre espécies (WAIFW) | transmission between species (WAIFW) | *Who acquires infection from whom*: a linha recebe, a coluna transmite |
-| granja, baia, pasto | animal unit, pen, pasture | |
+| granja, baia, pasto | livestock farm, pen, pasture | |
 | bovinos, cães, fauna | cattle, dogs, wildlife | |
 | vacina tudo-ou-nada, *leaky* | all-or-nothing vaccine, leaky vaccine | |
 | isolamento dos casos, autoisolamento | case isolation, self-isolation | Não *quarantine*, que é para quem ainda não adoeceu |
 | barreira sanitária | movement control | |
 | abate sanitário | culling | |
-| aglomeração | mass gathering | |
+| aglomeração | gathering | |
 | adesão, cansaço | adherence, fatigue | |
 | casos evitados | averted cases | |

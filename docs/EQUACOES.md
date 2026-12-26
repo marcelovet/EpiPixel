@@ -431,9 +431,10 @@ Implementação: `core/abm/abm_metrics.gd`, `core/abm/ensemble.gd`.
 
 - **Incidência registrada**: novas infecções no último dia (janela móvel de 1 dia).
 - **R₀ emergente**: média de casos secundários causados pelos casos iniciais
-  (primeira geração). Compara-se com o valor esperado da §4.6, não com R₀.
-- **Rₜ de coorte** (*case reproduction number*): média de casos secundários dos
-  infectados em cada dia (Fraser, 2007). Difere do Rₜ instantâneo da EDO
+  (primeira geração). Compara-se com o valor esperado da §4.6, não com R₀. Conta-se por
+  infecção: se um caso inicial se reinfecta, as transmissões da segunda vez não entram.
+- **Rₜ de coorte** (*case reproduction number*): média de casos secundários das
+  infecções de cada dia (Fraser, 2007), contados por infecção e não por indivíduo. Difere do Rₜ instantâneo da EDO
   (ρ(K(x(t))), seção 3.2): olha para a frente a partir da data de infecção e é
   censurado à direita, porque os infectados perto do fim ainda não transmitiram tudo.
 - **Extinção precoce**: a infecção sumiu antes de o total de casos (iniciais +

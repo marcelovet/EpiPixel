@@ -71,7 +71,9 @@ Saem três ZIP em `build/`, cada um com as licenças do que leva dentro.
 | Windows (64 bits) | extrair e executar `EpiPixel.exe`. Não tem assinatura digital, então o Windows deve mostrar um aviso na primeira vez. **Ainda não foi aberto num Windows** |
 | Navegador | pôr a pasta `web` num site com **HTTPS**. Abrir o `index.html` direto do disco não funciona. No próprio computador: `python3 -m http.server` dentro da pasta e `http://localhost:8000` |
 
-A página do navegador recarrega sozinha uma vez, na primeira visita. Depois de publicar uma versão nova, quem já visitou precisa fechar
+Para uma turma, prefira um site que envie os cabeçalhos `Cross-Origin-Opener-Policy: same-origin` e
+`Cross-Origin-Embedder-Policy: require-corp`. Sem eles, a página tenta resolver sozinha e recarrega uma vez, na primeira visita; nem todo
+navegador aceita. Depois de publicar uma versão nova, quem já visitou precisa fechar
 todas as abas do jogo e abrir de novo.
 
 ## Como executar
