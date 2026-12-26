@@ -8,7 +8,8 @@ diferentes; a curva da EDO é a mesma. Para a turma toda ver a mesma rodada, use
 ## Antes da aula (Fase 5)
 
 - **Navegador:** abra o jogo uma vez em cada computador antes da aula. A primeira visita baixa cerca de 32 MB e recarrega a página sozinha.
-- **Tempo:** no navegador, avaliar uma missão levou até uns 30 segundos num computador rápido. Num mais lento, pode levar bem mais: teste antes.
+- **Tempo:** no navegador, avaliar uma missão levou até uns 30 segundos num computador rápido. Numa simulação de computador fraco (2 núcleos),
+  levou mais de 3 minutos: teste antes. Em computadores fracos, prefira o programa ao navegador e use no máximo 1000 indivíduos (ver `PC_FRACO.md`).
 - **Progresso:** fica gravado no navegador ou no computador de cada um. Janela anônima e computador que se apaga ao desligar perdem o progresso.
 
 ## Idioma e acessibilidade (Fase 5)
