@@ -809,7 +809,8 @@ SÉRIES
 t: dia. S, E, I, R, V: indivíduos em cada compartimento (com várias espécies, S_human, S_dog...).
 incidence: novas infecções por dia. Nos agentes, é a média do último dia.
 cumulative_infections: novas infecções desde o início, sem contar os casos iniciais.
-rt: na EDO, o número efetivo de reprodução naquele instante. Nos agentes, a média de casos secundários de quem se infectou naquele dia. São definições diferentes.
+rt_instant (só na EDO): o número efetivo de reprodução naquele instante.
+rt_cohort (só nos agentes): a média de casos secundários das infecções daquele dia. É outra definição, por isso o outro nome.
 
 CASOS
 infection_id: a infecção. Com reinfecção, o mesmo indivíduo aparece em mais de uma linha.
@@ -823,12 +824,16 @@ A simulação anda em passos, e uma infecção é datada no início ou no fim do
 
 CUIDADO COM AS INFECÇÕES EM CURSO
 Quem ainda está infectado (ongoing) não tem t_end e ainda pode transmitir. Descartar essas linhas, ou tratá-las como curadas, encurta o período infeccioso. E contar os casos secundários de quem se infectou há pouco subestima a média e a dispersão k. Exporte no fim da epidemia ou use métodos para dados censurados.
+Pelo mesmo motivo, rt_cohort cai a zero nos últimos dias, e o intervalo de geração sai curto no começo da epidemia. Mesmo no fim ele costuma ficar abaixo do período infeccioso médio: os suscetíveis se esgotam, e as transmissões tardias não acontecem.
+Abate e morte também interrompem infecções. Por isso os exemplos dividem o tempo infeccioso total pelo número de curas, em vez de tirar a média das durações. A conta supõe período infeccioso exponencial (k_I = 1).
 
 EXEMPLO EM R
 casos <- read.csv(""casos.csv"")
 arestas <- read.csv(""transmissao.csv"")
-fim <- casos[casos$end_reason != ""ongoing"", ]
-mean(fim$t_end - fim$t_infectious, na.rm = TRUE)      # período infeccioso
+serie <- read.csv(""serie_abm.csv"")
+ultimo <- max(serie$t[serie$replica == 0])
+fim <- ifelse(is.na(casos$t_end), ultimo, casos$t_end)
+sum(fim - casos$t_infectious, na.rm = TRUE) / sum(casos$end_reason == ""recovered"")  # período infeccioso
 mean(arestas$t_infection - arestas$t_infector)        # intervalo de geração
 z <- table(factor(arestas$infector_infection_id, levels = casos$infection_id))
 mean(z); var(as.vector(z))                            # casos secundários
@@ -837,8 +842,9 @@ EXEMPLO EM PYTHON (com pandas)
 import pandas as pd
 casos = pd.read_csv(""casos.csv"")
 arestas = pd.read_csv(""transmissao.csv"")
-fim = casos[casos.end_reason != ""ongoing""]
-print((fim.t_end - fim.t_infectious).mean())
+serie = pd.read_csv(""serie_abm.csv"")
+fim = casos.t_end.fillna(serie.t[serie.replica == 0].max())
+print((fim - casos.t_infectious).sum() / (casos.end_reason == ""recovered"").sum())
 print((arestas.t_infection - arestas.t_infector).mean())
 z = arestas.infector_infection_id.value_counts().reindex(casos.infection_id, fill_value=0)
 print(z.mean(), z.var())
@@ -873,6 +879,9 @@ OPTIONS_MOTION_TIP,Os indivíduos do mapa mudam de posição sem deslizar e sem 
 KEYS_HELP,"Teclado: Tab e setas percorrem os controles · espaço, tocar ou pausar · ponto, avançar um dia · no gráfico, setas movem o cursor · no mapa, setas passam pelos infectados e Enter abre a ficha"
 SUMMARY_HEADER,Resumo do gráfico
 SUMMARY_ODE,"EDO: pico de %s infecciosos no dia %s; no dia %s, %s novas infecções desde o início (%s infecciosos)."
+SUMMARY_EQUILIBRIUM,A EDO tende a um equilíbrio com %s infecciosos.
+SUMMARY_SPECIES,"Na EDO, por espécie: %s."
+SUMMARY_SPECIES_PEAK,"%s, pico de %s no dia %s"
 SUMMARY_RUN,"Mapa, até o dia %s: máximo de %s infecciosos no dia %s; %s novas infecções; agora, %s infecciosos."
 WORLD_NAME,Mapa dos indivíduos
 CHART_NAME,Gráfico

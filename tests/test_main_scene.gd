@@ -536,3 +536,17 @@ func test_diagram_totals_match_the_chart_with_actions() -> void:
 			var at: int = scene.recorder.index_at(day)
 			for c in scene.definition.compartments.size():
 				assert_near(scene._diagram._totals[c], scene.recorder.totals[c][at], 1e-6, "dia %d, compartimento %d" % [day, c]))
+
+
+## O pico do SIS só se aproxima do platô; com várias espécies, a soma esconde quem adoece.
+func test_summary_tells_equilibrium_and_species() -> void:
+	await _with_scene(func(scene: Node) -> void:
+		scene.set_abm_enabled(false)
+		assert_true(not scene._summary.text.contains("equilíbrio"), "SIR: %s" % scene._summary.text)
+		scene.load_scenario(Scenario.from_dict({"model": "sis"}))
+		assert_true(scene._summary.text.contains("equilíbrio com 667 infecciosos"), scene._summary.text)
+		scene.load_scenario(Scenario.from_dict({"model": "sir", "population": "bovinos_humanos"}))
+		for g in scene.population.species_names.size():
+			var top := AbmMetrics.peak(Summary.infectious_series(scene.model, scene.recorder, g), scene.recorder.t)
+			var part := "%s, pico de %s no dia %s" % [tr(scene.population.species_names[g]), Fmt.num(top.y, 0), Fmt.num(top.x, 0)]
+			assert_true(scene._summary.text.contains(part), "%s em %s" % [part, scene._summary.text]))

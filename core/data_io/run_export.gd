@@ -77,8 +77,8 @@ func _slot_names() -> PackedStringArray:
 	return out
 
 
-func _header(first: Array) -> String:
-	return ",".join(first + Array(_slot_names()) + ["incidence", "cumulative_infections", "rt"])
+func _header(first: Array, rt_name: String) -> String:
+	return ",".join(first + Array(_slot_names()) + ["incidence", "cumulative_infections", rt_name])
 
 
 static func _rows(out: PackedStringArray, prefix: String, t: PackedFloat64Array, totals: Array, others: Array) -> void:
@@ -97,13 +97,13 @@ static func _text(lines: PackedStringArray) -> String:
 
 
 func _ode_table(rec: Recorder) -> String:
-	var lines := PackedStringArray([_header(["t"])])
+	var lines := PackedStringArray([_header(["t"], "rt_instant")])
 	_rows(lines, "", rec.t, rec.totals, [rec.incidence, rec.cumulative, rec.rt])
 	return _text(lines)
 
 
 func _abm_table() -> String:
-	var lines := PackedStringArray([_header(["replica", "t"])])
+	var lines := PackedStringArray([_header(["replica", "t"], "rt_cohort")])
 	var rec := sim.recorder
 	_rows(lines, "0,", rec.t, rec.totals, [rec.incidence, rec.cumulative, AbmMetrics.cohort_rt(sim)])
 	var runs: Array = replicas.get("runs", [])

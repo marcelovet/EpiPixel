@@ -257,8 +257,8 @@ UI_OPEN_FIELD,Open field
 UI_MAP_TIP,"Where the agents live. In the open field, they roam everywhere. On maps with places there are homes, workplaces, a school or pens, and contacts gain structure: who meets whom, where and at what time."
 MAP_VILLAGE,Village
 MAP_VILLAGE_DESC,Village: people sleep at home with the same few people and spend the day at work or at school. Contacts repeat.
-MAP_PENS,Animal unit
-MAP_PENS_DESC,"Animal unit: animals confined in neighboring pens. The infection only passes to the pen next door, across the fence."
+MAP_PENS,Livestock farm
+MAP_PENS_DESC,"Livestock farm: animals confined in neighboring pens. The infection only passes to the pen next door, across the fence."
 MAP_FARM,Farm
 MAP_FARM_DESC,"Farm: pens, homes and a work center. Some of the people work in the pens and have contact with the animals."
 ZONE_HOME,home
@@ -345,7 +345,7 @@ ACTION_NO_EFFECT,(no effect here)
 ACTION_ALL_SPECIES,all
 ACTION_ALL_CULLABLE,all livestock
 ACTION_ALL_PEOPLE,all people
-WARN_GATHERINGS,Simultaneous mass gatherings: only the one that starts first takes place. Change the day or the duration of the other.
+WARN_GATHERINGS,Simultaneous gatherings: only the one that starts first takes place. Change the day or the duration of the other.
 ACTION_PLACE,Place
 ACTION_VACCINATION,Vaccination
 ACTION_VACCINATION_TIP,"Doses per day given to randomly drawn susceptibles, until the stock runs out: this assumes screening that wastes no doses on those infected or already recovered. Early on this hardly matters; later in the epidemic, without screening the same stock would avert far fewer cases. SIRV models only. The efficacy ε is the model's."
@@ -399,7 +399,7 @@ ACTION_BARRIER,Movement control
 ACTION_BARRIER_TIP,"Blocks a fraction of the infected travelers, of animal movements between pens, of trips out of the territory and of routine deviations. It does not change day-to-day contacts."
 ACTION_TRAVELLERS,Infected travelers
 ACTION_TRAVELLERS_TIP,"People or animals infected elsewhere, so many per day on average. Each one is drawn from the whole population: if already immune, they do not become a case; if they received a leaky vaccine, they do with probability 1 − ε. They count as cases but do not change R₀: they only matter if the infection is not yet widespread."
-ACTION_GATHERING,Mass gathering
+ACTION_GATHERING,Gathering
 ACTION_GATHERING_TIP,"During the event, some of the people gather in a single place and have several times the normal contacts, among themselves. When it ends, everyone goes back to where they would be. Only one at a time."
 ACTION_TRANSIT,Movement between pens
 ACTION_TRANSIT_TIP,"Two randomly drawn animals swap pens. Mean contacts do not change, so the ODE sees no difference; in the ABM, the infection can now reach other pens. Requires confined animals."
@@ -414,7 +414,7 @@ ACTION_INTENSITY,Contacts (× normal)
 ACTION_SWAPS,"Swaps per animal, per day"
 SCENARIO_FATIGUE,Mask fatigue
 SCENARIO_WAVES,Delayed fear: waves
-SCENARIO_GATHERING,Mass gathering on day 12
+SCENARIO_GATHERING,Gathering on day 12
 SCENARIO_BARRIER,Travelers and movement control
 SCENARIO_TRANSIT,Movement between pens
 COST_IMPORTED,%s imported cases
@@ -765,8 +765,8 @@ MISSION_SCHOOL_BRIEF,"In the village of 600 people, 4 in every 10 are students. 
 MISSION_SCHOOL_GOAL,"never more than %s infectious at the same time, over 120 days."
 MISSION_SCHOOL_TOOL1,Up to three closures. Only the hours the person would have spent at the place are counted.
 MISSION_SCHOOL_LESSON,"Timing matters. Closing on the first day, here, only postpones the epidemic: at reopening, almost everyone is still susceptible. (With a vaccine on the way, postponing can be the goal.) Closing late meets a peak that has already formed. Closing on the way up, when some people have already been infected, flattens the curve."
-MISSION_FARM_TITLE,The animal unit
-MISSION_FARM_BRIEF,"The unit has 500 animals in pens, and animals change pens every day. When you are called in, 20 are already infected. Each case found leads to the culling of the whole pen, and there are at most 200 cullings."
+MISSION_FARM_TITLE,The livestock farm
+MISSION_FARM_BRIEF,"The farm has 500 animals in pens, and animals change pens every day. When you are called in, 20 are already infected. Each case found leads to the culling of the whole pen, and there are at most 200 cullings."
 MISSION_FARM_GOAL,"at least %s living animals that were never infected, after 120 days."
 MISSION_FARM_TOOL1,Searches for cases and culls each one's pen. Finding them faster costs nothing extra in this mission.
 MISSION_FARM_TOOL2,Blocks 9 out of every 10 pen swaps while it lasts.
@@ -809,7 +809,8 @@ TIME SERIES
 t: day. S, E, I, R, V: individuals in each compartment (with several species, S_human, S_dog...).
 incidence: new infections per day. For the agents, it is the mean over the last day.
 cumulative_infections: new infections since the start, not counting the initial cases.
-rt: in the ODE, the effective reproduction number at that instant. For the agents, the mean number of secondary cases of those infected on that day. These are different definitions.
+rt_instant (ODE only): the effective reproduction number at that instant.
+rt_cohort (agents only): the mean number of secondary cases of that day's infections. It is another definition, hence the other name.
 
 CASES
 infection_id: the infection. With reinfection, the same individual appears in more than one row.
@@ -823,12 +824,16 @@ The simulation advances in steps, and an infection is dated at the start or the 
 
 BEWARE OF ONGOING INFECTIONS
 Those still infected (ongoing) have no t_end and may still transmit. Discarding these rows, or treating them as recovered, shortens the infectious period. And counting the secondary cases of those infected recently underestimates the mean and the dispersion k. Export at the end of the epidemic or use methods for censored data.
+For the same reason, rt_cohort drops to zero in the last days, and the generation interval comes out short early in the epidemic. Even at the end it is usually below the mean infectious period: susceptibles run out, and late transmissions do not happen.
+Culling and death also cut infections short. That is why the examples divide the total infectious time by the number of recoveries instead of averaging the durations. This assumes an exponential infectious period (k_I = 1).
 
 EXAMPLE IN R
 cases <- read.csv(""casos.csv"")
 edges <- read.csv(""transmissao.csv"")
-ended <- cases[cases$end_reason != ""ongoing"", ]
-mean(ended$t_end - ended$t_infectious, na.rm = TRUE)   # infectious period
+series <- read.csv(""serie_abm.csv"")
+last <- max(series$t[series$replica == 0])
+end <- ifelse(is.na(cases$t_end), last, cases$t_end)
+sum(end - cases$t_infectious, na.rm = TRUE) / sum(cases$end_reason == ""recovered"")  # infectious period
 mean(edges$t_infection - edges$t_infector)             # generation interval
 z <- table(factor(edges$infector_infection_id, levels = cases$infection_id))
 mean(z); var(as.vector(z))                             # secondary cases
@@ -837,8 +842,9 @@ EXAMPLE IN PYTHON (with pandas)
 import pandas as pd
 cases = pd.read_csv(""casos.csv"")
 edges = pd.read_csv(""transmissao.csv"")
-ended = cases[cases.end_reason != ""ongoing""]
-print((ended.t_end - ended.t_infectious).mean())
+series = pd.read_csv(""serie_abm.csv"")
+end = cases.t_end.fillna(series.t[series.replica == 0].max())
+print((end - cases.t_infectious).sum() / (cases.end_reason == ""recovered"").sum())
 print((edges.t_infection - edges.t_infector).mean())
 z = edges.infector_infection_id.value_counts().reindex(cases.infection_id, fill_value=0)
 print(z.mean(), z.var())
@@ -872,7 +878,10 @@ OPTIONS_MOTION,Less motion
 OPTIONS_MOTION_TIP,Individuals on the map change position without sliding and without animation. The simulation is the same.
 KEYS_HELP,"Keyboard: Tab and arrows move through the controls · space, play or pause · period, advance one day · in the chart, arrows move the cursor · on the map, arrows go through the infected and Enter opens the card"
 SUMMARY_HEADER,Chart summary
-SUMMARY_ODE,"ODE: peak of %s infectious on day %s; by day %s, %s new infections since the start (%s infectious)."
-SUMMARY_RUN,"Map, up to day %s: at most %s infectious on day %s; %s new infections; now, %s infectious."
+SUMMARY_ODE,"ODE: peak of %s infectious individuals on day %s; by day %s, %s new infections since the start (%s infectious individuals)."
+SUMMARY_EQUILIBRIUM,The ODE tends to an equilibrium with %s infectious individuals.
+SUMMARY_SPECIES,"In the ODE, by species: %s."
+SUMMARY_SPECIES_PEAK,"%s, peak of %s on day %s"
+SUMMARY_RUN,"Map, up to day %s: at most %s infectious individuals on day %s; %s new infections; now, %s infectious individuals."
 WORLD_NAME,Map of individuals
 CHART_NAME,Chart

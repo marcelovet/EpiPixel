@@ -218,3 +218,35 @@ func test_warns_when_the_file_came_from_another_system() -> void:
 			assert_eq(scene.data_files.last_message(), before if change[0] == "" else tr("OPEN_OTHER_SYSTEM"), str(change))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	)
+
+
+## No mesmo ZIP, a coluna rt_cohort e a lista de transmissões contam a mesma coisa, também com reinfecção.
+func test_cohort_rt_matches_the_transmission_list() -> void:
+	var lab: Control = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(lab)
+	var s := Scenario.from_dict({"model": "sis"})
+	s.config.replicas = 0
+	lab.load_scenario(s)
+	while not lab.abm.sim.done():
+		lab.abm.sim.step()
+	var files: Dictionary = lab.run_export().files()
+	lab.free()
+	var secondary := {}
+	for line in files["transmissao.csv"].strip_edges().split("\n").slice(1):
+		var id := int(line.get_slice(",", 0))
+		secondary[id] = secondary.get(id, 0) + 1
+	var sum := 0.0
+	var size := 0
+	for line in files["casos.csv"].strip_edges().split("\n").slice(1):
+		if floorf(float(line.get_slice(",", 4))) == 100.0:
+			sum += secondary.get(int(line.get_slice(",", 0)), 0)
+			size += 1
+	var rows: PackedStringArray = files["serie_abm.csv"].strip_edges().split("\n")
+	var column := rows[0].split(",").find("rt_cohort")
+	var checked := false
+	for row in rows.slice(1):
+		if absf(float(row.get_slice(",", 1)) - 100.5) < 1e-6:
+			assert_near(float(row.get_slice(",", column)), sum / size, 1e-6, "coorte do dia 100")
+			checked = true
+	assert_true(checked and column > 0, "a coluna existe e o dia 100 foi comparado")
+	assert_true(files["serie_edo.csv"].get_slice("\n", 0).ends_with("rt_instant"), "a EDO usa outro nome")

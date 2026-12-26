@@ -118,13 +118,13 @@ static func offspring_stages(m: CompiledModel) -> int:
 	return m.stage_count[found] if found >= 0 else 0
 
 
-## Prevalência de infecciosos (soma dos compartimentos com κ > 0, todas as espécies).
-static func infectious_series(m: CompiledModel, rec: Recorder) -> PackedFloat64Array:
+## Prevalência de infecciosos (soma dos compartimentos com κ > 0) da espécie `g`; −1 = todas.
+static func infectious_series(m: CompiledModel, rec: Recorder, g: int = -1) -> PackedFloat64Array:
 	var out := PackedFloat64Array()
 	out.resize(rec.t.size())
 	var n_comp := m.definition.compartments.size()
 	for s in rec.totals.size():
-		if m.definition.compartments[s % n_comp].is_infectious():
+		if m.definition.compartments[s % n_comp].is_infectious() and (g < 0 or s / n_comp == g):
 			for i in out.size():
 				out[i] += rec.totals[s][i]
 	return out

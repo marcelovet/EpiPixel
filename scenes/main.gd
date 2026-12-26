@@ -650,6 +650,19 @@ func _summary_text(run: Recorder) -> String:
 	var peak := AbmMetrics.peak(infectious, recorder.t)
 	var out := tr("SUMMARY_ODE") % [Fmt.num(peak.y, 0), Fmt.num(peak.x, 0), Fmt.num(_t_end(), 0),
 		Fmt.num(recorder.cumulative[-1], 0), Fmt.num(infectious[-1], 0)]
+	if population != null:
+		var parts := PackedStringArray()
+		for g in model.species:
+			var top := AbmMetrics.peak(Summary.infectious_series(model, recorder, g), recorder.t)
+			parts.append(tr("SUMMARY_SPECIES_PEAK") % [tr(population.species_names[g]), Fmt.num(top.y, 0), Fmt.num(top.x, 0)])
+		out += " " + tr("SUMMARY_SPECIES") % "; ".join(parts)
+	# As ações mudam o destino da epidemia, e o equilíbrio é calculado sem elas.
+	elif _abm_panel.config.actions.is_empty():
+		var level := 0.0
+		for c in definition.compartments:
+			level += float(summary["endemic"].get(c.id, 0.0)) if c.is_infectious() else 0.0
+		if level > 0.0:
+			out += " " + tr("SUMMARY_EQUILIBRIUM") % Fmt.num(level, 0)
 	if run != null:
 		var seen := AbmMetrics.infectious_series(abm.sim.rules, run)
 		var top := AbmMetrics.peak(seen, run.t)
