@@ -22,12 +22,15 @@ const ACTION_LIMITS := {"start": [0.0, 5000.0], "delay": [0.0, 1000.0], "duratio
 ## Taxas de transmissão mudam de escala com N (densidade) e com R₀ digitado.
 const MAX_TRANSMISSION := 1000.0
 const TOLERANCE := 1e-6
+## O que as conferências devolvem quando está tudo certo. Não é "" porque uma função que para
+## num erro de script devolve "", e isso não pode valer como aprovação.
+const VALID := "ok"
 
 
 ## O arquivo veio desta plataforma e desta versão do jogo? Senão, a mesma seed pode dar outra
 ## rodada: seno e cosseno diferem no último algarismo entre sistemas.
 static func made_here(path: String) -> bool:
-	var text := ZipFile.read_text(path, RunExport.METADATA) if path.get_extension().to_lower() == "zip" else FileAccess.get_file_as_string(path)
+	var text := ZipFile.read_text(path, RunExport.METADATA, MAX_BYTES) if path.get_extension().to_lower() == "zip" else FileAccess.get_file_as_string(path)
 	var d: Variant = JSON.parse_string(text)
 	return typeof(d) == TYPE_DICTIONARY and d.get("platform") == OS.get_name() \
 		and d.get("version") == str(ProjectSettings.get_setting("application/config/version"))
@@ -40,10 +43,14 @@ static func read(path: String) -> Scenario:
 	var text := ""
 	if path.get_extension().to_lower() == "zip":
 		file.close()
-		text = ZipFile.read_text(path, RunExport.METADATA)
+		if ZipFile.declared_size(path, RunExport.METADATA) > MAX_BYTES:
+			return _bad(_text("FILE_ERROR_TOO_BIG"))
+		text = ZipFile.read_text(path, RunExport.METADATA, MAX_BYTES)
 		if text == "":
 			return _bad(_text("FILE_ERROR_ZIP") % RunExport.METADATA)
-	elif file.get_length() <= MAX_BYTES:
+	elif file.get_length() > MAX_BYTES:
+		return _bad(_text("FILE_ERROR_TOO_BIG"))
+	else:
 		text = file.get_as_text()
 	return parse(text)
 
@@ -53,12 +60,14 @@ static func parse(text: String) -> Scenario:
 	if text.length() > MAX_BYTES or reader.parse(text) != OK or typeof(reader.data) != TYPE_DICTIONARY:
 		return _bad(_text("FILE_ERROR_NOT_EXPERIMENT"))
 	var d: Dictionary = Scenario.decode(reader.data)
-	if d.get("game") != "EpiPixel" or typeof(d.get("scenario")) != TYPE_DICTIONARY:
+	if not _is_text(d.get("game"), "EpiPixel") or typeof(d.get("scenario")) != TYPE_DICTIONARY:
 		return _bad(_text("FILE_ERROR_NOT_EXPERIMENT"))
 	if typeof(d.get("format")) != TYPE_FLOAT or d["format"] > RunExport.FORMAT:
 		return _bad(_text("FILE_ERROR_NEWER"))
 	var problem := _check(d["scenario"])
-	return _bad(problem) if problem != "" else Scenario.from_dict(d["scenario"])
+	if problem == VALID:
+		return Scenario.from_dict(d["scenario"])
+	return _bad(problem if problem != "" else _text("FILE_ERROR_NOT_EXPERIMENT"))
 
 
 static func _text(key: String) -> String:
@@ -84,11 +93,11 @@ static func _check(d: Dictionary) -> String:
 	if typeof(d.get("map")) != TYPE_STRING or typeof(d.get("actions")) != TYPE_ARRAY or typeof(d.get("abm")) != TYPE_DICTIONARY:
 		return _text("FILE_ERROR_FIELD") % "map, actions, abm"
 	var problem := _check_values(d.get("values"), base.definition, true)
-	if problem == "":
+	if problem == VALID:
 		problem = _check_population(d.get("population"), base.definition)
-	if problem == "":
+	if problem == VALID:
 		problem = _check_abm(d["abm"])
-	if problem == "":
+	if problem == VALID:
 		problem = _check_actions(d["actions"])
 	return problem
 
@@ -109,12 +118,12 @@ static func _check_values(values: Variant, def: ModelDefinition, complete: bool)
 		for p in def.parameters:
 			if not values.has(p.id):
 				return _text("FILE_ERROR_MISSING_PARAM") % p.id
-	return ""
+	return VALID
 
 
 static func _check_population(d: Variant, def: ModelDefinition) -> String:
 	if d == null:
-		return ""
+		return VALID
 	if typeof(d) != TYPE_DICTIONARY or typeof(d.get("species")) != TYPE_ARRAY or typeof(d.get("waifw")) != TYPE_ARRAY:
 		return _text("FILE_ERROR_POPULATION")
 	var species: Array = d["species"]
@@ -126,19 +135,24 @@ static func _check_population(d: Variant, def: ModelDefinition) -> String:
 				or typeof(s.get("cullable")) != TYPE_BOOL or typeof(s.get("people")) != TYPE_BOOL:
 			return _text("FILE_ERROR_SPECIES")
 		var problem := _check_values(s["params"], def, false)
-		if problem == "":
+		if problem == VALID:
 			problem = _check_profile(s["abm"])
-		if problem != "":
+		if problem != VALID:
 			return problem
 	for row: Variant in d["waifw"]:
 		if typeof(row) != TYPE_ARRAY or (row as Array).any(func(v: Variant) -> bool: return not _within(v, [0.0, MAX_TRANSMISSION])):
 			return _text("FILE_ERROR_RANGE") % "WAIFW"
-	return "" if _is_key(d.get("name")) and _is_key(d.get("description")) and typeof(d.get("map")) == TYPE_STRING else _text("FILE_ERROR_POPULATION")
+	return VALID if _is_key(d.get("name")) and _is_key(d.get("description")) and typeof(d.get("map")) == TYPE_STRING else _text("FILE_ERROR_POPULATION")
 
 
 ## Chave de tradução: os textos na tela vêm sempre do jogo, não do arquivo.
 static func _is_key(v: Variant) -> bool:
 	return typeof(v) == TYPE_STRING and (v as String).is_valid_identifier()
+
+
+## Comparar tipos diferentes com `==` é erro de script.
+static func _is_text(v: Variant, text: String) -> bool:
+	return typeof(v) == TYPE_STRING and v == text
 
 
 static func _check_profile(p: Variant) -> String:
@@ -155,7 +169,7 @@ static func _check_abm(d: Dictionary) -> String:
 		return _text("FILE_ERROR_AGENTS")
 	for p: Variant in d["profiles"]:
 		var problem := _check_profile(p)
-		if problem != "":
+		if problem != VALID:
 			return problem
 	var budget: Variant = d.get("budget", {})
 	if typeof(budget) != TYPE_DICTIONARY:
@@ -171,19 +185,19 @@ static func _check_actions(list: Array) -> String:
 		return _text("FILE_ERROR_MANY_ACTIONS")
 	for a: Variant in list:
 		if typeof(a) != TYPE_DICTIONARY or not Intervention.KIND_IDS.has(a.get("kind")) or not WorldMap.KIND_IDS.has(a.get("place")) \
-				or not (a.get("site") == "" or WorldMap.KIND_IDS.has(a.get("site"))) or not _within(a.get("species"), [-1, MAX_SPECIES]):
+				or not (_is_text(a.get("site"), "") or WorldMap.KIND_IDS.has(a.get("site"))) or not _within(a.get("species"), [-1, MAX_SPECIES]):
 			return _text("FILE_ERROR_ACTION")
 		var problem := _check_limits(a, ACTION_LIMITS)
-		if problem != "":
+		if problem != VALID:
 			return problem
-	return ""
+	return VALID
 
 
 static func _check_limits(d: Dictionary, limits: Dictionary) -> String:
 	for field: String in limits:
 		if d.has(field) and not _within(d[field], limits[field]):
 			return _text("FILE_ERROR_RANGE") % field
-	return ""
+	return VALID
 
 
 static func _within(v: Variant, limits: Array) -> bool:

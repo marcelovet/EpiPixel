@@ -229,7 +229,7 @@ func test_predictions_come_before_the_answer() -> void:
 		assert_eq(lab._chart._series[0]["values"].size(), 1, "EDO só no dia 0")
 		game.panel.choose(2)
 		game.panel.advance()
-		lab.set_cursor(20.0)
+		seek(lab, 20.0)
 		await _frames(2)
 		assert_true(lab._indicators.is_visible_in_tree(), "depois da previsão, aparecem")
 		var drawn: PackedFloat64Array = lab._chart._series[0]["values"]

@@ -194,11 +194,14 @@ func test_rng_reproducible() -> void:
 ## Rₜ pequeno (fim da epidemia) não pode tornar a iteração lenta nem imprecisa.
 func test_rt_fast_and_accurate_when_small() -> void:
 	var m := _compile("seir", {"k_I": 5})
+	# O limite é relativo à integração, para não depender da máquina nem da carga dela: hoje
+	# são 0,3; antes da NGM reduzida, eram cerca de 7.
+	var start := Time.get_ticks_usec()
 	var rec := OdeRK4.integrate(m, 400.0, 0.1)
-	var t0 := Time.get_ticks_msec()
+	var integrated := Time.get_ticks_usec()
 	Summary.fill_rt(m, rec)
-	var elapsed := Time.get_ticks_msec() - t0
-	assert_true(elapsed < 150, "fill_rt em %d ms" % elapsed)
+	var ratio := float(Time.get_ticks_usec() - integrated) / (integrated - start)
+	assert_true(ratio < 1.0, "fill_rt levou %.2f do tempo da integração" % ratio)
 	var last := rec.t.size() - 1
 	assert_near(rec.rt[last], 3.0 * rec.totals[0][last] / 1000.0, 1e-12, "Rₜ = R₀·S/N no fim")
 

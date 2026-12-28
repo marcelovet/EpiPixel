@@ -36,7 +36,7 @@ func test_options_toggle() -> void:
 		assert_near(scene.values["mu"], 0.0, 0.0, "μ zerado ao desligar")
 		scene.set_chart_mode(1)
 		scene.set_chart_mode(2)
-		scene.set_cursor(50.0)
+		seek(scene, 50.0)
 		assert_near(scene.cursor_t, 50.0, 1e-9, "cursor")
 	)
 
@@ -56,7 +56,7 @@ func test_abm_runs_with_scene() -> void:
 		assert_true(scene.abm_enabled, "ABM ligado por padrão")
 		assert_true(scene.abm.sim != null, "rodada visível criada")
 		assert_true(scene.abm.contacts_mean > 0.0, "c̄ calibrado")
-		scene.set_cursor(20.0)
+		seek(scene, 20.0)
 		assert_true(scene.abm.sim.t >= 20.0 - 1e-9, "cursor avança o ABM")
 		scene.set_cursor(5.0)
 		assert_near(scene.cursor_t, scene.abm.sim.t, 1e-9, "não volta no tempo com ABM")
@@ -95,7 +95,7 @@ func test_abm_limits_and_toggle() -> void:
 		assert_true(scene.abm.sim != null, "I₀ = 0 não quebra")
 		scene.set_abm_enabled(false)
 		assert_true(scene.abm.sim == null, "ABM desligado")
-		scene.set_cursor(50.0)
+		seek(scene, 50.0)
 		assert_near(scene.cursor_t, 50.0, 1e-9, "cursor livre sobre a EDO")
 	)
 

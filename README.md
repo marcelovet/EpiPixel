@@ -114,8 +114,8 @@ modelos básicos à análise dos dados exportados. O [glossário](docs/GLOSSARIO
 - **É material de ensino.** As doenças são hipotéticas e os valores, ilustrativos. O jogo não serve para prever epidemias reais nem para orientar
   decisões de saúde.
 - **Ainda não foi testado com estudantes**, e o inglês não foi revisado por um falante nativo.
-- **O que ele simplifica:** o jogador vê todos os infecciosos, quando na vida real só parte dos casos é notificada; não há internação; e os
-  custos das medidas não se comparam entre si.
+- **O que ele simplifica:** o jogador vê todos os infecciosos, quando na vida real só parte dos casos é notificada; não há internação
+  nem morte pela doença; e os custos das medidas não se comparam entre si.
 
 ## Para desenvolvedores
 
@@ -136,7 +136,7 @@ Ou abra a pasta no editor do Godot e pressione F5.
 GODOT=/caminho/do/godot tests/run.sh
 ```
 
-São 314 testes, que comparam a simulação com resultados teóricos e a EDO com os indivíduos. A suíte completa leva cerca de 25 minutos; para rodar uma parte, passe um
+São 315 testes, que comparam a simulação com resultados teóricos e a EDO com os indivíduos. A suíte completa leva cerca de 25 minutos; para rodar uma parte, passe um
 filtro, como `tests/run.sh ode`.
 
 ### Gerar os programas

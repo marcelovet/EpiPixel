@@ -29,3 +29,11 @@ func assert_near(actual: float, expected: float, tol: float, msg: String = "") -
 ## Compara com tolerância relativa `rel_tol` (|a − e| ≤ rel_tol·|e|).
 func assert_rel(actual: float, expected: float, rel_tol: float, msg: String = "") -> void:
 	assert_near(actual, expected, rel_tol * absf(expected), msg)
+
+
+## Leva o cursor de uma cena até `time`. Cada `set_cursor` avança por um tempo limitado de
+## relógio; repetir faz o resultado não depender da carga da máquina.
+func seek(scene: Node, time: float) -> void:
+	scene.set_cursor(time)
+	while scene.cursor_t < time - 1e-9 and not scene.abm.sim.done():
+		scene.set_cursor(time)

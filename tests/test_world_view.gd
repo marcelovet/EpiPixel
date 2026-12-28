@@ -30,7 +30,7 @@ func test_levels_fit_the_window_on_every_map() -> void:
 
 func test_level_does_not_touch_the_run() -> void:
 	await _with_scene(func(scene: Node) -> void:
-		scene.set_cursor(20.0)
+		seek(scene, 20.0)
 		var sim: AbmSim = scene.abm.sim
 		var before := [sim.px.duplicate(), sim.comp.duplicate(), sim.t, sim.rng.randf()]
 		for level in [1, 2, 0]:
@@ -55,7 +55,7 @@ func test_view_and_world_coordinates_agree() -> void:
 
 func test_click_opens_the_history_and_marks_the_chain() -> void:
 	await _with_scene(func(scene: Node) -> void:
-		scene.set_cursor(30.0)
+		seek(scene, 30.0)
 		var sim: AbmSim = scene.abm.sim
 		var id := sim.ev_infectee[0]
 		var world: WorldView = scene._world
@@ -86,7 +86,7 @@ func test_rural_village_in_the_interface() -> void:
 			tones[WorldView.species_color(Color("#d95763"), g)] = true
 		assert_eq(tones.size(), 4, "um tom por espécie")
 		scene.set_world_level(WorldView.Level.ENLARGED)
-		scene.set_cursor(40.0)
+		seek(scene, 40.0)
 		await _frames(2)
 		assert_true(scene.abm.sim.ev_t.size() > 0, "a doença circula"))
 
@@ -94,7 +94,7 @@ func test_rural_village_in_the_interface() -> void:
 ## Clique, roda, arraste e Esc chegando pela janela, como do mouse.
 func test_mouse_and_keyboard_reach_the_map() -> void:
 	await _with_scene(func(scene: Node) -> void:
-		scene.set_cursor(20.0)
+		seek(scene, 20.0)
 		await _frames(3)
 		var world: WorldView = scene._world
 		var viewport: Viewport = scene.get_viewport()

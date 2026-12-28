@@ -51,7 +51,7 @@ On weak computers, prefer the program to the browser and use up to 1000 individu
 ## Limits
 
 This is teaching material. The diseases are hypothetical and the values illustrative: it is not meant to predict real epidemics or to guide health
-decisions. It has not been tried with students yet, and the English text has not been reviewed by a native speaker. The teaching guide and the
+decisions. No model includes death from the disease. It has not been tried with students yet, and the English text has not been reviewed by a native speaker. The teaching guide and the
 technical documents are in Portuguese only.
 
 ## For developers
@@ -60,7 +60,7 @@ Made with [Godot 4.8](https://godotengine.org) and GDScript.
 
 ```bash
 godot --path .                          # run from source
-GODOT=/path/to/godot tests/run.sh       # 314 tests, about 25 minutes
+GODOT=/path/to/godot tests/run.sh       # 315 tests, about 25 minutes
 GODOT=/path/to/godot tools/exportar.sh  # build the programs (export templates required)
 ```
 

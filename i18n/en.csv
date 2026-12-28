@@ -221,7 +221,7 @@ UI_POPULATION,Population:
 UI_POPULATION_TIP,"Who is exposed to the disease. ""One species"" is the classic model. The populations in data/populacoes/ have several species (for example, dogs and humans), each with its own parameters, and a WAIFW matrix that says who transmits to whom."
 UI_ONE_SPECIES,One species
 POP_DOGS_HUMANS,Dogs and humans
-POP_DOGS_HUMANS_DESC,"Hypothetical rabies-like disease: it circulates among dogs (reservoir) and passes to humans, who do not transmit it onward (dead-end host). Human cases depend only on the dogs."
+POP_DOGS_HUMANS_DESC,"Hypothetical disease with a dog reservoir: it circulates among dogs and passes to humans, who do not transmit it onward (dead-end host). Human cases depend only on the dogs."
 POP_CATTLE_HUMANS,Cattle and humans
 POP_CATTLE_HUMANS_DESC,"Hypothetical zoonosis: it circulates in the herd and passes to humans, who transmit it weakly among themselves (human R₀ < 1). Without the herd, the disease dies out among humans."
 SPECIES_DOG,dogs
@@ -316,7 +316,7 @@ SPECIES_WILDLIFE,wildlife
 POP_WILDLIFE_CATTLE,Wildlife and cattle
 POP_WILDLIFE_CATTLE_DESC,"Hypothetical spillover: the infection circulates in wildlife, which forages near the pasture at night. By day, the species do not meet."
 POP_VILLAGE_DOGS,Dogs and people in the village
-POP_VILLAGE_DOGS_DESC,Hypothetical rabies-like disease: each dog has a territory in the village and sometimes roams far away. People follow their routine and do not transmit.
+POP_VILLAGE_DOGS_DESC,Hypothetical disease with a dog reservoir: each dog has a territory in the village and sometimes roams far away. People follow their routine and do not transmit.
 ABM_HERD,Herd
 ABM_TERRITORY,Territory
 ABM_NOCTURNAL,Nocturnal wildlife
@@ -854,6 +854,7 @@ ABM_ERROR_NEEDS_MAP,the chosen behavior needs a map with places
 ABM_ERROR_NEEDS_PLACE,the map %s lacks the place this behavior needs (%s)
 FILE_ERROR_OPEN,the file could not be read
 FILE_ERROR_ZIP,the ZIP has no %s in its main folder
+FILE_ERROR_TOO_BIG,the file is too large to be an experiment
 FILE_ERROR_NOT_EXPERIMENT,it is not an experiment file
 FILE_ERROR_NEWER,it was saved by a newer version of the game
 FILE_ERROR_MODEL,unknown model: %s

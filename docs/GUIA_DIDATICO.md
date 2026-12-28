@@ -111,6 +111,8 @@ nota é do plano, não da sorte. Uma decisão não pode ser desfeita, mas a miss
     mas não transmitem. O indicador "R₀ dentro de cada espécie" mostra cães 2,25 e
     humanos 0, e o R₀ total é o dos cães. Reduza β cães→cães abaixo de 0,2 (R₀ dos
     cães < 1): o que acontece com os casos humanos, sem mexer em nada nos humanos?
+    *Não é um modelo de raiva:* aqui todo cão doente se recupera e fica imune. Na
+    raiva, o cão doente morre, e o jogo ainda não tem morte pela doença.
 15. **Transmissão cruzada.** Ainda em *Cães e humanos*, aumente β humanos→cães
     (coluna "de humanos", linha "cães") de 0 para 0,2. O R₀ total passa do R₀ dos
     cães sozinhos: as espécies se reinfectam mutuamente.

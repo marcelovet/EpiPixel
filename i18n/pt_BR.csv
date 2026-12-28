@@ -221,7 +221,7 @@ UI_POPULATION,População:
 UI_POPULATION_TIP,"Quem está exposto à doença. ""Uma espécie"" é o modelo clássico. As populações de data/populacoes/ têm várias espécies (por exemplo, cães e humanos), cada uma com seus parâmetros, e uma matriz WAIFW que diz quem transmite para quem."
 UI_ONE_SPECIES,Uma espécie
 POP_DOGS_HUMANS,Cães e humanos
-POP_DOGS_HUMANS_DESC,"Doença hipotética do tipo raiva: circula entre cães (reservatório) e passa para humanos, que não a transmitem adiante (hospedeiro terminal). Os casos humanos dependem só dos cães."
+POP_DOGS_HUMANS_DESC,"Doença hipotética com reservatório em cães: circula entre cães e passa para humanos, que não a transmitem adiante (hospedeiro terminal). Os casos humanos dependem só dos cães."
 POP_CATTLE_HUMANS,Bovinos e humanos
 POP_CATTLE_HUMANS_DESC,"Zoonose hipotética: circula no rebanho e passa para humanos, que a transmitem entre si de forma fraca (R₀ humano < 1). Sem o rebanho, a doença some entre os humanos."
 SPECIES_DOG,cães
@@ -316,7 +316,7 @@ SPECIES_WILDLIFE,fauna
 POP_WILDLIFE_CATTLE,Fauna silvestre e bovinos
 POP_WILDLIFE_CATTLE_DESC,"Transbordamento hipotético: a infecção circula na fauna, que à noite busca alimento perto do pasto. De dia, as espécies não se encontram."
 POP_VILLAGE_DOGS,Cães e pessoas na vila
-POP_VILLAGE_DOGS_DESC,Doença hipotética do tipo raiva: cada cão tem um território na vila e às vezes sai para longe. As pessoas seguem a rotina e não transmitem.
+POP_VILLAGE_DOGS_DESC,Doença hipotética com reservatório em cães: cada cão tem um território na vila e às vezes sai para longe. As pessoas seguem a rotina e não transmitem.
 ABM_HERD,Rebanho
 ABM_TERRITORY,Território
 ABM_NOCTURNAL,Fauna noturna
@@ -854,6 +854,7 @@ ABM_ERROR_NEEDS_MAP,o comportamento escolhido precisa de um mapa com lugares
 ABM_ERROR_NEEDS_PLACE,o mapa %s não tem o lugar de que o comportamento precisa (%s)
 FILE_ERROR_OPEN,não foi possível abrir o arquivo
 FILE_ERROR_ZIP,o ZIP não tem %s na pasta principal
+FILE_ERROR_TOO_BIG,o arquivo é grande demais para ser um experimento
 FILE_ERROR_NOT_EXPERIMENT,não é um arquivo de experimento
 FILE_ERROR_NEWER,foi gravado por uma versão mais nova do jogo
 FILE_ERROR_MODEL,modelo desconhecido: %s

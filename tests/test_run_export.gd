@@ -32,7 +32,7 @@ func test_tables_agree_with_the_screen() -> void:
 		scene._abm_panel.config.replicas = 3
 		scene.recompute()
 		scene.abm.finish_ensemble_now()
-		scene.set_cursor(60.0)
+		seek(scene, 60.0)
 		var files: Dictionary = scene.run_export().files()
 		var sim: AbmSim = scene.abm.sim
 		var ode := _table(files["serie_edo.csv"])
@@ -88,14 +88,14 @@ func test_reopened_experiment_repeats_the_run() -> void:
 		scene._abm_panel.config.seed = 77
 		scene._abm_panel.config.replicas = 0
 		scene.recompute()
-		scene.set_cursor(20.0)
+		seek(scene, 20.0)
 		assert_true(scene.data_files.write(scene.run_export().files(), FILE, ""), "gravou")
 		var before := [scene.abm.sim.ev_t, scene.abm.sim.ev_infectee, scene.abm.sim.px, scene.recorder.totals]
 		assert_true(before[0].size() > 0, "houve infecções")
 		scene.select_population(0)
 		scene.select_model(0)
 		scene.data_files.open(FILE)
-		scene.set_cursor(20.0)
+		seek(scene, 20.0)
 		while scene.abm.sim.t < 20.0 - 1e-9:
 			scene.abm.sim.step()
 		assert_eq([scene.abm.sim.ev_t, scene.abm.sim.ev_infectee, scene.abm.sim.px, scene.recorder.totals], before, "mesma rodada")
@@ -186,6 +186,7 @@ func test_bad_files_are_refused() -> void:
 		[["scenario", "values", "dt"], 0.0], [["scenario", "values", "t_max"], 1e12], [["scenario", "values", "beta"], "nan"],
 		[["scenario", "values", "beta"], -1], [["scenario", "values", "inventado"], 1], [["scenario", "actions"], {}],
 		[["scenario", "actions", 0, "kind"], "bomba"], [["scenario", "actions", 0, "rate"], [1]], [["scenario", "actions", 0, "species"], 99],
+		[["scenario", "actions", 0, "site"], 0], [["game"], 0],
 		[["scenario", "abm", "radius"], 0], [["scenario", "abm", "seed"], "1"], [["scenario", "abm", "profiles", 0, "movement"], "voa"],
 		[["scenario", "abm", "profiles", 0], 7], [["scenario", "abm", "budget"], {"doses": "muitas"}], [["scenario", "map"], "nenhum_lugar"],
 		[["scenario", "population", "waifw", 0, 0], -3], [["scenario", "population", "waifw", 0], []],
@@ -199,6 +200,23 @@ func test_bad_files_are_refused() -> void:
 		at[change[0][-1]] = change[1]
 		assert_true(ExperimentFile.parse(JSON.stringify(d)).error != "", "aceitou %s = %s" % change)
 	assert_true(ExperimentFile.read("user://nao_existe.zip").error != "", "arquivo ausente")
+
+
+## Um ZIP pequeno pode declarar um conteúdo enorme: a recusa vem antes de descomprimir.
+func test_zip_size_is_checked_before_reading() -> void:
+	var path := "user://teste_tamanho.zip"
+	var text := JSON.stringify(_metadata(Scenario.new("sir")))
+	ZipFile.write(path, {"outro.csv": "a,b", RunExport.METADATA: text})
+	assert_eq(ZipFile.declared_size(path, RunExport.METADATA), text.to_utf8_buffer().size(), "tamanho no índice")
+	assert_eq(ZipFile.declared_size(path, "ausente"), -1, "arquivo ausente do índice")
+	assert_eq(ExperimentFile.read(path).error, "", "o original serve")
+	ZipFile.write(path, {RunExport.METADATA: text + " ".repeat(ExperimentFile.MAX_BYTES)})
+	assert_eq(ZipFile.read_text(path, RunExport.METADATA, ExperimentFile.MAX_BYTES), "", "não leu")
+	assert_eq(ExperimentFile.read(path).error, tr("FILE_ERROR_TOO_BIG"), "recusado pelo tamanho")
+	var bytes := FileAccess.get_file_as_bytes(path)
+	for junk: PackedByteArray in [PackedByteArray(), "PK".to_utf8_buffer(), bytes.slice(0, bytes.size() - 30)]:
+		assert_eq(ZipFile.index_entry(junk, RunExport.METADATA), -1, "índice ilegível")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 func test_warns_when_the_file_came_from_another_system() -> void:
