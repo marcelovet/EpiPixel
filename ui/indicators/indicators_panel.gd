@@ -3,12 +3,12 @@ extends GridContainer
 ## Indicadores epidemiológicos derivados (ver docs/EQUACOES.md), cada um com
 ## tooltip didático: o que é, equação e como interpretar.
 
-const ROWS := ["IND_R0_NGM", "IND_R0_SPECIES", "IND_R0_ANALYTIC", "IND_RV", "IND_RT", "IND_PEAK", "IND_FINAL_OBS",
+const ROWS := ["IND_R0_NGM", "IND_R0_SPECIES", "IND_R0_ANALYTIC", "IND_RV", "IND_RT", "IND_PEAK", "IND_FINAL_OBS", "IND_FATALITY", "IND_DEATHS",
 	"IND_FINAL_THEORY", "IND_HIT", "IND_PC", "IND_ENDEMIC", "IND_EXTINCTION"]
 
 ## Linhas do ABM (visíveis só com o ABM ligado).
 const ABM_ROWS := ["IND_ABM_CBAR", "IND_ABM_BETA", "IND_ABM_R0", "IND_ABM_PEAKS", "IND_ABM_MEAN_CURVE",
-	"IND_ABM_EXTINCT", "IND_ABM_PLACES", "IND_ABM_FACTORS", "IND_ABM_CV2",
+	"IND_ABM_EXTINCT", "IND_ABM_DEATHS", "IND_ABM_PLACES", "IND_ABM_FACTORS", "IND_ABM_CV2",
 	"IND_ACT_CASES", "IND_ACT_PEAK", "IND_EVENT_CASES", "IND_EVENT_PEAK", "IND_ACT_COSTS"]
 ## Linhas que só existem num mapa com lugares.
 const NOISY := 0.02
@@ -78,6 +78,7 @@ func show_summary(s: Dictionary, rt_now: float, n: float, def: ModelDefinition,
 	_set_value("IND_PEAK", tr("IND_PEAK_VALUE") % [Fmt.smart(s["peak_value"]), Fmt.pct(s["peak_value"] / n),
 		Fmt.num(s["peak_t"], 1)])
 	_set_value("IND_FINAL_OBS", Fmt.pct(s["final_size_obs"]))
+	_show_deaths(s, n, species_names)
 	_set_value("IND_FINAL_THEORY", Fmt.pct(s["final_size_theory"]) if not is_nan(s["final_size_theory"])
 		else (na_multi if multi else tr("IND_NA")))
 	_set_value("IND_HIT", Fmt.pct(s["hit"]) if not multi else na_multi)
@@ -96,7 +97,26 @@ func show_summary(s: Dictionary, rt_now: float, n: float, def: ModelDefinition,
 				parts.append("%s* = %s" % [c.id, Fmt.smart(endemic[c.id])])
 		var source := tr("IND_ANALYTIC") if s["endemic_source"] == "analytic" else tr("IND_NUMERIC")
 		_set_value("IND_ENDEMIC", "%s (%s)" % [", ".join(parts), source])
-	_set_value("IND_EXTINCTION", Fmt.pct(s["extinction_prob"]) if not multi else na_multi)
+	_set_value("IND_EXTINCTION", na_multi if multi else (tr("IND_NA_ERLANG") if is_nan(s["extinction_prob"])
+		else Fmt.pct(s["extinction_prob"])))
+
+
+## Letalidade (dos infectados) e mortalidade (da população); só em modelos com morte pela doença.
+func _show_deaths(s: Dictionary, n: float, species_names: PackedStringArray) -> void:
+	var fatality: PackedFloat64Array = s["fatality"]
+	var deaths: PackedFloat64Array = s["deaths"]
+	_set_row_visible("IND_FATALITY", not fatality.is_empty())
+	_set_row_visible("IND_DEATHS", not fatality.is_empty())
+	var rates := PackedStringArray()
+	var counts := PackedStringArray()
+	var total := 0.0
+	for g in fatality.size():
+		var who := tr(species_names[g]) + " " if species_names.size() > 1 else ""
+		rates.append(who + Fmt.pct(fatality[g]))
+		counts.append(who + Fmt.smart(deaths[g]))
+		total += deaths[g]
+	_set_value("IND_FATALITY", ", ".join(rates))
+	_set_value("IND_DEATHS", tr("IND_DEATHS_VALUE") % [", ".join(counts), Fmt.pct(total / n)])
 
 
 func _set_value(key: String, text: String) -> void:
@@ -207,24 +227,27 @@ func show_places(places: PackedFloat64Array, factors: PackedFloat64Array, cv2: P
 
 ## Indicadores do ABM. `info`: cbar, beta_c, beta_implied, r0_run, result (do Ensemble,
 ## pode estar vazio), progress, replicas, ode_peak (Vector2 tempo/valor), extinction_theory,
-## r0_expected (casos secundários esperados sem espaço; NAN = não se aplica).
+## lethal (há morte pela doença), r0_expected (casos secundários esperados sem espaço; NAN = não se aplica).
 func show_abm(info: Dictionary) -> void:
 	_set_value("IND_ABM_CBAR", Fmt.num(info["cbar"], 2))
 	_set_value("IND_ABM_BETA", tr("IND_ABM_BETA_VALUE") % [Fmt.smart(info["beta_c"]), Fmt.smart(info["beta_implied"])])
 	var result: Dictionary = info["result"]
+	_set_row_visible("IND_ABM_DEATHS", info["lethal"])
 	var ode_peak: Vector2 = info["ode_peak"]
 	var expected := "" if is_nan(info["r0_expected"]) else "; " + tr("IND_ABM_R0_EXPECTED") % Fmt.num(info["r0_expected"], 2)
 	if result.is_empty():
 		var pending := tr("IND_ABM_PENDING") % int(round(100.0 * info["progress"])) if info["replicas"] > 0 \
 			else tr("IND_ABM_NO_REPLICAS")
 		_set_value("IND_ABM_R0", tr("IND_ABM_R0_RUN") % _num_or_dash(info["r0_run"]) + expected)
-		for key in ["IND_ABM_PEAKS", "IND_ABM_MEAN_CURVE", "IND_ABM_EXTINCT"]:
+		for key in ["IND_ABM_PEAKS", "IND_ABM_MEAN_CURVE", "IND_ABM_EXTINCT", "IND_ABM_DEATHS"]:
 			_set_value(key, pending)
 		return
 	var n: int = result["n"]
 	var r0 := _mean_ci(result["r0_emergent"])
 	_set_value("IND_ABM_R0", tr("IND_ABM_R0_VALUE") % [_num_or_dash(r0.x), _num_or_dash(r0.y), _num_or_dash(r0.z), n]
 		+ expected)
+	var deaths := _mean_ci(result["deaths"])
+	_set_value("IND_ABM_DEATHS", tr("IND_ACT_CI") % [Fmt.smart(deaths.x), _num_or_dash(deaths.y), _num_or_dash(deaths.z)])
 	var peaks := _mean_ci(result["peaks"])
 	var times := _mean_ci(result["peak_times"])
 	_set_value("IND_ABM_PEAKS", tr("IND_ABM_PEAK_VALUE") % [Fmt.smart(peaks.x), Fmt.num(times.x, 1),

@@ -650,6 +650,11 @@ func _summary_text(run: Recorder) -> String:
 	var peak := AbmMetrics.peak(infectious, recorder.t)
 	var out := tr("SUMMARY_ODE") % [Fmt.num(peak.y, 0), Fmt.num(peak.x, 0), Fmt.num(_t_end(), 0),
 		Fmt.num(recorder.cumulative[-1], 0), Fmt.num(infectious[-1], 0)]
+	if not summary["deaths"].is_empty():
+		var dead := 0.0
+		for v: float in summary["deaths"]:
+			dead += v
+		out += " " + tr("SUMMARY_DEATHS") % Fmt.num(dead, 0)
 	if population != null:
 		var parts := PackedStringArray()
 		for g in model.species:
@@ -668,6 +673,8 @@ func _summary_text(run: Recorder) -> String:
 		var top := AbmMetrics.peak(seen, run.t)
 		out += "\n" + tr("SUMMARY_RUN") % [Fmt.num(abm.sim.t, 0), Fmt.num(top.y, 0), Fmt.num(top.x, 0),
 			Fmt.num(run.cumulative[-1], 0), Fmt.num(seen[-1], 0)]
+		if abm.rules.lethal:
+			out += " " + tr("SUMMARY_DEATHS") % Fmt.num(abm.rules.disease_deaths(abm.sim.counts), 0)
 	return out
 
 
@@ -780,7 +787,7 @@ func _update_abm_info() -> void:
 	var info := {
 		"cbar": abm.contacts_mean, "beta_c": beta_c, "beta_implied": sim.implied_beta(),
 		"r0_run": AbmMetrics.emergent_r0(sim), "result": abm.ensemble_result, "progress": abm.ensemble_progress(),
-		"replicas": abm.config.replicas, "ode_peak": ode_peak, "extinction_theory": extinction,
+		"replicas": abm.config.replicas, "ode_peak": ode_peak, "extinction_theory": extinction, "lethal": rules.lethal,
 		"r0_expected": summary["index_cases_expected"] if abm.config.calibrated and abm.config.actions.is_empty() else NAN,
 	}
 	_indicators.show_abm(info)

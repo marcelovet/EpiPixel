@@ -22,6 +22,7 @@ class Segment:
 	## Grupos-fonte de cada estado e número de grupos.
 	var pools: Array[PackedInt32Array] = []
 	var pool_count: int = 1
+	var pool_species := PackedInt32Array()
 	var imports: bool = false
 
 
@@ -34,6 +35,8 @@ var _infected := PackedByteArray()
 ## Conta na curva de infecciosos (também os isolados com eficácia 1, de peso zero).
 var _infectious := PackedByteArray()
 var _alive := PackedByteArray()
+## Por frequência e com mortos, cada contato pesa mais conforme restam menos vivos.
+var _thins: bool = false
 var _initial := PackedInt32Array()
 ## Modelo do primeiro trecho: dá as camadas (uso de máscara) sorteadas em cada rodada.
 var _model: CompiledModel
@@ -55,6 +58,7 @@ func _init(rules: AbmRules, step: float, horizon: float, timeline: Timeline = nu
 		_infected.append(1 if c.infected else 0)
 		_infectious.append(1 if c.is_infectious() else 0)
 		_alive.append(1 if c.alive else 0)
+		_thins = _thins or not c.alive and not first.density
 	_initial.resize(first.accumulator_index)
 	var counts := rules.initial_counts()
 	for slot in counts.size():
@@ -72,6 +76,7 @@ static func _segment(m: CompiledModel, rules: AbmRules, start: float) -> Segment
 	out.start = start
 	out.weight = m.infectious_weight.slice(0, m.accumulator_index)
 	out.pool_count = m.pool_group.size()
+	out.pool_species = m.pool_group
 	for s in m.accumulator_index:
 		var member := PackedInt32Array()
 		for p in out.pool_count:
@@ -142,6 +147,11 @@ func _run(rng: Rng, curve: PackedFloat64Array, cancel: AbmCancel) -> float:
 	var scale := PackedFloat64Array()
 	scale.resize(_species)
 	scale.fill(1.0)
+	var living := PackedInt32Array()
+	living.resize(_species)
+	for s in counts.size():
+		living[_group[s]] += counts[s] * _alive[s]
+	var everyone := living.duplicate()
 	var history: Array[PackedFloat64Array] = []
 	for f in _fears:
 		history.append(PackedFloat64Array())
@@ -179,6 +189,9 @@ func _run(rng: Rng, curve: PackedFloat64Array, cancel: AbmCancel) -> float:
 					rate /= pool
 				if source[e] >= 0:
 					rate *= maxf(0.0, pressure[source[e]]) * scale[target[e]]
+					if _thins:
+						var h := part.pool_species[source[e]]
+						rate *= float(everyone[h]) / maxi(1, living[h])
 				total += rate
 				cumulative[e] = total
 			var next := time + rng.exponential(total)
@@ -207,6 +220,7 @@ func _run(rng: Rng, curve: PackedFloat64Array, cancel: AbmCancel) -> float:
 				pressure[p] -= weight[a]
 			for p in part.pools[b]:
 				pressure[p] += weight[b]
+			living[_group[a]] += _alive[b] - _alive[a]
 			infected += _infected[b] - _infected[a]
 			infectious += _infectious[b] - _infectious[a]
 		if k > steps:

@@ -8,6 +8,7 @@ const TEXT_SCALES := [1.0, 1.25, 1.5]
 ## daltonismo; `tests/test_settings.gd` confere.
 const COLORBLIND := {
 	"S": Color("#419e8c"), "E": Color("#ffdc1a"), "I": Color("#c77b0a"), "R": Color("#2cf6ff"), "V": Color("#ceffb4"),
+	"D": Color("#a54bff"),
 }
 
 ## Os testes trocam o caminho para não tocar nas preferências de quem joga.

@@ -2,6 +2,8 @@ keys,en
 APP_TITLE,EpiPixel
 MODEL_SIR_NAME,SIR
 MODEL_SIR_DESC,"Susceptible → Infectious → Recovered. Infection confers permanent immunity. Without vital dynamics, the epidemic always ends: the final size depends only on R₀."
+MODEL_SIRD_NAME,SIRD — with death from the disease
+MODEL_SIRD_DESC,"Susceptible → Infectious → Recovered or Dead. Those who die stop transmitting and leave the living population. The case fatality is α/(γ + α), and R₀ = β/(γ + α): if the disease kills faster and β does not change, each case transmits for less time."
 MODEL_SIS_NAME,SIS
 MODEL_SIS_DESC,Susceptible → Infectious → Susceptible. Recovery confers no immunity (e.g. many bacterial infections). With R₀ > 1 the infection becomes endemic with prevalence I* = N(1 − 1/R₀).
 MODEL_SIRS_NAME,SIRS
@@ -17,6 +19,7 @@ COMP_E,Exposed (latent)
 COMP_I,Infectious
 COMP_R,Recovered (immune)
 COMP_V,Vaccinated
+COMP_D,Dead from the disease
 UNIT_PER_DAY,day⁻¹
 UNIT_DAYS,days
 UNIT_INDIVIDUALS,individuals
@@ -39,6 +42,9 @@ PARAM_GAMMA,Recovery rate
 PARAM_GAMMA_DESC,γ: inverse of the mean infectious period D = 1/γ. Doubling γ halves the infectious period and halves R₀.
 PARAM_GAMMA_SIS,Recovery rate (no immunity)
 PARAM_GAMMA_SIS_DESC,"γ: inverse of the mean infectious period D = 1/γ. In the SIS model, recovered individuals become susceptible again."
+PARAM_GAMMA_SIRD_DESC,"γ: rate at which infectious individuals recover. They leave I by recovering or by dying, so the mean infectious period is 1/(γ + α), shorter than 1/γ."
+PARAM_ALPHA,Disease-induced death rate
+PARAM_ALPHA_DESC,"α: rate at which infectious individuals die from the disease, on top of natural mortality μ. It is a rate per day, not the chance of dying: that is the case fatality, α/(γ + α) with k_I = 1. With α = 0, the model is the SIR."
 PARAM_SIGMA,Rate of leaving latency
 PARAM_SIGMA_DESC,σ: inverse of the mean latent period (1/σ days in E before becoming infectious).
 PARAM_OMEGA,Rate of immunity loss
@@ -121,6 +127,11 @@ IND_PEAK_TIP,Highest prevalence of infectious individuals and when it occurs. In
 IND_PEAK_VALUE,%s (%s) at t = %s d
 IND_FINAL_OBS,Cumulative incidence / N
 IND_FINAL_OBS_TIP,"(I₀ + cumulative incidence)/N at the end of the simulation. In SIR and SEIR without vital dynamics it is the attack rate, the fraction that was infected (compare it with the theoretical final size; if the epidemic has not ended, increase t_max). With reinfections (SIS, SIRS) or births it counts infections, not people, and can exceed 100%."
+IND_FATALITY,Case fatality
+IND_FATALITY_TIP,"Chance that an infected individual dies from the disease: α/(γ + α), without vital dynamics and with k_I = 1. It looks only at those infected. It does not say how many will die: that also depends on how many get infected."
+IND_DEATHS,Deaths from the disease (mortality)
+IND_DEATHS_TIP,"Deaths from the disease in the ODE by the end of the simulation and, in brackets, the fraction of the initial population. High case fatality with few infected can give low mortality."
+IND_DEATHS_VALUE,%s (%s of the population)
 IND_FINAL_THEORY,Final size (theoretical)
 IND_FINAL_THEORY_TIP,Solution of z = 1 − (S₀/N)·e^(−R₀z) (Kermack & McKendrick). Valid for SIR and SEIR without vital dynamics; with S₀ = N it reduces to z = 1 − e^(−R₀z).
 IND_NA,not applicable
@@ -196,6 +207,8 @@ IND_ABM_PEAK_VALUE,%s at t = %s d (%s vs. the ODE)
 IND_ABM_EXTINCT,Early extinctions
 IND_ABM_EXTINCT_TIP,"Replicates in which the infection vanished before reaching 5% of N, compared with the theoretical extinction q^I₀ (branching process), which accounts for those immune at t = 0, the shape k of the infectious period and the dispersion of superspreaders."
 IND_ABM_EXTINCT_VALUE,%s observed (%d of %d); %s theoretical
+IND_ABM_DEATHS,Deaths from the disease (mean)
+IND_ABM_DEATHS_TIP,"Mean number of deaths from the disease per replicate, with the 95% CI."
 IND_ABM_PENDING,computing replicates… %d%%
 IND_ABM_NO_REPLICAS,— (replicates = 0)
 PANEL_ABM_REPORT,Why do the ABM and the ODE differ?
@@ -462,6 +475,7 @@ COMPARE_WORLD_TIP,"One run of each scenario, on the same day and with the same s
 COMPARE_CASES,New cases
 COMPARE_PEAK,Peak (infectious)
 COMPARE_PEAK_DAY,Peak day
+COMPARE_DEATHS,Deaths from the disease
 COMPARE_ODE_A,ODE A
 COMPARE_ODE_B,ODE B
 COMPARE_EXTINCT,Runs that died out early
@@ -669,6 +683,42 @@ TUT_SIRV_Q3_O2,Vaccinating 90% is enough
 TUT_SIRV_Q3_O2_WHY,"Vaccinating 90% protects only 54%, below the 67% needed."
 TUT_SIRV_Q3_O3,Not even vaccinating everyone is enough
 TUT_SIRV_Q3_O3_WHY,"You would have to vaccinate 111% of the people. The vaccine still greatly reduces cases, but another measure must be added."
+TUT_SIRD_TITLE,SIRD: the disease that kills fast
+TUT_SIRD_OBJECTIVE,"tell case fatality from mortality, and see why killing faster can kill fewer people."
+TUT_SIRD_END,Case fatality is the chance that an infected person dies; mortality is the share of the population that dies. The second also depends on how many get infected.
+TUT_SIRD_S1,"In the SIRD model, infectious people can leave in two ways: they recover, at rate γ, or die from the disease, at rate α. The dead (D) appear on the map as a still ×, and do not transmit. With γ = 0.1 and α = 0.05, 1 in every 3 infected people dies: the case fatality is 33%."
+TUT_SIRD_S2,Run to day 100.
+TUT_SIRD_S2_DONE,"In the ODE, 291 of the 1000 people die by the end of the simulation: a mortality of 29%. That is less than the case fatality because not everyone gets infected."
+TUT_SIRD_S3,"Now the disease will kill six times faster (α = 0.3), without changing β. The case fatality rises from 33% to 75%. What happens to the number of deaths?"
+TUT_SIRD_S3_O1,It goes up
+TUT_SIRD_S3_O2,It stays the same
+TUT_SIRD_S3_O3,It goes down
+TUT_SIRD_S4,Change α to 0.3.
+TUT_SIRD_S4_DONE,"α = 0.3: people now spend 2.5 days infectious on average, instead of 6.7."
+TUT_SIRD_S5,Run to day 60.
+TUT_SIRD_S5_DONE,"In the ODE, 15 people die, not 291. The disease became more lethal and killed far fewer."
+TUT_SIRD_S6,"Those who die stop transmitting. The mean infectious period is 1/(γ + α), and R₀ = β/(γ + α): it fell from 2 to 0.75, and the epidemic does not grow. The number of deaths is the case fatality times the number infected. This is not a law of nature: here β does not change, and the dead do not transmit. A disease that spreads before it kills, or through contact with bodies, can be very lethal and kill many people."
+TUT_SIRD_Q1,"With γ = 0.1 and α = 0.2, what is the case fatality?"
+TUT_SIRD_Q1_O1,20%
+TUT_SIRD_Q1_O1_WHY,0.2 is the rate per day. The case fatality is the chance of dying before recovering.
+TUT_SIRD_Q1_O2,33%
+TUT_SIRD_Q1_O2_WHY,That is the chance of recovering: γ/(γ + α).
+TUT_SIRD_Q1_O3,67%
+TUT_SIRD_Q1_O3_WHY,α/(γ + α) = 0.2/0.3.
+TUT_SIRD_Q2,"With β = 0.3, γ = 0.1 and α = 0.2, what is R₀?"
+TUT_SIRD_Q2_O1,3
+TUT_SIRD_Q2_O1_WHY,"That is β/γ, the R₀ without deaths. Death also shortens the infectious period."
+TUT_SIRD_Q2_O2,1
+TUT_SIRD_Q2_O2_WHY,β/(γ + α) = 0.3/0.3.
+TUT_SIRD_Q2_O3,1.5
+TUT_SIRD_Q2_O3_WHY,That is β/α. It leaves out those who recover.
+TUT_SIRD_Q3,Disease A kills 60% of those infected; B kills 1%. Which one kills more people?
+TUT_SIRD_Q3_O1,"A, because it is more lethal"
+TUT_SIRD_Q3_O1_WHY,Only if both infect a similar number of people.
+TUT_SIRD_Q3_O2,You cannot tell: it depends on how many each one infects
+TUT_SIRD_Q3_O2_WHY,"Deaths = case fatality × infected. If B infects 100 times more people, it kills more."
+TUT_SIRD_Q3_O3,"B, because it spreads more"
+TUT_SIRD_Q3_O3_WHY,The question does not say how much each one spreads.
 TUT_OBJECTIVE,Objective: %s
 TUT_NEXT,Next ▸
 TUT_STEP,Step %d of %d
@@ -679,7 +729,7 @@ TUT_END,✔ Tutorial completed
 TUT_NEXT_TUTORIAL,Next tutorial ▸
 MENU_SUBTITLE,Epidemics in pixels: compartmental models alongside simulated individuals.
 MENU_TUTORIALS,Tutorials
-MENU_TUTORIALS_DESC,"Five models, one at a time: predict, experiment, understand and answer three questions. About 10 minutes each."
+MENU_TUTORIALS_DESC,"Six models, one at a time: predict, experiment, understand and answer three questions. About 10 minutes each."
 MENU_COMPARATOR_DESC,Two scenarios side by side that differ in a single factor. Scenario A is the one in the Laboratory.
 MENU_LAB,Laboratory
 MENU_LAB_DESC,"Total freedom: model, parameters, population, map, behaviors and actions."
@@ -816,7 +866,7 @@ CASES
 infection_id: the infection. With reinfection, the same individual appears in more than one row.
 agent_id, species: the individual. group: where they lived (home, pen, pasture or refuge) when infected.
 t_infection: day of infection. t_infectious: day they started transmitting. t_end: day the infection ended.
-end_reason: recovered, death (died), culled, ongoing (still infected).
+end_reason: recovered, death (natural death), disease_death (died from the disease), culled, ongoing (still infected).
 origin: initial (initial case), contact (caught it from someone), imported (came from outside).
 infector_id, infector_infection_id: who transmitted it, and in which infection.
 x, y, place: position (in tiles) and type of place of the infection; outside = not in any place.
@@ -880,6 +930,7 @@ OPTIONS_MOTION_TIP,Individuals on the map change position without sliding and wi
 KEYS_HELP,"Keyboard: Tab and arrows move through the controls · space, play or pause · period, advance one day · in the chart, arrows move the cursor · on the map, arrows go through the infected and Enter opens the card"
 SUMMARY_HEADER,Chart summary
 SUMMARY_ODE,"ODE: peak of %s infectious individuals on day %s; by day %s, %s new infections since the start (%s infectious individuals)."
+SUMMARY_DEATHS,Deaths from the disease: %s.
 SUMMARY_EQUILIBRIUM,The ODE tends to an equilibrium with %s infectious individuals.
 SUMMARY_SPECIES,"In the ODE, by species: %s."
 SUMMARY_SPECIES_PEAK,"%s, peak of %s on day %s"

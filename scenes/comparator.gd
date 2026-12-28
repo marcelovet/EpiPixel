@@ -15,8 +15,10 @@ const UI_INTERVAL := 0.1
 ## Espera após a última mudança antes de recalcular B.
 const DEBOUNCE := 0.25
 const DEFAULT_REPLICAS := 20
-## As três primeiras vêm de ode_outcome e paired_differences; a última, de early_extinct.
-const ROWS := ["COMPARE_CASES", "COMPARE_PEAK", "COMPARE_PEAK_DAY", "COMPARE_EXTINCT"]
+## As três primeiras e a última (só com morte pela doença) vêm de ode_outcome e
+## paired_differences, na ordem de OUTCOMES; COMPARE_EXTINCT, de early_extinct.
+const ROWS := ["COMPARE_CASES", "COMPARE_PEAK", "COMPARE_PEAK_DAY", "COMPARE_EXTINCT", "COMPARE_DEATHS"]
+const OUTCOMES := {"cases": 0, "peaks": 1, "peak_times": 2, "deaths": 4}
 ## Com alguma rodada extinta e menos réplicas que isto, a tela sugere aumentar.
 const ENOUGH_REPLICAS := 100
 const COLUMNS := ["", "COMPARE_ODE_A", "COMPARE_ODE_B", "COMPARE_DIFF", "COMPARE_ABM_A", "COMPARE_ABM_B", "COMPARE_DIFF_CI"]
@@ -279,19 +281,26 @@ func _update_chart() -> void:
 func ode_outcome(k: int) -> PackedFloat64Array:
 	var run := runs[k]
 	if not run.timeline.represented:
-		return PackedFloat64Array([NAN, NAN, NAN])
-	return PackedFloat64Array([run.recorder.cumulative[-1], run.summary["peak_value"], run.summary["peak_t"]])
+		return PackedFloat64Array([NAN, NAN, NAN, NAN])
+	var dead := 0.0
+	for v: float in run.summary["deaths"]:
+		dead += v
+	return PackedFloat64Array([run.recorder.cumulative[-1], run.summary["peak_value"], run.summary["peak_t"], dead])
 
 
-## B − A em cada réplica (mesma seed): casos, pico e dia do pico (NAN se uma das duas rodadas
-## se apagou cedo). Vazio enquanto rodam.
+func _lethal() -> bool:
+	return not runs[0].summary["deaths"].is_empty()
+
+
+## B − A em cada réplica (mesma seed): casos, pico, dia do pico (NAN se uma das duas rodadas
+## se apagou cedo) e mortes pela doença. Vazio enquanto rodam.
 func paired_differences() -> Array[PackedFloat64Array]:
 	var out: Array[PackedFloat64Array] = []
 	var ra := controllers[0].ensemble_result
 	var rb := controllers[1].ensemble_result
 	if not ra.has("cases") or not rb.has("cases"):
 		return out
-	for key: String in ["cases", "peaks", "peak_times"]:
+	for key: String in OUTCOMES:
 		var diff := PackedFloat64Array()
 		for i in ra[key].size():
 			diff.append(rb[key][i] - ra[key][i])
@@ -302,19 +311,20 @@ func paired_differences() -> Array[PackedFloat64Array]:
 func _update_table() -> void:
 	var ode := [ode_outcome(0), ode_outcome(1)]
 	var diffs := paired_differences()
-	for row in 3:
+	for i in OUTCOMES.size():
+		var key: String = OUTCOMES.keys()[i]
 		var decimals := 1
-		var texts := [Fmt.num(ode[0][row], decimals), Fmt.num(ode[1][row], decimals), _signed(ode[1][row] - ode[0][row])]
+		var texts := [Fmt.num(ode[0][i], decimals), Fmt.num(ode[1][i], decimals), _signed(ode[1][i] - ode[0][i])]
 		for k in 2:
 			var result := controllers[k].ensemble_result
-			var key: String = ["cases", "peaks", "peak_times"][row]
 			texts.append(Fmt.num(IndicatorsPanel._mean_ci(result[key]).x, decimals) if result.has(key) else "…")
 		if diffs.is_empty():
 			texts.append("…")
 		else:
-			var ci := IndicatorsPanel._mean_ci(diffs[row])
+			var ci := IndicatorsPanel._mean_ci(diffs[i])
 			texts.append(tr("COMPARE_CI") % [_signed(ci.x), _signed(ci.y), _signed(ci.z)] if not is_nan(ci.y) else _signed(ci.x))
-		_set_row(row, texts)
+		_set_row(OUTCOMES[key], texts)
+	_show_deaths_row(_lethal())
 	var extinct := ["—", "—", "—"]
 	for k in 2:
 		var result := controllers[k].ensemble_result
@@ -322,6 +332,12 @@ func _update_table() -> void:
 	extinct.append("…" if diffs.is_empty() else _signed(controllers[1].ensemble_result["early_extinct"]
 		- controllers[0].ensemble_result["early_extinct"], 0))
 	_set_row(3, extinct)
+
+
+func _show_deaths_row(on: bool) -> void:
+	var grid := _cells[0].get_parent()
+	for k in range(ROWS.size() * COLUMNS.size(), grid.get_child_count()):
+		(grid.get_child(k) as Control).visible = on
 
 
 func _set_row(row: int, texts: Array) -> void:

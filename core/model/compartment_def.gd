@@ -8,7 +8,7 @@ var color: Color:
 	get:
 		return Settings.compartment_color(id, color)
 ## Forma usada junto com a cor (acessibilidade para daltônicos):
-## "circle", "triangle", "square", "diamond", "cross" ou "hexagon".
+## "circle", "triangle", "square", "diamond", "cross", "hexagon" ou "x".
 var shape: String
 ## Carrega infecção (entra na matriz de próxima geração), ex.: E e I.
 var infected: bool
@@ -17,7 +17,7 @@ var infectivity: Variant
 ## Conta na população viva N (falso para óbitos por doença, ex.: D).
 var alive: bool
 
-const SHAPES := ["circle", "triangle", "square", "diamond", "cross", "hexagon"]
+const SHAPES := ["circle", "triangle", "square", "diamond", "cross", "hexagon", "x"]
 
 
 static func from_dict(d: Dictionary) -> CompartmentDef:

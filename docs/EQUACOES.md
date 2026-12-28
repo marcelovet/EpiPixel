@@ -122,6 +122,28 @@ endêmico (derivação: com S* = N/R₀, o fluxo de infecção é μ(N − S*)):
 
   E* = μ(N − S*)/(σ + μ),   I* = σμ(N − S*)/[(σ + μ)(γ + μ)],   R* = γI*/μ
 
+### SIRD, com morte pela doença (`models/sird.json`)
+
+  dS/dt = μN − βSI/N − μS
+  dI/dt = βSI/N − (γ + α + μ)I
+  dR/dt = γI − μR
+  dD/dt = αI,        N = S + I + R (só os vivos)
+
+R₀ = β/(γ + α + μ). α é uma **taxa**. A letalidade é a probabilidade de sair de I por morte pela doença; com μ = 0:
+
+  letalidade = α/(γ + α)   (k_I = 1),      1 − [k γ/(k γ + α)]ᵏ   (Erlang k_I = k),
+
+porque sobrevive quem passa pelos k subestágios antes de morrer. O código calcula Σᵢ α·(V⁻¹)ᵢ₁, com a V da §3.1, que inclui μ.
+
+**Estado final exato** (derivação própria, μ = 0, por frequência). De dN/dt = −αI e d(ln S)/dt = −βI/N segue d ln S = (β/α) d ln N, logo
+
+  S∞/S₀ = (N∞/N₀)^(β/α),    D∞ = letalidade·(N₀ − S∞).
+
+Por densidade, vale a equação do tamanho final da §4.1 com R₀ = βN₀/(γ + α). Os testes de `test_sird.gd` conferem as duas (erro < 10⁻⁵).
+
+Não há fórmula de tamanho final nem de equilíbrio endêmico na tela. A extinção teórica só aparece com k_I = 1: com k_I > 1, a duração
+da infecção é o menor entre um tempo Erlang e um exponencial, e a fórmula da §4.5 não vale.
+
 ### SIRV — vacina tudo-ou-nada (`models/sirv_aon.json`)
 
   dS/dt = μN − βSI/N − εν S + ω_v V − μS
@@ -420,7 +442,7 @@ EDO com a morte agindo em cada subestágio, porque o risco de morte é constante
 **Dinâmica vital.** Um agente que morre renasce imediatamente como um novo
 indivíduo (novo id) no compartimento de nascimento, em posição aleatória: N fica
 exato, como na EDO em que nascimentos μN = mortes μN. Isso vale para todos os
-modelos atuais; um modelo com mortes e sem nascimentos é recusado pelo ABM.
+modelos atuais; um modelo com mortes naturais e sem nascimentos é recusado pelo ABM. A morte pela doença é outra coisa (§6.7): não é reposta.
 
 **Condições iniciais.** As contagens inteiras vêm do estado inicial da EDO pelo
 método dos maiores restos (soma exatamente N); as posições são uniformes.
@@ -532,6 +554,27 @@ infecção com probabilidade R₀·s/(R₀·s + n). Em 4000 rodadas por caso, o 
 ela (χ² = 4,0 e 2,5 com n = 5 e R₀ = 1,5 e 3, crítico 18,5; χ² = 6,5 com n = 10 e R₀ = 3,
 crítico 27,9; p = 0,001). O teste não depende da calibração e acusa um erro de 25% nos
 contatos. Proposto pela revisão independente (`docs/revisao/06-treplica.md`, §5).
+
+### 6.7 Morte pela doença nos agentes
+
+Implementação: `AbmRules.thinning`, `AbmSim._keep_dead_still`. Quem morre da doença fica parado onde morreu, não transmite, não usa máscara e não é
+abatido.
+
+A calibração da §6.2 fixa b = r/c̄ com a população inicial. Quando há mortes, os contatos de cada agente caem com os vivos, mas a EDO por
+frequência divide por N(t) e os mantém. Por isso, no modo calibrado, a infectividade de cada fonte da espécie h é multiplicada por
+
+  (vivos + mortos pela doença)_h / vivos_h.
+
+Por densidade e no modo livre não há correção: ali, menos vivos são mesmo menos contatos. Os abatidos ficam fora da conta, porque o abate já reduz os
+contatos dos agentes por escolha de projeto. A referência da §6.6 recebe a mesma correção. Sem mortes o fator é 1.
+
+Tamanho do erro sem a correção (β = 0,6, γ = 0,05, α = 0,15, I₀ = 20, mistura homogênea): sobravam 57 suscetíveis, e a EDO prevê 4. Com ela, 4,0 nos
+dois, com 748 e 747 mortos (100 réplicas).
+
+**Com um mapa ou pouco movimento**, o fator corrige o número médio de contatos da espécie, e não o de cada vizinhança: onde morre mais gente, sobram
+menos contatos do que a média.
+
+---
 
 ## 7. Várias espécies (multi-hospedeiro, WAIFW)
 

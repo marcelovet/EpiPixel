@@ -26,7 +26,7 @@ The game is meant for undergraduate and graduate courses in veterinary medicine,
 
 ## What you can do
 
-- **Tutorials:** SIR, SIS, SIRS, SEIR and SIRV, each with a prediction, an experiment, an explanation and three questions.
+- **Tutorials:** SIR, SIS, SIRS, SEIR, SIRV and SIRD (with death from the disease), each with a prediction, an experiment, an explanation and three questions.
 - **Missions:** five problems with a goal and limited resources, such as scarce vaccine doses, a school to keep open or a barn to save. You
   decide during the epidemic, and your plan is then repeated in **100 epidemics**: the stars grade the plan, not your luck.
 - **Comparator:** two scenarios side by side that differ in a single factor, with 95% intervals.
@@ -51,7 +51,7 @@ On weak computers, prefer the program to the browser and use up to 1000 individu
 ## Limits
 
 This is teaching material. The diseases are hypothetical and the values illustrative: it is not meant to predict real epidemics or to guide health
-decisions. No model includes death from the disease. It has not been tried with students yet, and the English text has not been reviewed by a native speaker. The teaching guide and the
+decisions. It has not been tried with students yet, and the English text has not been reviewed by a native speaker. The teaching guide and the
 technical documents are in Portuguese only.
 
 ## For developers
@@ -60,7 +60,7 @@ Made with [Godot 4.8](https://godotengine.org) and GDScript.
 
 ```bash
 godot --path .                          # run from source
-GODOT=/path/to/godot tests/run.sh       # 315 tests, about 25 minutes
+GODOT=/path/to/godot tests/run.sh       # 327 tests, about 25 minutes
 GODOT=/path/to/godot tools/exportar.sh  # build the programs (export templates required)
 ```
 

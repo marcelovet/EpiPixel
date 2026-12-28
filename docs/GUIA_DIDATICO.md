@@ -42,6 +42,7 @@ três perguntas, sem nota. Convém fazer na ordem. O tempo é uma estimativa: ai
 | SIRS | que a perda de imunidade traz ondas e define o nível da doença, sem mudar R₀ |
 | SEIR | que o período latente muda a velocidade da epidemia, não o tamanho |
 | SIRV | por que não é preciso vacinar todos, e por que a eficácia aumenta a cobertura necessária |
+| SIRD | a diferença entre letalidade e mortalidade, e que matar mais depressa encurta a transmissão |
 
 Para a discussão em aula: peça as previsões por escrito antes de abrir o jogo e compare-as depois. Os números citados são da EDO; os
 do mapa variam com o acaso.
@@ -112,7 +113,7 @@ nota é do plano, não da sorte. Uma decisão não pode ser desfeita, mas a miss
     humanos 0, e o R₀ total é o dos cães. Reduza β cães→cães abaixo de 0,2 (R₀ dos
     cães < 1): o que acontece com os casos humanos, sem mexer em nada nos humanos?
     *Não é um modelo de raiva:* aqui todo cão doente se recupera e fica imune. Na
-    raiva, o cão doente morre, e o jogo ainda não tem morte pela doença.
+    raiva, o cão doente morre: veja o roteiro 49.
 15. **Transmissão cruzada.** Ainda em *Cães e humanos*, aumente β humanos→cães
     (coluna "de humanos", linha "cães") de 0 para 0,2. O R₀ total passa do R₀ dos
     cães sozinhos: as espécies se reinfectam mutuamente.
@@ -254,3 +255,19 @@ Os dois usam o SIR padrão (seed 1) no Laboratório. O `LEIA-ME.txt` do ZIP desc
     (0,99), e não R₀ = 3. Por quê? Pista: toda infecção, menos as cinco iniciais, foi gerada por outra. Refaça a conta só com quem
     se infectou nos primeiros 5 dias: 2,7. Também não é 3: os suscetíveis já diminuem enquanto esse grupo transmite, e a EDO prevê cerca
     de 2,6 para ele. São só 22 infecções, então o valor também varia de uma seed para outra.
+
+## Experimentos sugeridos com morte pela doença
+
+Use o modelo *SIRD — com morte pela doença*. Os números são da EDO, em 200 dias.
+
+48. **A letalidade que mais mata.** No SIRD padrão, mude α e anote a letalidade e as mortes: com 0,02, 17% e 153 mortes; com 0,05, 33% e 291;
+    com 0,1, 50% e 383; com 0,15, 60% e 340; com 0,3, 75% e 15. Por que as mortes sobem e depois caem? (Mortes = letalidade × infectados, e
+    α maior diminui R₀ = β/(γ + α).) O que teria de mudar no modelo para uma doença muito letal também matar muita gente? Pense em quem
+    transmite antes de adoecer e no contato com os mortos.
+49. **O reservatório que morre.** Escolha a população *Cães e humanos* no SIRD e, nos cães, ponha γ = 0,005 e α = 0,195. O período infeccioso
+    continua de 5 dias e o R₀ dos cães continua 2,25, como no roteiro 14, mas agora 97,5% dos cães doentes morrem. Na transmissão por
+    frequência, os cães infectados vão de 342 (SIR) para 400, isto é, todos, e os casos humanos, de 72 para 259. Troque para densidade: voltam
+    a 342 e 72. Por quê? Por frequência, cada cão vivo mantém o mesmo número de contatos, mesmo quando restam poucos, e cada pessoa também.
+    Por densidade, menos cães são menos contatos. Qual das duas suposições convém a cães de rua? E a um canil?
+    *Ainda não é um modelo de raiva:* faltam o período de incubação longo, o nascimento de cães e a vacinação deles. E as mortes humanas usam o
+    α padrão (letalidade de 33%), enquanto a raiva humana quase sempre mata.

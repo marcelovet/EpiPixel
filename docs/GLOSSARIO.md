@@ -6,11 +6,13 @@ Um conceito, um nome. Vale para `i18n/pt_BR.csv` e `i18n/en.csv`: quem mudar um 
 
 | Português | Inglês | Cuidado |
 |---|---|---|
-| suscetível, exposto (latente), infeccioso, recuperado (imune), vacinado | susceptible, exposed (latent), infectious, recovered (immune), vaccinated | "Infeccioso" transmite; "infectado" (*infected*) inclui o latente |
+| suscetível, exposto (latente), infeccioso, recuperado (imune), vacinado, morto pela doença | susceptible, exposed (latent), infectious, recovered (immune), vaccinated, dead from the disease | "Infeccioso" transmite; "infectado" (*infected*) inclui o latente |
 | taxa de transmissão, de recuperação, de perda de imunidade | transmission rate, recovery rate, rate of immunity loss | São taxas por dia, não probabilidades |
 | período infeccioso, período latente | infectious period, latent period | Latente não é *incubation period*, que vai até os sintomas |
 | número reprodutivo básico, efetivo | basic, effective reproduction number | Não *rate* |
 | força de infecção | force of infection | |
+| letalidade | case fatality | Fração dos **infectados** que morre da doença |
+| mortalidade pela doença | mortality from the disease | Fração da **população** que morre da doença |
 | tamanho final | final size | Fração infectada até o fim da epidemia |
 | incidência, incidência acumulada | incidence, cumulative incidence | |
 | limiar de imunidade de rebanho | herd immunity threshold | |

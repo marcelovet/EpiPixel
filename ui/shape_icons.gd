@@ -22,14 +22,14 @@ static func draw(canvas: CanvasItem, shape: String, center: Vector2, radius: flo
 		"diamond":
 			pts = PackedVector2Array([center + Vector2(0, -radius * 1.1), center + Vector2(radius * 1.1, 0),
 				center + Vector2(0, radius * 1.1), center + Vector2(-radius * 1.1, 0)])
-		"cross":
+		"cross", "x":
 			var a := radius
 			var b := radius * 0.38
 			pts = PackedVector2Array([Vector2(-b, -a), Vector2(b, -a), Vector2(b, -b), Vector2(a, -b),
 				Vector2(a, b), Vector2(b, b), Vector2(b, a), Vector2(-b, a), Vector2(-b, b),
 				Vector2(-a, b), Vector2(-a, -b), Vector2(-b, -b)])
 			for i in pts.size():
-				pts[i] += center
+				pts[i] = center + (pts[i].rotated(PI / 4.0) if shape == "x" else pts[i])
 		"hexagon":
 			for i in 6:
 				var a := i * TAU / 6.0

@@ -5,7 +5,7 @@ extends RefCounted
 ## `result` (vazio se cancelado):
 ##   t; mean/lo/hi: Array[PackedFloat64Array] por slot (espécie × compartimento); inc_mean/inc_lo/inc_hi
 ##   (incidência); inf_mean/inf_lo/inf_hi (infecciosos); lo/hi = percentis 2,5 e 97,5
-##   pontuais; cases (novos casos), peaks e peak_times por réplica (NAN
+##   pontuais; cases (novos casos), deaths (mortos pela doença), peaks e peak_times por réplica (NAN
 ##   no dia do pico das que se apagaram cedo: não houve epidemia); r0_emergent por réplica; early_extinct; n;
 ##   runs: cada réplica (t, totals, incidence, cumulative, rt), para a exportação;
 ##   places (só com mapa): infecções por tipo de lugar, somadas nas réplicas;
@@ -145,6 +145,7 @@ func _run_replica(i: int) -> void:
 		out["costs"] = PackedFloat64Array([sim.control.doses, sim.control.isolated_days, sim.control.home_days,
 			sim.control.culled, sim.control.imported])
 	out["cases"] = float(sim.ev_t.size())
+	out["deaths"] = float(rules.disease_deaths(sim.counts))
 	if paired and stop_fraction <= 0.0:
 		var events := Intervention.only_events(config.actions)
 		var with_events := Vector2(out["cases"], AbmMetrics.peak(out["infectious"], out["t"]).y)
@@ -233,6 +234,7 @@ func _aggregate() -> void:
 	var early := 0
 	var r0s := PackedFloat64Array()
 	var cases := PackedFloat64Array()
+	var deaths := PackedFloat64Array()
 	var peaks := PackedFloat64Array()
 	var peak_times := PackedFloat64Array()
 	var t := PackedFloat64Array()
@@ -241,12 +243,13 @@ func _aggregate() -> void:
 			early += 1
 		r0s.append(run["r0"])
 		cases.append(run["cases"])
+		deaths.append(run["deaths"])
 		var p := AbmMetrics.peak(run["infectious"], run["t"])
 		peak_times.append(NAN if run["early"] else p.x)
 		peaks.append(p.y)
 		if run["t"].size() > t.size():
 			t = run["t"]
-	result = {"t": t, "n": n, "early_extinct": early, "r0_emergent": r0s, "cases": cases, "peaks": peaks, "peak_times": peak_times}
+	result = {"t": t, "n": n, "early_extinct": early, "r0_emergent": r0s, "cases": cases, "deaths": deaths, "peaks": peaks, "peak_times": peak_times}
 	if n > 0 and config.map != null:
 		var places := PackedFloat64Array()
 		places.resize(WorldMap.KIND_IDS.size() + 1)

@@ -1,7 +1,7 @@
 extends TestCase
 ## Carregamento e validação das definições de modelo (JSON).
 
-const EXPECTED_MODELS := ["seir", "sir", "sirs", "sirv_aon", "sirv_leaky", "sis"]
+const EXPECTED_MODELS := ["seir", "sir", "sird", "sirs", "sirv_aon", "sirv_leaky", "sis"]
 
 
 func _minimal() -> Dictionary:

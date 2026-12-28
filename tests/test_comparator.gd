@@ -29,7 +29,7 @@ func test_equal_scenarios_never_differ() -> void:
 	await _with_comparator(_small(), func(c: Comparator) -> void:
 		_finish(c)
 		var diffs := c.paired_differences()
-		assert_eq(diffs.size(), 3)
+		assert_eq(diffs.size(), Comparator.OUTCOMES.size())
 		for diff in diffs:
 			assert_eq(diff, PackedFloat64Array([0, 0, 0, 0, 0, 0]), "zero em toda réplica")
 		assert_eq(c.ode_outcome(0), c.ode_outcome(1), "mesma EDO")

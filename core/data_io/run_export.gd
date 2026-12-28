@@ -6,7 +6,7 @@ extends RefCounted
 
 const FORMAT := 1
 const METADATA := "metadados.json"
-const END_REASONS := ["ongoing", "recovered", "death", "culled"]
+const END_REASONS := ["ongoing", "recovered", "death", "culled", "disease_death"]
 const OUTSIDE := "outside"
 ## Casas decimais dos números.
 const DECIMALS := 10

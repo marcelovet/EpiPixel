@@ -7,10 +7,13 @@ extends RefCounted
 ##   hit, critical_coverage, extinction_prob, endemic {id: valor}, endemic_source,
 ##   exponential (todos os k = 1), infected_initial, r0_species (R₀ dentro de cada espécie),
 ##   offspring_m (estágios Erlang do único compartimento infeccioso; 0 se não houver um só).
+##   fatality e deaths (por espécie; vazios se ninguém morre da doença): probabilidade de um
+##   infectado morrer dela e mortos no fim.
 ## endemic_source: "analytic", "numeric", "failed" (o cálculo numérico não convergiu) ou "".
 ## index_cases_expected: casos secundários esperados por caso inicial (ver IndexCases).
 ## extinction_prob = q^I₀, com q da teoria de ramificação para período infeccioso
 ## Erlang(m) e média R_v, que conta os imunes em t = 0 (m = 1 dá q = 1/R_v).
+## Com mortos e k > 1, a duração não é Erlang (quem morre sai antes): extinction_prob é NAN.
 ## Com várias espécies, as fórmulas de uma espécie (R₀ analítico, tamanho final,
 ## limiar de rebanho, cobertura crítica, extinção precoce) valem NAN; endemic soma as espécies.
 
@@ -71,7 +74,15 @@ static func compute(m: CompiledModel, rec: Recorder) -> Dictionary:
 		extinction = pow(Offspring.extinction(out["rv"], 0.0, maxi(1, stages)), seeded)
 	out["hit"] = hit if single else NAN
 	out["critical_coverage"] = (hit / efficacy if efficacy > 0.0 else INF) if single else NAN
-	out["extinction_prob"] = extinction if single else NAN
+	out["fatality"] = fatality(m)
+	out["extinction_prob"] = extinction if single and (exponential or out["fatality"].is_empty()) else NAN
+	var deaths := PackedFloat64Array()
+	for g in out["fatality"].size():
+		deaths.append(0.0)
+		for c in m.definition.compartments.size():
+			if not m.definition.compartments[c].alive:
+				deaths[g] += rec.totals[m.slot(g, c)][-1]
+	out["deaths"] = deaths
 
 	var endemic := {}
 	var source := ""
@@ -103,6 +114,26 @@ static func compute(m: CompiledModel, rec: Recorder) -> Dictionary:
 				source = "failed"
 	out["endemic"] = endemic
 	out["endemic_source"] = source
+	return out
+
+
+## Letalidade de cada espécie: Σᵢ (taxa de i para os mortos)·(V⁻¹)ᵢⱼ, com j = onde entra o
+## recém-infectado (V⁻¹ᵢⱼ é o tempo esperado em i de quem começa em j). Vazia se não há mortos.
+static func fatality(m: CompiledModel) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	if not m.definition.compartments.any(func(c: CompartmentDef) -> bool: return not c.alive):
+		return out
+	var cache := R0Ngm._prepare(m)
+	var v_inv: Array[PackedFloat64Array] = cache["v_inv"]
+	var position: Dictionary = cache["position"]
+	var entry := m.definition.transitions[CompiledModel.exposure_transition(m.definition)].to_id
+	for g in m.species:
+		var start: int = position[m.stage_offset[m.slot(g, m.definition.compartment_index(entry))]]
+		var p := 0.0
+		for e in m.edge_kind.size():
+			if m.edge_dst[e] >= 0 and m.alive_mask[m.edge_dst[e]] == 0.0 and position.has(m.edge_src[e]) and not v_inv.is_empty():
+				p += m.edge_rate[e] * v_inv[position[m.edge_src[e]]][start]
+		out.append(p)
 	return out
 
 

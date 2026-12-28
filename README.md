@@ -28,7 +28,7 @@ compara a curva da EDO com uma rodada e com a média e a faixa de 95% de várias
 
 ### Tutoriais
 
-Cinco modelos, um de cada vez. Em cada um, o estudante prevê o que vai acontecer, experimenta, vê a explicação na equação e responde a três
+Seis modelos, um de cada vez. Em cada um, o estudante prevê o que vai acontecer, experimenta, vê a explicação na equação e responde a três
 perguntas.
 
 | Tutorial | Pergunta central |
@@ -38,6 +38,7 @@ perguntas.
 | **SIRS** | E quando a imunidade passa com o tempo? |
 | **SEIR** | O que muda se há um período latente, entre se infectar e transmitir? |
 | **SIRV** | Quantos é preciso vacinar? |
+| **SIRD** | Uma doença que mata mais depressa mata mais gente? |
 
 ### Missões
 
@@ -68,7 +69,7 @@ Liberdade total, para experimentar e para preparar aulas.
 
 ![Laboratório: parâmetros à esquerda, mapa e gráfico no centro, diagrama e equações à direita](docs/imagens/laboratorio.png)
 
-- **Modelos:** SIR, SIS, SIRS, SEIR e SIRV, este com vacina tudo-ou-nada ou *leaky* (que protege todos em parte). Todos aceitam nascimentos e mortes.
+- **Modelos:** SIR, SIS, SIRS, SEIR, SIRD (com morte pela doença) e SIRV (com vacina tudo-ou-nada ou *leaky*, que protege todos em parte). Todos aceitam nascimentos e mortes.
 - **Espécies:** humanos, bovinos, cães e fauna silvestre, com uma matriz editável de quem transmite para quem.
 - **Mapas:** *Campo aberto*, *Vila*, *Granja*, *Fazenda*, *Campo e mata* e *Vila rural*, com casas, escola, trabalho, mercado, baias, pasto e mata.
 - **Comportamento:** rotina diária, passeio ao acaso, rebanho, território, fauna noturna, saltos longos e superespalhadores.
@@ -106,7 +107,7 @@ Baixe na [página de versões](https://github.com/marcelovet/EpiPixel/releases/l
 
 ## Para professores
 
-O [guia didático](docs/GUIA_DIDATICO.md) traz o preparo da aula, o que discutir em cada tutorial e missão e 47 experimentos com roteiro, dos
+O [guia didático](docs/GUIA_DIDATICO.md) traz o preparo da aula, o que discutir em cada tutorial e missão e 49 experimentos com roteiro, dos
 modelos básicos à análise dos dados exportados. O [glossário](docs/GLOSSARIO.md) traz os termos em português e inglês.
 
 ## Limites
@@ -114,8 +115,8 @@ modelos básicos à análise dos dados exportados. O [glossário](docs/GLOSSARIO
 - **É material de ensino.** As doenças são hipotéticas e os valores, ilustrativos. O jogo não serve para prever epidemias reais nem para orientar
   decisões de saúde.
 - **Ainda não foi testado com estudantes**, e o inglês não foi revisado por um falante nativo.
-- **O que ele simplifica:** o jogador vê todos os infecciosos, quando na vida real só parte dos casos é notificada; não há internação
-  nem morte pela doença; e os custos das medidas não se comparam entre si.
+- **O que ele simplifica:** o jogador vê todos os infecciosos, quando na vida real só parte dos casos é notificada; não há internação;
+  só o SIRD tem morte pela doença; e os custos das medidas não se comparam entre si.
 
 ## Para desenvolvedores
 
@@ -136,7 +137,7 @@ Ou abra a pasta no editor do Godot e pressione F5.
 GODOT=/caminho/do/godot tests/run.sh
 ```
 
-São 315 testes, que comparam a simulação com resultados teóricos e a EDO com os indivíduos. A suíte completa leva cerca de 25 minutos; para rodar uma parte, passe um
+São 327 testes, que comparam a simulação com resultados teóricos e a EDO com os indivíduos. A suíte completa leva cerca de 25 minutos; para rodar uma parte, passe um
 filtro, como `tests/run.sh ode`.
 
 ### Gerar os programas

@@ -71,6 +71,8 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 	var sick := held
 	var destination := _destination
 	var market := _market
+	var alive := sim.rules.alive
+	var comps := sim.comp
 	var kept := 0
 	for k in members.size():
 		var z := homes[k]
@@ -81,7 +83,7 @@ func move(sim: AbmSim, members: PackedInt32Array, dt: float) -> void:
 				z = market[k]
 			if not shut.is_empty() and z != homes[k] and shut[kinds[z]] == 1:
 				z = homes[k]
-				kept += 1
+				kept += alive[comps[members[k]]]
 			if not sick.is_empty() and sick[members[k]] == 1:
 				z = homes[k]
 		targets[k] = z

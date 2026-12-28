@@ -26,7 +26,7 @@ const FRESH_WEIGHT := 1.5
 const MAX_RATE_STEP := 0.05
 
 ## Como terminou uma infecção.
-enum CaseEnd { ONGOING, RECOVERED, DEATH, CULLED }
+enum CaseEnd { ONGOING, RECOVERED, DEATH, CULLED, DISEASE_DEATH }
 
 var rules: AbmRules
 var config: AbmConfig
@@ -114,6 +114,8 @@ var _pressure_state: int = -1
 ## Por agente, na última medida: κ·ν (com FRESH_WEIGHT); e 1 se infectado depois dela.
 var _strength := PackedFloat64Array()
 var _fresh := PackedByteArray()
+## Por espécie-fonte: peso extra dos contatos quando há mortos (vazio = sem correção).
+var _thinning := PackedFloat64Array()
 ## Medidas de controle (null = nenhuma).
 var control: AbmControl = null
 var _stride: int = 1
@@ -344,6 +346,8 @@ func substep() -> void:
 		move_agents(sub_dt)
 		if control != null:
 			control.after_move(self)
+		if rules.lethal:
+			_keep_dead_still()
 	if _next_clock < t_next:
 		var next_clock := INF
 		for i in n:
@@ -369,6 +373,20 @@ func move_agents(duration: float) -> void:
 	for g in _species_count:
 		movers[g].move(self, members[g], duration)
 	move_clock += duration
+
+
+## Quem morreu da doença fica onde estava.
+func _keep_dead_still() -> void:
+	var xs := px
+	var ys := py
+	var alive := rules.alive
+	var comps := comp
+	for i in n:
+		if alive[comps[i]] == 0:
+			xs[i] = prev_x[i]
+			ys[i] = prev_y[i]
+	px = xs
+	py = ys
 
 
 func rebuild_hash() -> void:
@@ -425,6 +443,9 @@ func _measure_pressure() -> void:
 		if rules.infectivity[s] > 0.0 and counts[s] > 0:
 			_pressure_state = 1
 	if _pressure_state == 1:
+		# No modo livre, os contatos são os do mapa; por densidade, menos vivos são menos contatos.
+		if rules.lethal and config.calibrated and not rules.model.density:
+			_thinning = rules.thinning(counts)
 		_compute_pressure()
 
 
@@ -485,8 +506,12 @@ func _compute_pressure() -> void:
 	var pressure := _pressure
 	var receives := _receives
 	var controlled := control != null
+	var thinning := _thinning
+	var thinned := not thinning.is_empty()
 	for j in n:
 		var kj := kappa[comps[j]] * own[j]
+		if thinned:
+			kj *= thinning[kinds[j]]
 		if controlled:
 			kj *= factors[j]
 		if fresh[j] == 1:
@@ -612,8 +637,10 @@ func _follow_case(i: int, dest: int, time: float) -> void:
 	var row := _case[i]
 	if row < 0:
 		return
-	if dest == AbmRules.DEATH or rules.infected[dest] == 0:
-		_close_case(i, time, CaseEnd.DEATH if dest == AbmRules.DEATH else CaseEnd.RECOVERED)
+	if dest == AbmRules.DEATH:
+		_close_case(i, time, CaseEnd.DEATH)
+	elif rules.infected[dest] == 0:
+		_close_case(i, time, CaseEnd.RECOVERED if rules.alive[dest] == 1 else CaseEnd.DISEASE_DEATH)
 	elif is_nan(case_onset[row]) and rules.infectivity[dest] > 0.0:
 		case_onset[row] = time
 

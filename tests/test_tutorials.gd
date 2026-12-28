@@ -28,7 +28,7 @@ func test_files_are_valid_and_in_order() -> void:
 		assert_eq(t.error, "", t.id)
 		assert_eq(t.quiz.size(), 3, t.id)
 		ids.append(t.id)
-	assert_eq(ids, ["sir", "sis", "sirs", "seir", "sirv"])
+	assert_eq(ids, ["sir", "sis", "sirs", "seir", "sirv", "sird"])
 	assert_true(Tutorial.parse({}).error != "", "arquivo vazio")
 
 
@@ -67,6 +67,7 @@ func test_the_visible_run_agrees_with_the_text() -> void:
 		["seir", {}, 100, "peak", 0.15, 0.0], ["seir", {"sigma": 0.1}, 150, "peak", 0.15, 0.0],
 		["sirv", {"p0": 0.5}, 100, "cases", 0.25, 0.0], ["sirv", {"p0": 0.5}, 100, "peak", 0.35, 0.0],
 		["sirv", {"p0": 0.8}, 60, "cases", 0.0, 10.0],
+		["sird", {}, 100, "deaths", 0.15, 0.0], ["sird", {"alpha": 0.3}, 60, "deaths", 0.0, 10.0],
 	]
 	await _with_game(func(game: Game) -> void:
 		for case: Array in cases:
@@ -87,6 +88,8 @@ func test_the_visible_run_agrees_with_the_text() -> void:
 				pair = Vector2(AbmMetrics.peak(on_map, sim.recorder.t).y, AbmMetrics.peak(ode, lab.recorder.t).y)
 			elif case[3] == "cases":
 				pair = Vector2(sim.ev_t.size(), lab.recorder.cumulative[last])
+			elif case[3] == "deaths":
+				pair = Vector2(sim.counts[3], lab.recorder.totals[3][last])
 			print("    %s %s até o dia %d, %s: mapa %d; EDO %.1f" % [case[0], case[1], case[2], case[3], pair.x, pair.y])
 			assert_near(pair.x, pair.y, case[4] * pair.y + case[5], "%s %s, %s" % [case[0], case[1], case[3]]))
 
@@ -97,6 +100,10 @@ func _quantity(run: ScenarioRun, what: String) -> float:
 	match what:
 		"cases":
 			return run.recorder.cumulative[-1]
+		"fatality", "deaths":
+			return run.summary[what][0]
+		"mortality":
+			return run.summary["deaths"][0] / float(run.params["N"])
 		"n_over_r0":
 			return float(run.params["N"]) / float(run.summary["r0_ngm"])
 	return run.summary[what]

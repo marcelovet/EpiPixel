@@ -1,0 +1,134 @@
+{
+  "id": "sird",
+  "order": 6,
+  "scenario": {
+    "model": "sird"
+  },
+  "steps": [
+    {
+      "type": "text"
+    },
+    {
+      "type": "do",
+      "check": {
+        "day": 100
+      }
+    },
+    {
+      "type": "predict",
+      "options": 3
+    },
+    {
+      "type": "do",
+      "unlock": [
+        "alpha"
+      ],
+      "check": {
+        "param": "alpha",
+        "value": 0.3
+      }
+    },
+    {
+      "type": "do",
+      "check": {
+        "day": 60
+      }
+    },
+    {
+      "type": "text",
+      "recall": true
+    }
+  ],
+  "quiz": [
+    {
+      "options": 3,
+      "answer": 2
+    },
+    {
+      "options": 3,
+      "answer": 1
+    },
+    {
+      "options": 3,
+      "answer": 1
+    }
+  ],
+  "facts": [
+    {
+      "in": "S1",
+      "shown": "33%",
+      "get": "fatality",
+      "set": {}
+    },
+    {
+      "in": "S2_DONE",
+      "shown": "291",
+      "get": "deaths",
+      "set": {}
+    },
+    {
+      "in": "S2_DONE",
+      "shown": "29%",
+      "get": "mortality",
+      "set": {}
+    },
+    {
+      "in": "S3",
+      "shown": "33%",
+      "get": "fatality",
+      "set": {}
+    },
+    {
+      "in": "S3",
+      "shown": "75%",
+      "get": "fatality",
+      "set": {
+        "alpha": 0.3
+      }
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "15",
+      "get": "deaths",
+      "set": {
+        "alpha": 0.3
+      }
+    },
+    {
+      "in": "S5_DONE",
+      "shown": "291",
+      "get": "deaths",
+      "set": {}
+    },
+    {
+      "in": "S6",
+      "shown": "2",
+      "get": "r0_ngm",
+      "set": {}
+    },
+    {
+      "in": "S6",
+      "shown": "0,75",
+      "get": "r0_ngm",
+      "set": {
+        "alpha": 0.3
+      }
+    },
+    {
+      "in": "Q1_O3",
+      "shown": "67%",
+      "get": "fatality",
+      "set": {
+        "alpha": 0.2
+      }
+    },
+    {
+      "in": "Q2_O2",
+      "shown": "1",
+      "get": "r0_ngm",
+      "set": {
+        "alpha": 0.2
+      }
+    }
+  ]
+}

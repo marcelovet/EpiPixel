@@ -28,6 +28,7 @@ const MASKS := {
 	"diamond": ["..#..", ".###.", "#####", ".###.", "..#.."],
 	"cross": ["..#..", "..#..", "#####", "..#..", "..#.."],
 	"hexagon": [".###.", "#####", "#.#.#", "#####", ".###."],
+	"x": ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
 }
 const MARKER := 7
 const GRASS := [Color("#4b692f"), Color("#52733a")]
@@ -380,6 +381,7 @@ func _draw_sprites() -> void:
 	var by_slot: Array = []
 	for look in _looks:
 		by_slot.append(frames[look])
+	var alive := _sim.rules.alive
 	var limit := custom_minimum_size + Vector2(32, 32)
 	var marker_size := Vector2(MARKER, MARKER) * scale_px
 	for i in _sim.n:
@@ -405,6 +407,10 @@ func _draw_sprites() -> void:
 		var id := _sim.agent_id[i]
 		var region := table[((id % (table.size() / (2 * phases))) * 2 + moving) * phases + id / 3 % phases]
 		var body := region.size * scale_px
+		if alive[s] == 0:
+			# Quem morreu da doença: só o marcador, no chão.
+			draw_texture_rect_region(_atlas, Rect2(foot - marker_size.floor() * 0.5, marker_size), _markers[s])
+			continue
 		var top := foot - Vector2(body.x * 0.5, body.y)
 		draw_texture_rect_region(_atlas, Rect2(top, Vector2(-body.x, body.y) if _faces_left[i] == 1 else body), region)
 		draw_texture_rect_region(_atlas, Rect2(floorf(foot.x - marker_size.x * 0.5), top.y - marker_size.y + scale_px,

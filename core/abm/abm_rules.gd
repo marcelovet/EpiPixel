@@ -8,7 +8,8 @@ extends RefCounted
 ##   - saídas por relógio (espontânea, intervenção, morte): tempo sorteado na
 ##     entrada (exponencial ou Erlang k); vence o menor relógio.
 ## Morte recicla o agente como novo indivíduo da mesma espécie no compartimento de
-## nascimento (supõe nascimentos = mortes, como em todos os modelos com μ: N_g constante).
+## nascimento (supõe nascimentos = mortes naturais, como em todos os modelos com μ). Quem morre
+## da doença vai para um compartimento sem vivos e não é reposto.
 
 ## Destino especial de um relógio: morte (renasce no compartimento de nascimento).
 const DEATH := -2
@@ -24,6 +25,10 @@ var species_agents := PackedInt32Array()
 ## Por slot: κ (infectividade) e 1 se conta como infectado.
 var infectivity := PackedFloat64Array()
 var infected := PackedByteArray()
+## Por slot: 0 = mortos pela doença (com uma posição a mais, 1, para os retirados pelo abate).
+## `lethal`: há um compartimento desses.
+var alive := PackedByteArray()
+var lethal: bool = false
 ## Por slot de origem: destinos (slots) das saídas por contato; taxas por par
 ## [k·G + h] (k = saída, h = espécie-fonte); `contact_unit_rate[k]` é a taxa com os
 ## parâmetros de transmissão = 1 e `contact_shape[k·G + h]` = β_gh/β_max (modo livre).
@@ -68,10 +73,13 @@ func _build() -> String:
 	for s in slots:
 		infectivity.append(model.infectious_weight[model.stage_offset[s]])
 		infected.append(1 if def.compartments[s % compartments].infected else 0)
+		alive.append(1 if def.compartments[s % compartments].alive else 0)
+		lethal = lethal or alive[s] == 0
 		for arr in [contact_dest, clock_dest, clock_k]:
 			arr.append(PackedInt32Array())
 		for arr in [contact_rate, contact_unit_rate, contact_shape, clock_rate]:
 			arr.append(PackedFloat64Array())
+	alive.append(1)
 	seed_compartment = def.compartment_index(def.initial.get("seed", ""))
 	var has_death := false
 	for g in species:
@@ -106,6 +114,32 @@ func _build() -> String:
 	if has_death and birth_compartment < 0:
 		return "o ABM requer nascimentos para repor as mortes"
 	return ""
+
+
+## Quanto cada contato pesa a mais, por espécie-fonte, porque restam menos vivos. Na transmissão
+## por frequência, a EDO divide pelos vivos: quem fica mantém o número de contatos. Os abatidos
+## não entram aqui (ver EQUACOES.md §6.7).
+func thinning(counts: PackedInt32Array) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	for g in species:
+		var living := 0
+		var dead := 0
+		for s in range(g * compartments, (g + 1) * compartments):
+			if alive[s] == 1:
+				living += counts[s]
+			else:
+				dead += counts[s]
+		out.append(float(living + dead) / living if living > 0 else 1.0)
+	return out
+
+
+## Mortos pela doença até agora.
+func disease_deaths(counts: PackedInt32Array) -> int:
+	var out := 0
+	for s in slots:
+		if alive[s] == 0:
+			out += counts[s]
+	return out
 
 
 ## Id da espécie g ("" sem população).

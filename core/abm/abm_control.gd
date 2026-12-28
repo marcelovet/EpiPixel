@@ -156,7 +156,7 @@ func _draw_adherence(sim: AbmSim, a: Intervention) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(sim.n)
 	for i in sim.n:
-		if a.targets(sim.species[i]) and sim.rng.randf() < a.coverage:
+		if a.targets(sim.species[i]) and sim.rng.randf() < a.coverage and sim.rules.alive[sim.comp[i]] == 1:
 			out[i] = 1
 	return out
 
@@ -399,7 +399,7 @@ func _cull_group(sim: AbmSim, i: int) -> void:
 	var homes := sim.movers[g].residences()
 	var r2 := sim.config.radius * sim.config.radius
 	for j in sim.members[g]:
-		if sim.comp[j] >= sim.rules.slots:
+		if sim.comp[j] >= sim.rules.slots or sim.rules.alive[sim.comp[j]] == 0:
 			continue
 		var near := homes[j] == homes[i] if not homes.is_empty() \
 			else (sim.px[j] - sim.px[i]) ** 2 + (sim.py[j] - sim.py[i]) ** 2 <= r2
@@ -410,6 +410,11 @@ func _cull_group(sim: AbmSim, i: int) -> void:
 
 ## Chamado quando o agente i muda de compartimento.
 func on_move(sim: AbmSim, i: int) -> void:
+	if sim.rules.alive[sim.comp[i]] == 0:
+		for k in _masked.size():
+			if _actions[k].kind == Intervention.Kind.MASK and not _wearing[k].is_empty() and _wearing[k][i] == 1:
+				_wearing[k][i] = 0
+				_masked[k] -= 1
 	if isolated[i] == 1 and (sim.comp[i] >= sim.rules.slots or sim.rules.infectivity[sim.comp[i]] <= 0.0):
 		isolated[i] = 0
 		_isolated_count -= 1

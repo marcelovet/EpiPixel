@@ -2,6 +2,8 @@ keys,pt_BR
 APP_TITLE,EpiPixel
 MODEL_SIR_NAME,SIR
 MODEL_SIR_DESC,"Suscetível → Infeccioso → Recuperado. A infecção confere imunidade permanente. Sem dinâmica vital, a epidemia sempre termina: o tamanho final depende só de R₀."
+MODEL_SIRD_NAME,SIRD — com morte pela doença
+MODEL_SIRD_DESC,"Suscetível → Infeccioso → Recuperado ou Morto. Quem morre deixa de transmitir e sai da população viva. A letalidade é α/(γ + α), e R₀ = β/(γ + α): se a doença mata mais depressa e β não muda, cada caso transmite por menos tempo."
 MODEL_SIS_NAME,SIS
 MODEL_SIS_DESC,Suscetível → Infeccioso → Suscetível. A recuperação não confere imunidade (ex.: muitas infecções bacterianas). Com R₀ > 1 a infecção se torna endêmica com prevalência I* = N(1 − 1/R₀).
 MODEL_SIRS_NAME,SIRS
@@ -17,6 +19,7 @@ COMP_E,Expostos (latentes)
 COMP_I,Infecciosos
 COMP_R,Recuperados (imunes)
 COMP_V,Vacinados
+COMP_D,Morto pela doença
 UNIT_PER_DAY,dia⁻¹
 UNIT_DAYS,dias
 UNIT_INDIVIDUALS,indivíduos
@@ -39,6 +42,9 @@ PARAM_GAMMA,Taxa de recuperação
 PARAM_GAMMA_DESC,γ: inverso do período infeccioso médio D = 1/γ. Dobrar γ encurta o período infeccioso pela metade e reduz R₀ pela metade.
 PARAM_GAMMA_SIS,Taxa de recuperação (sem imunidade)
 PARAM_GAMMA_SIS_DESC,"γ: inverso do período infeccioso médio D = 1/γ. No SIS, o recuperado volta a ser suscetível."
+PARAM_GAMMA_SIRD_DESC,"γ: taxa com que os infecciosos se curam. O infeccioso sai de I por cura ou por morte, então o período infeccioso médio é 1/(γ + α), menor que 1/γ."
+PARAM_ALPHA,Taxa de morte pela doença
+PARAM_ALPHA_DESC,"α: taxa com que os infecciosos morrem da doença, além da mortalidade natural μ. É uma taxa por dia, não a chance de morrer: essa é a letalidade, α/(γ + α) com k_I = 1. Com α = 0, o modelo é o SIR."
 PARAM_SIGMA,Taxa de progressão da latência
 PARAM_SIGMA_DESC,σ: inverso do período latente médio (1/σ dias em E antes de se tornar infeccioso).
 PARAM_OMEGA,Taxa de perda de imunidade
@@ -121,6 +127,11 @@ IND_PEAK_TIP,Maior prevalência de infecciosos e quando ocorre. No SIR sem demog
 IND_PEAK_VALUE,%s (%s) em t = %s d
 IND_FINAL_OBS,Incidência acumulada / N
 IND_FINAL_OBS_TIP,"(I₀ + incidência acumulada)/N ao fim da simulação. No SIR e no SEIR sem dinâmica vital é a fração que foi infectada (compare com o tamanho final teórico; se a epidemia não terminou, aumente t_max). Com reinfecções (SIS, SIRS) ou nascimentos conta infecções, não pessoas, e pode passar de 100%."
+IND_FATALITY,Letalidade
+IND_FATALITY_TIP,"Chance de um infectado morrer da doença: α/(γ + α), sem dinâmica vital e com k_I = 1. Olha só para os infectados. Não diz quantos vão morrer: isso depende também de quantos se infectam."
+IND_DEATHS,Mortes pela doença (mortalidade)
+IND_DEATHS_TIP,"Mortos pela doença na EDO até o fim da simulação e, entre parênteses, a fração da população inicial. Letalidade alta com poucos infectados pode dar mortalidade baixa."
+IND_DEATHS_VALUE,%s (%s da população)
 IND_FINAL_THEORY,Tamanho final (teórico)
 IND_FINAL_THEORY_TIP,Solução de z = 1 − (S₀/N)·e^(−R₀z) (Kermack & McKendrick). Vale para SIR e SEIR sem dinâmica vital; com S₀ = N reduz-se a z = 1 − e^(−R₀z).
 IND_NA,não se aplica
@@ -196,6 +207,8 @@ IND_ABM_PEAK_VALUE,%s em t = %s d (%s da EDO)
 IND_ABM_EXTINCT,Extinções precoces
 IND_ABM_EXTINCT_TIP,"Réplicas em que a infecção sumiu antes de atingir 5% de N, comparadas com a extinção teórica q^I₀ (processo de ramificação), que considera os imunes em t = 0, a forma k do período infeccioso e a dispersão dos superespalhadores."
 IND_ABM_EXTINCT_VALUE,%s observada (%d de %d); %s teórica
+IND_ABM_DEATHS,Mortes pela doença (média)
+IND_ABM_DEATHS_TIP,"Média de mortos pela doença por réplica, com o IC 95%."
 IND_ABM_PENDING,calculando réplicas… %d%%
 IND_ABM_NO_REPLICAS,— (réplicas = 0)
 PANEL_ABM_REPORT,Por que ABM e EDO diferem?
@@ -462,6 +475,7 @@ COMPARE_WORLD_TIP,"Uma rodada de cada cenário, no mesmo dia e com a mesma seed.
 COMPARE_CASES,Casos novos
 COMPARE_PEAK,Pico (infecciosos)
 COMPARE_PEAK_DAY,Dia do pico
+COMPARE_DEATHS,Mortes pela doença
 COMPARE_ODE_A,EDO A
 COMPARE_ODE_B,EDO B
 COMPARE_EXTINCT,Rodadas que se apagaram cedo
@@ -669,6 +683,42 @@ TUT_SIRV_Q3_O2,Vacinar 90% resolve
 TUT_SIRV_Q3_O2_WHY,"90% vacinados dão só 54% protegidos, abaixo dos 67% necessários."
 TUT_SIRV_Q3_O3,Nem vacinar todos resolve
 TUT_SIRV_Q3_O3_WHY,"Seria preciso vacinar 111% das pessoas. A vacina ainda reduz muito os casos, mas é preciso somar outra medida."
+TUT_SIRD_TITLE,SIRD: a doença que mata depressa
+TUT_SIRD_OBJECTIVE,"separar letalidade de mortalidade, e ver por que matar mais depressa pode matar menos gente."
+TUT_SIRD_END,Letalidade é a chance de um infectado morrer; mortalidade é a parte da população que morre. A segunda depende também de quantos se infectam.
+TUT_SIRD_S1,"No SIRD, quem está infeccioso pode sair de dois jeitos: curar-se, com taxa γ, ou morrer da doença, com taxa α. Os mortos (D) aparecem no mapa como um × parado, e não transmitem. Com γ = 0,1 e α = 0,05, morre 1 em cada 3 infectados: a letalidade é 33%."
+TUT_SIRD_S2,Rode até o dia 100.
+TUT_SIRD_S2_DONE,"Na EDO, até o fim da simulação morrem 291 das 1000 pessoas: mortalidade de 29%. É menos que a letalidade porque nem todos se infectam."
+TUT_SIRD_S3,"Agora a doença vai matar seis vezes mais depressa (α = 0,3), sem mudar β. A letalidade sobe de 33% para 75%. O que acontece com o número de mortos?"
+TUT_SIRD_S3_O1,Aumenta
+TUT_SIRD_S3_O2,Não muda
+TUT_SIRD_S3_O3,Diminui
+TUT_SIRD_S4,"Mude α para 0,3."
+TUT_SIRD_S4_DONE,"α = 0,3: o infeccioso passa em média 2,5 dias nesse estado, e não mais 6,7."
+TUT_SIRD_S5,Rode até o dia 60.
+TUT_SIRD_S5_DONE,"Na EDO, morrem 15 pessoas, e não 291. A doença ficou mais letal e matou muito menos."
+TUT_SIRD_S6,"Quem morre deixa de transmitir. O período infeccioso médio é 1/(γ + α), e R₀ = β/(γ + α): caiu de 2 para 0,75, e a epidemia não cresce. O número de mortos é a letalidade vezes o número de infectados. Isso não é uma lei da natureza: aqui β não muda, e o morto não transmite. Uma doença que se espalha antes de matar, ou pelo contato com corpos, pode ser muito letal e matar muita gente."
+TUT_SIRD_Q1,"Com γ = 0,1 e α = 0,2, qual é a letalidade?"
+TUT_SIRD_Q1_O1,20%
+TUT_SIRD_Q1_O1_WHY,"0,2 é a taxa por dia. A letalidade é a chance de morrer antes de se curar."
+TUT_SIRD_Q1_O2,33%
+TUT_SIRD_Q1_O2_WHY,Essa é a chance de se curar: γ/(γ + α).
+TUT_SIRD_Q1_O3,67%
+TUT_SIRD_Q1_O3_WHY,"α/(γ + α) = 0,2/0,3."
+TUT_SIRD_Q2,"Com β = 0,3, γ = 0,1 e α = 0,2, quanto vale R₀?"
+TUT_SIRD_Q2_O1,3
+TUT_SIRD_Q2_O1_WHY,"Isso é β/γ, o R₀ sem mortes. A morte também encurta o período infeccioso."
+TUT_SIRD_Q2_O2,1
+TUT_SIRD_Q2_O2_WHY,"β/(γ + α) = 0,3/0,3."
+TUT_SIRD_Q2_O3,"1,5"
+TUT_SIRD_Q2_O3_WHY,Isso é β/α. Falta contar os que se curam.
+TUT_SIRD_Q3,"A doença A mata 60% dos infectados; a B, 1%. Qual das duas mata mais gente?"
+TUT_SIRD_Q3_O1,"A, porque é mais letal"
+TUT_SIRD_Q3_O1_WHY,Só se as duas infectarem um número parecido de pessoas.
+TUT_SIRD_Q3_O2,Não dá para saber: depende de quantos cada uma infecta
+TUT_SIRD_Q3_O2_WHY,"Mortos = letalidade × infectados. Se B infecta 100 vezes mais gente, ela mata mais."
+TUT_SIRD_Q3_O3,"B, porque se espalha mais"
+TUT_SIRD_Q3_O3_WHY,A pergunta não diz quanto cada uma se espalha.
 TUT_OBJECTIVE,Objetivo: %s
 TUT_NEXT,Próximo ▸
 TUT_STEP,Passo %d de %d
@@ -679,7 +729,7 @@ TUT_END,✔ Tutorial concluído
 TUT_NEXT_TUTORIAL,Próximo tutorial ▸
 MENU_SUBTITLE,Epidemias em pixels: modelos compartimentais ao lado de indivíduos simulados.
 MENU_TUTORIALS,Tutoriais
-MENU_TUTORIALS_DESC,"Cinco modelos, um de cada vez: prever, experimentar, entender e responder a três perguntas. Cerca de 10 minutos cada."
+MENU_TUTORIALS_DESC,"Seis modelos, um de cada vez: prever, experimentar, entender e responder a três perguntas. Cerca de 10 minutos cada."
 MENU_COMPARATOR_DESC,Dois cenários lado a lado que diferem em um único fator. O cenário A é o do Laboratório.
 MENU_LAB,Laboratório
 MENU_LAB_DESC,"Liberdade total: modelo, parâmetros, população, mapa, comportamentos e ações."
@@ -816,7 +866,7 @@ CASOS
 infection_id: a infecção. Com reinfecção, o mesmo indivíduo aparece em mais de uma linha.
 agent_id, species: o indivíduo. group: onde mora (casa, baia, pasto ou refúgio) quando se infectou.
 t_infection: dia da infecção. t_infectious: dia em que começou a transmitir. t_end: dia em que a infecção terminou.
-end_reason: recovered (curou), death (morreu), culled (abatido), ongoing (ainda infectado).
+end_reason: recovered (curou), death (morte natural), disease_death (morreu da doença), culled (abatido), ongoing (ainda infectado).
 origin: initial (caso inicial), contact (pegou de alguém), imported (veio de fora).
 infector_id, infector_infection_id: quem transmitiu, e em qual infecção.
 x, y, place: posição (em tiles) e tipo de lugar da infecção; outside = fora dos lugares.
@@ -880,6 +930,7 @@ OPTIONS_MOTION_TIP,Os indivíduos do mapa mudam de posição sem deslizar e sem 
 KEYS_HELP,"Teclado: Tab e setas percorrem os controles · espaço, tocar ou pausar · ponto, avançar um dia · no gráfico, setas movem o cursor · no mapa, setas passam pelos infectados e Enter abre a ficha"
 SUMMARY_HEADER,Resumo do gráfico
 SUMMARY_ODE,"EDO: pico de %s infecciosos no dia %s; no dia %s, %s novas infecções desde o início (%s infecciosos)."
+SUMMARY_DEATHS,Mortes pela doença: %s.
 SUMMARY_EQUILIBRIUM,A EDO tende a um equilíbrio com %s infecciosos.
 SUMMARY_SPECIES,"Na EDO, por espécie: %s."
 SUMMARY_SPECIES_PEAK,"%s, pico de %s no dia %s"

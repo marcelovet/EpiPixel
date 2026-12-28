@@ -168,7 +168,7 @@ Um arquivo por modelo em `models/`. Os parâmetros de `models/common.json`
 
 (Comentários `//` só ilustram; JSON não os aceita.)
 
-**Compartimentos**: `shape` ∈ circle, triangle, square, diamond, cross, hexagon
+**Compartimentos**: `shape` ∈ circle, triangle, square, diamond, cross, hexagon, x
 (cor **e** forma por estado, para daltônicos). `infected`: entra na matriz de
 próxima geração (ex.: E e I). `infectivity` (κ): número ou id de parâmetro;
 todo compartimento com κ > 0 precisa de `"infected": true`. `alive: false` exclui
