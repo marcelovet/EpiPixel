@@ -150,6 +150,9 @@ Vale para qualquer k_I, porque dN/dt = −αI não depende da distribuição do 
 **Não há equilíbrio endêmico, mesmo com μ > 0.** Os nascimentos são μN, com N dos vivos, e equilibram só as mortes naturais: dN/dt = −αI. A
 população diminui enquanto houver infecção; com μ = 0,01 e o resto no padrão, restam 4 dos 1000 no dia 3000.
 
+Nesse regime o acaso pesa muito. Com μ = 0,01 e I₀ = 50, a EDO chega ao dia 200 com 412 mortos; os indivíduos em mistura homogênea, com 359 em média
+(800 rodadas), porque em cerca de 60% delas a infecção se apaga depois da primeira onda. Um Gillespie independente, do revisor, dá o mesmo valor.
+
 A extinção teórica só aparece com k_I = 1: com k_I > 1, a duração
 da infecção é o menor entre um tempo Erlang e um exponencial, e a fórmula da §4.5 não vale.
 

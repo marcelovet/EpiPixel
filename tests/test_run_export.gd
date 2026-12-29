@@ -216,8 +216,7 @@ func test_zip_size_is_checked_before_reading() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
-## O leitor do Godot aceita índices que esta conferência não vê (deslocado, ZIP64): um deles
-## poderia declarar um tamanho pequeno e entregar outro. Só vale o índice comum, no fim.
+## Só vale o índice comum, no fim do arquivo: os defeituosos e os incomuns são recusados.
 func test_unusual_zip_indexes_are_refused() -> void:
 	var path := "user://teste_indice.zip"
 	ZipFile.write(path, {RunExport.METADATA: "{}"})
@@ -231,12 +230,56 @@ func test_unusual_zip_indexes_are_refused() -> void:
 	var cases := {"vazio": PackedByteArray(), "curto": "PK".to_utf8_buffer(), "sem o fim": good.slice(0, good.size() - 30),
 		"só zeros": zeros, "fim longe demais": good + zeros, "deslocado": "PK".to_utf8_buffer() + good, "ZIP64": commented + locator}
 	for label: String in cases:
-		var file := FileAccess.open(path, FileAccess.WRITE)
-		file.store_buffer(cases[label])
-		file.close()
+		_store(path, cases[label])
 		assert_eq(ZipFile.declared_size(path, RunExport.METADATA), -1, label)
 		assert_true(ExperimentFile.read(path).error != "", label)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## A entrada lida é a que foi conferida, sem depender de como o leitor do Godot compara nomes ou
+## acredita nos tamanhos.
+func test_zip_reads_the_checked_entry() -> void:
+	var path := "user://teste_entrada.zip"
+	var name := RunExport.METADATA
+	var decoy := name + "#x"
+	ZipFile.write(path, {decoy: "outro conteúdo", name: "certo: ção"})
+	var bytes := FileAccess.get_file_as_bytes(path)
+	for at in bytes.size() - decoy.length():
+		if bytes.slice(at, at + decoy.length()) == decoy.to_utf8_buffer():
+			bytes[at + name.length()] = 0
+	_store(path, bytes)
+	assert_eq(ZipFile.read_text(path, name, 100), "certo: ção", "nome com byte zero")
+
+	ZipFile.write(path, {name: "a".repeat(5000)})
+	assert_eq(ZipFile.read_text(path, name, 5000), "a".repeat(5000), "comprimido")
+	bytes = FileAccess.get_file_as_bytes(path)
+	var index := bytes.decode_u32(bytes.size() - ZipFile.END_SIZE + 16)
+	for change: Array in [["tamanho menor que o real", 24, 10], ["dados além do arquivo", 20, 0x7fffffff], ["entrada além do arquivo", 42, 0x7fffffff]]:
+		var bad := bytes.duplicate()
+		bad.encode_u32(index + change[1], change[2])
+		_store(path, bad)
+		# O Godot registra um erro ao descomprimir dados defeituosos.
+		Engine.print_error_messages = false
+		var text := ZipFile.read_text(path, name, 5000)
+		Engine.print_error_messages = true
+		assert_eq(text, "", change[0])
+
+	# Sem compressão, como outros programas podem gravar.
+	var packer := ZIPPacker.new()
+	packer.compression_level = ZIPPacker.COMPRESSION_NONE
+	packer.open(path)
+	packer.start_file(name)
+	packer.write_file("sem compressão".to_utf8_buffer())
+	packer.close_file()
+	packer.close()
+	assert_eq(ZipFile.read_text(path, name, 100), "sem compressão", "sem compressão")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _store(path: String, bytes: PackedByteArray) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
 
 
 func test_warns_when_the_file_came_from_another_system() -> void:
