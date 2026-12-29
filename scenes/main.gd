@@ -287,6 +287,7 @@ func _update_description() -> void:
 	if definition == null:
 		return
 	_description.text = tr(definition.description_key)
+	_vital_check.tooltip_text = tr("UI_VITAL_TIP_LETHAL" if definition.lethal() else "UI_VITAL_TIP")
 	if population != null:
 		_description.text += "\n" + tr(population.description_key)
 	elif _abm_panel.config.map != null:
@@ -900,7 +901,6 @@ func _build_ui() -> void:
 	top.add_child(_labeled("UI_TRANSMISSION", _transmission))
 	_vital_check = CheckBox.new()
 	_vital_check.text = tr("UI_VITAL")
-	_vital_check.tooltip_text = tr("UI_VITAL_TIP")
 	_vital_check.toggled.connect(set_vital)
 	top.add_child(_vital_check)
 	_reparam_check = CheckBox.new()

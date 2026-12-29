@@ -213,9 +213,29 @@ func test_zip_size_is_checked_before_reading() -> void:
 	ZipFile.write(path, {RunExport.METADATA: text + " ".repeat(ExperimentFile.MAX_BYTES)})
 	assert_eq(ZipFile.read_text(path, RunExport.METADATA, ExperimentFile.MAX_BYTES), "", "não leu")
 	assert_eq(ExperimentFile.read(path).error, tr("FILE_ERROR_TOO_BIG"), "recusado pelo tamanho")
-	var bytes := FileAccess.get_file_as_bytes(path)
-	for junk: PackedByteArray in [PackedByteArray(), "PK".to_utf8_buffer(), bytes.slice(0, bytes.size() - 30)]:
-		assert_eq(ZipFile.index_entry(junk, RunExport.METADATA), -1, "índice ilegível")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## O leitor do Godot aceita índices que esta conferência não vê (deslocado, ZIP64): um deles
+## poderia declarar um tamanho pequeno e entregar outro. Só vale o índice comum, no fim.
+func test_unusual_zip_indexes_are_refused() -> void:
+	var path := "user://teste_indice.zip"
+	ZipFile.write(path, {RunExport.METADATA: "{}"})
+	var good := FileAccess.get_file_as_bytes(path)
+	assert_eq(ZipFile.declared_size(path, RunExport.METADATA), 2, "o original serve")
+	var zeros := PackedByteArray()
+	zeros.resize(70000)
+	var commented := good.duplicate()
+	commented.encode_u16(good.size() - 2, 4)
+	var locator := PackedByteArray([0x50, 0x4b, 0x06, 0x07])
+	var cases := {"vazio": PackedByteArray(), "curto": "PK".to_utf8_buffer(), "sem o fim": good.slice(0, good.size() - 30),
+		"só zeros": zeros, "fim longe demais": good + zeros, "deslocado": "PK".to_utf8_buffer() + good, "ZIP64": commented + locator}
+	for label: String in cases:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_buffer(cases[label])
+		file.close()
+		assert_eq(ZipFile.declared_size(path, RunExport.METADATA), -1, label)
+		assert_true(ExperimentFile.read(path).error != "", label)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 

@@ -269,5 +269,8 @@ Use o modelo *SIRD — com morte pela doença*. Os números são da EDO, em 200 
     frequência, os cães infectados vão de 342 (SIR) para 400, isto é, todos, e os casos humanos, de 72 para 259. Troque para densidade: voltam
     a 342 e 72. Por quê? Por frequência, cada cão vivo mantém o mesmo número de contatos, mesmo quando restam poucos, e cada pessoa também.
     Por densidade, menos cães são menos contatos. Qual das duas suposições convém a cães de rua? E a um canil?
+    *Para o professor:* a escolha pesa mais para as pessoas. É pouco plausível que cada pessoa encontre o mesmo número de cães quando quase todos
+    morreram, e é dessa suposição que vêm os 259 casos. Esses números são da EDO: com só 2 cães iniciais, cerca de 1 em cada 5 rodadas dos
+    agentes se apaga cedo (1/2,25²), e nelas quase nenhum cão se infecta. Rode várias seeds.
     *Ainda não é um modelo de raiva:* faltam o período de incubação longo, o nascimento de cães e a vacinação deles. E as mortes humanas usam o
     α padrão (letalidade de 33%), enquanto a raiva humana quase sempre mata.

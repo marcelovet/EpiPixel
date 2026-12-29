@@ -53,10 +53,13 @@ static func compute(m: CompiledModel, rec: Recorder) -> Dictionary:
 	out["infected_initial"] = seeded
 	var last := rec.t.size() - 1
 	out["final_size_obs"] = (rec.cumulative[last] + seeded) / n if last >= 0 and n > 0.0 else NAN
+	out["fatality"] = fatality(m)
 	var theory := NAN
 	if single and bool(m.definition.analytic.get("final_size", false)) and float(vars.get("mu", 0.0)) == 0.0 and n > 0.0:
 		var rest := m.definition.compartment_index(m.definition.initial["remainder"])
-		theory = FinalSize.solve(r0, m.compartment_totals(x0)[rest] / n)
+		# Por densidade, quem morre só deixa de contar: vale a forma clássica.
+		var shrinking: float = 0.0 if m.density or out["fatality"].is_empty() else out["fatality"][0]
+		theory = FinalSize.solve(r0, m.compartment_totals(x0)[rest] / n, shrinking)
 	out["final_size_theory"] = theory
 
 	var hit := 0.0
@@ -74,7 +77,6 @@ static func compute(m: CompiledModel, rec: Recorder) -> Dictionary:
 		extinction = pow(Offspring.extinction(out["rv"], 0.0, maxi(1, stages)), seeded)
 	out["hit"] = hit if single else NAN
 	out["critical_coverage"] = (hit / efficacy if efficacy > 0.0 else INF) if single else NAN
-	out["fatality"] = fatality(m)
 	out["extinction_prob"] = extinction if single and (exponential or out["fatality"].is_empty()) else NAN
 	var deaths := PackedFloat64Array()
 	for g in out["fatality"].size():
@@ -121,7 +123,7 @@ static func compute(m: CompiledModel, rec: Recorder) -> Dictionary:
 ## recém-infectado (V⁻¹ᵢⱼ é o tempo esperado em i de quem começa em j). Vazia se não há mortos.
 static func fatality(m: CompiledModel) -> PackedFloat64Array:
 	var out := PackedFloat64Array()
-	if not m.definition.compartments.any(func(c: CompartmentDef) -> bool: return not c.alive):
+	if not m.definition.lethal():
 		return out
 	var cache := R0Ngm._prepare(m)
 	var v_inv: Array[PackedFloat64Array] = cache["v_inv"]

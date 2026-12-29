@@ -27,6 +27,7 @@
   ],
   "initial": {"seed": "I", "remainder": "S"},
   "analytic": {
-    "r0": "beta*C/(gamma+alpha+mu)"
+    "r0": "beta*C/(gamma+alpha+mu)",
+    "final_size": true
   }
 }

@@ -60,7 +60,7 @@ Made with [Godot 4.8](https://godotengine.org) and GDScript.
 
 ```bash
 godot --path .                          # run from source
-GODOT=/path/to/godot tests/run.sh       # 327 tests, about 25 minutes
+GODOT=/path/to/godot tests/run.sh       # 330 tests, about 25 minutes
 GODOT=/path/to/godot tools/exportar.sh  # build the programs (export templates required)
 ```
 

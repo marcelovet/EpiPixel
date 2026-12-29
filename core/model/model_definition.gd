@@ -36,6 +36,11 @@ func has_parameter(pid: String) -> bool:
 	return parameter(pid) != null
 
 
+## Alguém morre da doença neste modelo?
+func lethal() -> bool:
+	return compartments.any(func(c: CompartmentDef) -> bool: return not c.alive)
+
+
 func parameter_ids() -> PackedStringArray:
 	var out := PackedStringArray()
 	for p in parameters:

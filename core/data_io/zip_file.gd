@@ -9,6 +9,9 @@ const ENTRY_SIGNATURE := 0x02014b50
 const ENTRY_SIZE := 46
 const END_SIGNATURE := 0x06054b50
 const END_SIZE := 22
+const ZIP64_LOCATOR_SIGNATURE := 0x07064b50
+## O registro final está nos últimos bytes: depois dele só cabe um comentário de 65535.
+const TAIL_SIZE := END_SIZE + 65535
 
 
 static func write(path: String, files: Dictionary) -> Error:
@@ -40,30 +43,41 @@ static func read_text(path: String, name: String, max_bytes: int) -> String:
 	return text
 
 
-## Tamanho descomprimido que o índice do ZIP declara para `name`; -1 se não estiver nele.
+## Tamanho descomprimido que o índice do ZIP declara para `name`; -1 se não estiver nele ou se
+## o índice for ilegível. O índice tem de ser o comum e acabar no registro final: o `ZIPReader`
+## também aceita índices deslocados e ZIP64, e leria um tamanho diferente do conferido aqui.
 static func declared_size(path: String, name: String) -> int:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() > MAX_ZIP_BYTES:
 		return -1
-	var bytes := file.get_buffer(file.get_length())
-	var at := index_entry(bytes, name)
-	return bytes.decode_u32(at + 24) if at >= 0 else -1
-
-
-## Posição da entrada de `name` no índice, que fica no fim do ZIP; -1 se não houver ou se o
-## índice for ilegível.
-static func index_entry(bytes: PackedByteArray, name: String) -> int:
-	var end := bytes.size() - END_SIZE
-	while end >= 0 and bytes.decode_u32(end) != END_SIGNATURE:
-		end -= 1
-	if end < 0:
+	var tail_start := maxi(0, file.get_length() - TAIL_SIZE)
+	file.seek(tail_start)
+	var tail := file.get_buffer(TAIL_SIZE)
+	var end := _last(tail, END_SIGNATURE, tail.size() - END_SIZE)
+	if end < 0 or _last(tail, ZIP64_LOCATOR_SIGNATURE, tail.size() - 4) >= 0:
 		return -1
-	var at := bytes.decode_u32(end + 16)
-	for i in bytes.decode_u16(end + 10):
-		if at + ENTRY_SIZE > end or bytes.decode_u32(at) != ENTRY_SIGNATURE:
+	var index_size := tail.decode_u32(end + 12)
+	var index_start := tail.decode_u32(end + 16)
+	if index_start + index_size != tail_start + end:
+		return -1
+	file.seek(index_start)
+	return _size_in_index(file.get_buffer(index_size), tail.decode_u16(end + 10), name)
+
+
+static func _size_in_index(index: PackedByteArray, entries: int, name: String) -> int:
+	var at := 0
+	for i in entries:
+		if at + ENTRY_SIZE > index.size() or index.decode_u32(at) != ENTRY_SIGNATURE:
 			return -1
-		var name_size := bytes.decode_u16(at + 28)
-		if bytes.slice(at + ENTRY_SIZE, at + ENTRY_SIZE + name_size) == name.to_utf8_buffer():
-			return at
-		at += ENTRY_SIZE + name_size + bytes.decode_u16(at + 30) + bytes.decode_u16(at + 32)
+		var name_size := index.decode_u16(at + 28)
+		if index.slice(at + ENTRY_SIZE, at + ENTRY_SIZE + name_size) == name.to_utf8_buffer():
+			return index.decode_u32(at + 24)
+		at += ENTRY_SIZE + name_size + index.decode_u16(at + 30) + index.decode_u16(at + 32)
 	return -1
+
+
+## Última posição de `signature`, procurando de `from` para trás; -1 se não houver.
+static func _last(bytes: PackedByteArray, signature: int, from: int) -> int:
+	while from >= 0 and bytes.decode_u32(from) != signature:
+		from -= 1
+	return from if from >= 0 else -1

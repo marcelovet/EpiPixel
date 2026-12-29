@@ -53,6 +53,29 @@ func test_ode_final_state_is_exact() -> void:
 		assert_near(Summary.compute(m, rec)["deaths"][0], last[3], 1e-9)
 
 
+## O tamanho final na tela confere com a EDO, por frequência e densidade, com qualquer k.
+func test_final_size_theory() -> void:
+	for density: bool in [false, true]:
+		for over: Dictionary in [{}, LETHAL, {"alpha": 0.3}, {"alpha": 0.0}, {"k_I": 3}, {"alpha": 1.0, "gamma": 0.005, "beta": 2.0}]:
+			var values := {"beta": 0.3}
+			values.merge(over, true)
+			if density:
+				values["beta"] /= 1000.0
+			var m := _model(values, density)
+			var s := Summary.compute(m, OdeRK4.integrate(m, 3000.0, 0.1))
+			assert_near(s["final_size_theory"], s["final_size_obs"], 1e-5, "%s, densidade %s" % [over, density])
+	var births := _model({"mu": 0.01})
+	assert_true(is_nan(Summary.compute(births, OdeRK4.integrate(births, 10.0, 0.1))["final_size_theory"]), "com nascimentos não vale")
+
+
+## Os nascimentos (μN, com N dos vivos) não repõem quem morre da doença: a população some.
+func test_births_do_not_replace_disease_deaths() -> void:
+	var m := _model({"mu": 0.01})
+	var rec := OdeRK4.integrate(m, 3000.0, 0.1)
+	assert_near(m.alive_total(rec.states[-1]), 3.95, 0.01, "vivos no dia 3000")
+	assert_true(Summary.compute(m, rec)["endemic"].is_empty(), "sem equilíbrio")
+
+
 ## Por densidade, a população menor já diminui os contatos: vale a equação clássica do tamanho final.
 func test_density_final_size() -> void:
 	var m := _model({"beta": 0.3 / 1000.0}, true)
@@ -158,6 +181,7 @@ func test_screens_show_deaths() -> void:
 		for key: String in ["IND_FATALITY", "IND_DEATHS", "IND_ABM_DEATHS"]:
 			assert_eq((scene._indicators._values[key] as Label).visible, lethal, "%s em %s" % [key, scene.definition.id])
 		assert_eq(scene._summary.text.contains("Mortes pela doença: "), lethal, scene.definition.id)
+		assert_eq(scene._vital_check.tooltip_text.contains("não repõem"), lethal, "ajuda dos nascimentos em %s" % scene.definition.id)
 		if lethal:
 			assert_eq(scene._indicators.value_text("IND_DEATHS"), "291 (29,1% da população)")
 			assert_eq(scene._indicators.value_text("IND_FATALITY"), "33,3%")

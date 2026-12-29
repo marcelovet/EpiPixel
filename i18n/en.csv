@@ -69,6 +69,7 @@ UI_DENSITY,density (β·S·I)
 UI_TRANSMISSION_TIP,"Frequency: the number of contacts per individual does not depend on population size (λ = β·I/N); typical of humans and of grazing animals. Density: contacts grow with N (λ = β·I), relevant for confined animals; R₀ = β·N/γ then depends on N. When you switch, β is converted (β ↔ β/N) to keep the same R₀."
 UI_VITAL,Vital dynamics (μ)
 UI_VITAL_TIP,"Turns on births (μ·N, entering S) and natural deaths (μ in every compartment). The replenishment of susceptibles allows an endemic equilibrium even in the SIR model."
+UI_VITAL_TIP_LETHAL,"Turns on births (μ·N, with N counting the living, entering S) and natural deaths (μ in every compartment). In this model, births do not replace those who die from the disease: the population shrinks while there is infection, and there is no endemic equilibrium."
 UI_REPARAM,Set by R₀ and periods
 UI_REPARAM_TIP,"Replaces β, γ and σ with R₀, the infectious period D = 1/γ and the latent period 1/σ. β is recalculated to keep the chosen R₀: β = R₀ / R₀(β = 1)."
 UI_UNIT,Unit
@@ -133,7 +134,7 @@ IND_DEATHS,Deaths from the disease (mortality)
 IND_DEATHS_TIP,"Deaths from the disease in the ODE by the end of the simulation and, in brackets, the fraction of the initial population. High case fatality with few infected can give low mortality."
 IND_DEATHS_VALUE,%s (%s of the population)
 IND_FINAL_THEORY,Final size (theoretical)
-IND_FINAL_THEORY_TIP,Solution of z = 1 − (S₀/N)·e^(−R₀z) (Kermack & McKendrick). Valid for SIR and SEIR without vital dynamics; with S₀ = N it reduces to z = 1 − e^(−R₀z).
+IND_FINAL_THEORY_TIP,"Solution of z = 1 − (S₀/N)·e^(−R₀z) (Kermack & McKendrick). Valid for SIR and SEIR without vital dynamics; with S₀ = N it reduces to z = 1 − e^(−R₀z). In the frequency-dependent SIRD, the population shrinks and the equation is z = 1 − (S₀/N)·(1 − f·z)^(R₀/f), with f = case fatality."
 IND_NA,not applicable
 IND_HIT,Herd immunity threshold
 IND_HIT_TIP,1 − 1/R₀: immune fraction needed for Rₜ < 1 in a homogeneous population.
@@ -141,7 +142,7 @@ IND_PC,Critical vaccination coverage
 IND_PC_TIP,p_c = (1 − 1/R₀)/ε: coverage that brings R_v below 1 with a vaccine of efficacy ε (ε = 1 if the model has no vaccine).
 IND_PC_UNREACHABLE,%s — unreachable
 IND_ENDEMIC,Endemic equilibrium
-IND_ENDEMIC_TIP,"Steady state with persistent infection (R₀ > 1 and replenishment of susceptibles). SIS: I* = N(1 − 1/R₀); SIRS: S* = N/R₀, I* = (ω + μ)(N − S*)/(ω + μ + γ). With k > 1 or several species it is computed numerically. It may take many years to reach, beyond the time shown in the chart."
+IND_ENDEMIC_TIP,"Steady state with persistent infection (R₀ > 1 and replenishment of susceptibles). SIS: I* = N(1 − 1/R₀); SIRS: S* = N/R₀, I* = (ω + μ)(N − S*)/(ω + μ + γ). With k > 1 or several species it is computed numerically. It may take many years to reach, beyond the time shown in the chart. It does not exist in the SIRD: births do not replace those who die from the disease."
 IND_ANALYTIC,analytic
 IND_NUMERIC,numerical
 IND_EXTINCTION,Early extinction probability
@@ -697,7 +698,7 @@ TUT_SIRD_S4,Change α to 0.3.
 TUT_SIRD_S4_DONE,"α = 0.3: people now spend 2.5 days infectious on average, instead of 6.7."
 TUT_SIRD_S5,Run to day 60.
 TUT_SIRD_S5_DONE,"In the ODE, 15 people die, not 291. The disease became more lethal and killed far fewer."
-TUT_SIRD_S6,"Those who die stop transmitting. The mean infectious period is 1/(γ + α), and R₀ = β/(γ + α): it fell from 2 to 0.75, and the epidemic does not grow. The number of deaths is the case fatality times the number infected. This is not a law of nature: here β does not change, and the dead do not transmit. A disease that spreads before it kills, or through contact with bodies, can be very lethal and kill many people."
+TUT_SIRD_S6,"Those who die stop transmitting. The mean infectious period is 1/(γ + α), and R₀ = β/(γ + α): it fell from 2 to 0.75, and the epidemic does not grow. In between, more people die: with α = 0.1, it would be 383. The number of deaths is the case fatality times the number infected. This is not a law of nature: here β does not change, and the dead do not transmit. A disease that spreads before it kills, or through contact with bodies, can be very lethal and kill many people."
 TUT_SIRD_Q1,"With γ = 0.1 and α = 0.2, what is the case fatality?"
 TUT_SIRD_Q1_O1,20%
 TUT_SIRD_Q1_O1_WHY,0.2 is the rate per day. The case fatality is the chance of dying before recovering.

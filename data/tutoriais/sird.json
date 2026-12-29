@@ -115,6 +115,14 @@
       }
     },
     {
+      "in": "S6",
+      "shown": "383",
+      "get": "deaths",
+      "set": {
+        "alpha": 0.1
+      }
+    },
+    {
       "in": "Q1_O3",
       "shown": "67%",
       "get": "fatality",

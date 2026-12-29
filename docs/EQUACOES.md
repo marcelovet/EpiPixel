@@ -141,7 +141,16 @@ porque sobrevive quem passa pelos k subestágios antes de morrer. O código calc
 
 Por densidade, vale a equação do tamanho final da §4.1 com R₀ = βN₀/(γ + α). Os testes de `test_sird.gd` conferem as duas (erro < 10⁻⁵).
 
-Não há fórmula de tamanho final nem de equilíbrio endêmico na tela. A extinção teórica só aparece com k_I = 1: com k_I > 1, a duração
+Com f = letalidade e R₀ = β·E[duração], β/α = R₀/f, e a primeira equação vira a do tamanho final mostrado na tela, z = (N₀ − S∞)/N₀:
+
+  z = 1 − (S₀/N₀)·(1 − f z)^(R₀/f),    que tende a 1 − (S₀/N₀)·e^(−R₀ z) quando f → 0.
+
+Vale para qualquer k_I, porque dN/dt = −αI não depende da distribuição do período infeccioso.
+
+**Não há equilíbrio endêmico, mesmo com μ > 0.** Os nascimentos são μN, com N dos vivos, e equilibram só as mortes naturais: dN/dt = −αI. A
+população diminui enquanto houver infecção; com μ = 0,01 e o resto no padrão, restam 4 dos 1000 no dia 3000.
+
+A extinção teórica só aparece com k_I = 1: com k_I > 1, a duração
 da infecção é o menor entre um tempo Erlang e um exponencial, e a fórmula da §4.5 não vale.
 
 ### SIRV — vacina tudo-ou-nada (`models/sirv_aon.json`)
@@ -572,7 +581,12 @@ Tamanho do erro sem a correção (β = 0,6, γ = 0,05, α = 0,15, I₀ = 20, mis
 dois, com 748 e 747 mortos (100 réplicas).
 
 **Com um mapa ou pouco movimento**, o fator corrige o número médio de contatos da espécie, e não o de cada vizinhança: onde morre mais gente, sobram
-menos contatos do que a média.
+menos contatos do que a média. Também vale o inverso: numa casa onde ninguém morreu, os contatos não mudaram, mas o fator aumenta o peso deles (4 vezes,
+com 75% de mortos). O efeito do espaço continua: com β = 0,6, γ = 0,05, α = 0,15 e I₀ = 20, em que a EDO prevê 4 suscetíveis no fim, sobraram 5,2 no
+passeio aleatório padrão, 16,1 no passeio lento (velocidade 1) e 6,5 na Vila com rotina (30 réplicas, medidas pelo revisor).
+
+**Simplificações.** Um viajante que "substituiria" um morto não vira caso, na EDO e nos agentes. E os animais de rebanho ainda seguem também os vizinhos
+mortos.
 
 ---
 
