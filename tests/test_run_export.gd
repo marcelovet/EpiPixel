@@ -264,16 +264,42 @@ func test_zip_reads_the_checked_entry() -> void:
 		Engine.print_error_messages = true
 		assert_eq(text, "", change[0])
 
-	# Sem compressão, como outros programas podem gravar.
-	var packer := ZIPPacker.new()
-	packer.compression_level = ZIPPacker.COMPRESSION_NONE
-	packer.open(path)
-	packer.start_file(name)
-	packer.write_file("sem compressão".to_utf8_buffer())
-	packer.close_file()
-	packer.close()
-	assert_eq(ZipFile.read_text(path, name, 100), "sem compressão", "sem compressão")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## Outros programas podem gravar sem compressão. Um algarismo trocado tem de ser percebido pelo
+## CRC, também em textos maiores que um bloco do deflate (65535 bytes).
+func test_zip_without_compression_is_checked_too() -> void:
+	var path := "user://teste_sem_compressao.zip"
+	var name := RunExport.METADATA
+	for text: String in ["beta = 0.3, ção", "beta = 0.3" + "x".repeat(65525), "beta = 0.3" + "x".repeat(150000)]:
+		var stored := _stored_zip(path, name, text)
+		_store(path, stored)
+		assert_eq(ZipFile.read_text(path, name, 200000), text, "original de %d" % text.length())
+		stored[ZipFile.LOCAL_SIZE + name.length() + "beta = 0.".length()] = "9".unicode_at(0)
+		_store(path, stored)
+		Engine.print_error_messages = false
+		var read := ZipFile.read_text(path, name, 200000)
+		Engine.print_error_messages = true
+		assert_eq(read, "", "corrompido de %d" % text.length())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## O mesmo ZIP de uma entrada que o Godot grava, com os dados sem compressão (método 0).
+func _stored_zip(path: String, name: String, text: String) -> PackedByteArray:
+	ZipFile.write(path, {name: text})
+	var zip := FileAccess.get_file_as_bytes(path)
+	var end := zip.slice(zip.size() - ZipFile.END_SIZE)
+	var index := zip.slice(end.decode_u32(16), end.decode_u32(16) + end.decode_u32(12))
+	var data := text.to_utf8_buffer()
+	var local := zip.slice(0, ZipFile.LOCAL_SIZE)
+	local.encode_u16(8, 0)
+	local.encode_u16(28, 0)
+	index.encode_u16(10, 0)
+	index.encode_u32(20, data.size())
+	var body := local + name.to_utf8_buffer() + data
+	end.encode_u32(16, body.size())
+	return body + index + end
 
 
 func _store(path: String, bytes: PackedByteArray) -> void:

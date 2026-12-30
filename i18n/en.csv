@@ -904,7 +904,7 @@ ABM_ERROR_LIMIT,N = %d exceeds the ABM limit (%d agents)
 ABM_ERROR_NEEDS_MAP,the chosen behavior needs a map with places
 ABM_ERROR_NEEDS_PLACE,the map %s lacks the place this behavior needs (%s)
 FILE_ERROR_OPEN,the file could not be read
-FILE_ERROR_ZIP,the ZIP has no %s in its main folder
+FILE_ERROR_ZIP,"the ZIP has no %s in its main folder, is damaged, or uses a format the game cannot read"
 FILE_ERROR_TOO_BIG,the file is too large to be an experiment
 FILE_ERROR_NOT_EXPERIMENT,it is not an experiment file
 FILE_ERROR_NEWER,it was saved by a newer version of the game

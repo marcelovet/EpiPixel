@@ -7,6 +7,10 @@ const MAX_ZIP_BYTES := 100000000
 ## Formato do ZIP (PKWARE APPNOTE, 4.3.7, 4.3.12 e 4.3.16).
 const LOCAL_SIGNATURE := 0x04034b50
 const LOCAL_SIZE := 30
+const STORED := 0
+const DEFLATED := 8
+## Maior bloco sem compressão do deflate (16 bits).
+const MAX_BLOCK := 65535
 const ENTRY_SIGNATURE := 0x02014b50
 const ENTRY_SIZE := 46
 const END_SIGNATURE := 0x06054b50
@@ -45,7 +49,7 @@ static func read_text(path: String, name: String, max_bytes: int) -> String:
 		return ""
 	var start := file.get_position() + local.decode_u16(26) + local.decode_u16(28)
 	var packed_size := entry.decode_u32(20)
-	if start + packed_size > file.get_length():
+	if packed_size > max_bytes or start + packed_size > file.get_length():
 		return ""
 	file.seek(start)
 	return _unpack(file.get_buffer(packed_size), entry).get_string_from_utf8()
@@ -59,16 +63,29 @@ static func declared_size(path: String, name: String) -> int:
 
 
 ## O Godot não descomprime o deflate puro do ZIP, só dentro de um gzip (RFC 1952), que leva os
-## mesmos CRC e tamanho.
+## mesmos CRC e tamanho e é recusado se eles não conferirem. Dados sem compressão passam pelo
+## mesmo caminho, em blocos literais do deflate, para também terem o CRC conferido.
 static func _unpack(data: PackedByteArray, entry: PackedByteArray) -> PackedByteArray:
 	var size := entry.decode_u32(24)
-	match entry.decode_u16(10):
-		0:
-			return data if data.size() == size else PackedByteArray()
-		8 when size > 0:
-			var gzip := PackedByteArray([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 255])
-			return (gzip + data + entry.slice(16, 20) + entry.slice(24, 28)).decompress(size, FileAccess.COMPRESSION_GZIP)
-	return PackedByteArray()
+	var method := entry.decode_u16(10)
+	if size == 0 or method != STORED and method != DEFLATED:
+		return PackedByteArray()
+	var gzip := PackedByteArray([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 255])
+	gzip.append_array(data if method == DEFLATED else _literal_blocks(data))
+	return (gzip + entry.slice(16, 20) + entry.slice(24, 28)).decompress(size, FileAccess.COMPRESSION_GZIP)
+
+
+## `data` como deflate sem compressão (RFC 1951, 3.2.4): cada bloco leva a marca de último, o
+## tamanho e o complemento dele.
+static func _literal_blocks(data: PackedByteArray) -> PackedByteArray:
+	var blocks := PackedByteArray()
+	for at in range(0, data.size(), MAX_BLOCK):
+		var block := data.slice(at, at + MAX_BLOCK)
+		var header := PackedByteArray([1 if at + MAX_BLOCK >= data.size() else 0, 0, 0, 0, 0])
+		header.encode_u16(1, block.size())
+		header.encode_u16(3, MAX_BLOCK - block.size())
+		blocks.append_array(header + block)
+	return blocks
 
 
 ## O registro de `name` no índice; vazio se não estiver nele. O índice tem de ser o comum e

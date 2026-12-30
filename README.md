@@ -137,7 +137,7 @@ Ou abra a pasta no editor do Godot e pressione F5.
 GODOT=/caminho/do/godot tests/run.sh
 ```
 
-São 331 testes, que comparam a simulação com resultados teóricos e a EDO com os indivíduos. A suíte completa leva cerca de 25 minutos; para rodar uma parte, passe um
+São 332 testes, que comparam a simulação com resultados teóricos e a EDO com os indivíduos. A suíte completa leva cerca de 25 minutos; para rodar uma parte, passe um
 filtro, como `tests/run.sh ode`.
 
 ### Gerar os programas
